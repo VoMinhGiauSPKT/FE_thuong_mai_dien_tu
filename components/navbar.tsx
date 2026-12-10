@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { toast } from 'sonner';
 import {
   ChevronDown,
   LogOut,
@@ -23,6 +24,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
+import { Separator } from '@/components/ui/separator';
 import {
   Sheet,
   SheetContent,
@@ -60,6 +62,7 @@ export function Navbar() {
   const handleLogout = async () => {
     setMobileMenuOpen(false);
     await logout();
+    toast.success('Đã đăng xuất');
     router.push('/login');
   };
 
@@ -92,76 +95,90 @@ export function Navbar() {
           />
         </form>
 
-        {/* Bên phải: Điều hướng + Tài khoản (Desktop/iPad) */}
-        <div className="hidden items-center gap-2 md:flex">
-          <Link
-            href="/"
-            className={buttonVariants({ variant: 'ghost', size: 'sm' })}
-          >
-            Trang chủ
-          </Link>
-          <Link
-            href="/#events"
-            className={buttonVariants({ variant: 'ghost', size: 'sm' })}
-          >
-            Đặt vé ngay
-          </Link>
-
-          {!isInitialized ? (
-            <div className="h-8 w-28 animate-pulse rounded-lg bg-muted" />
-          ) : user ? (
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={
-                  <Button variant="outline" className="h-9 gap-2 px-3">
-                    <span className="max-w-36 truncate font-medium">
-                      {user.fullName}
-                    </span>
-                    <Badge
-                      variant="outline"
-                      className={ROLE_BADGE_CLASSES[user.role]}
-                    >
-                      {user.role}
-                    </Badge>
-                    <ChevronDown className="size-4 text-muted-foreground" />
-                  </Button>
-                }
-              />
-              <DropdownMenuContent align="end" className="w-56">
-                <DropdownMenuGroup>
-                  <DropdownMenuLabel className="flex flex-col gap-0.5 py-1.5">
-                    <span className="truncate font-medium text-foreground">
-                      {user.fullName}
-                    </span>
-                    <span className="truncate text-xs font-normal text-muted-foreground">
-                      {user.email}
-                    </span>
-                  </DropdownMenuLabel>
-                </DropdownMenuGroup>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => router.push('/profile')}>
-                  <UserIcon className="size-4" />
-                  Cá nhân
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  variant="destructive"
-                  disabled={isLoading}
-                  onClick={handleLogout}
-                >
-                  <LogOut className="size-4" />
-                  Đăng xuất
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          ) : (
+        {/* Bên phải: Cụm Điều hướng | Cụm Tài khoản (Desktop/iPad) */}
+        <div className="hidden items-center gap-3 md:flex">
+          <nav className="flex items-center gap-1">
             <Link
-              href="/login"
-              className={buttonVariants({ variant: 'default', size: 'sm' })}
+              href="/"
+              className={buttonVariants({ variant: 'ghost', size: 'sm' })}
             >
-              Đăng nhập
+              Trang chủ
             </Link>
-          )}
+            <Link
+              href="/#events"
+              className={buttonVariants({ variant: 'ghost', size: 'sm' })}
+            >
+              Đặt vé ngay
+            </Link>
+          </nav>
+
+          <Separator orientation="vertical" className="h-5" />
+
+          <div className="flex items-center gap-2">
+            {!isInitialized ? (
+              <div className="h-8 w-36 animate-pulse rounded-lg bg-muted" />
+            ) : user ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  render={
+                    <Button variant="outline" className="h-9 gap-2 px-3">
+                      <span className="max-w-36 truncate font-medium">
+                        {user.fullName}
+                      </span>
+                      <Badge
+                        variant="outline"
+                        className={ROLE_BADGE_CLASSES[user.role]}
+                      >
+                        {user.role}
+                      </Badge>
+                      <ChevronDown className="size-4 text-muted-foreground" />
+                    </Button>
+                  }
+                />
+                <DropdownMenuContent align="end" className="w-56">
+                  <DropdownMenuGroup>
+                    <DropdownMenuLabel className="flex flex-col gap-0.5 py-1.5">
+                      <span className="truncate font-medium text-foreground">
+                        {user.fullName}
+                      </span>
+                      <span className="truncate text-xs font-normal text-muted-foreground">
+                        {user.email}
+                      </span>
+                    </DropdownMenuLabel>
+                  </DropdownMenuGroup>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={() => router.push('/profile')}>
+                    <UserIcon className="size-4" />
+                    Cá nhân
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    variant="destructive"
+                    disabled={isLoading}
+                    onClick={handleLogout}
+                  >
+                    <LogOut className="size-4" />
+                    Đăng xuất
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : (
+              <>
+                <Link
+                  href="/login"
+                  className={buttonVariants({ variant: 'outline', size: 'sm' })}
+                >
+                  Đăng nhập
+                </Link>
+                <Link
+                  href="/register"
+                  className={buttonVariants({ variant: 'default', size: 'sm' })}
+                >
+                  Đăng ký
+                </Link>
+              </>
+            )}
+          </div>
         </div>
 
         {/* Nút Menu cho Mobile (< md) */}

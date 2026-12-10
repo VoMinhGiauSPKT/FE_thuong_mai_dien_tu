@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { RefreshCw, ShieldAlert, ShieldCheck, UserCheck } from 'lucide-react';
+import { RefreshCw, ShieldCheck, UserCheck } from 'lucide-react';
+import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { authService } from '@/services/auth.service';
@@ -15,20 +16,16 @@ export default function ProfilePage() {
 
   const [freshProfile, setFreshProfile] = useState<AuthUser | null>(null);
   const [meLoading, setMeLoading] = useState(false);
-  const [meError, setMeError] = useState<string | null>(null);
-
-  const [adminResult, setAdminResult] = useState<string | null>(null);
-  const [adminError, setAdminError] = useState<string | null>(null);
   const [adminLoading, setAdminLoading] = useState(false);
 
   const handleFetchMe = async () => {
     setMeLoading(true);
-    setMeError(null);
     try {
       const data = await authService.getMe();
       setFreshProfile(data);
+      toast.success(`Đã tải hồ sơ mới nhất: ${data.email}`);
     } catch (err) {
-      setMeError(
+      toast.error(
         err instanceof Error ? err.message : 'Không tải được hồ sơ cá nhân',
       );
     } finally {
@@ -38,13 +35,11 @@ export default function ProfilePage() {
 
   const handleTestAdmin = async () => {
     setAdminLoading(true);
-    setAdminResult(null);
-    setAdminError(null);
     try {
       const data = await authService.testAdminOnly();
-      setAdminResult(data.message);
+      toast.success(data.message);
     } catch (err) {
-      setAdminError(
+      toast.error(
         err instanceof Error ? err.message : 'Không có quyền truy cập',
       );
     } finally {
@@ -136,29 +131,6 @@ export default function ProfilePage() {
             Test GET /auth/admin-only
           </Button>
         </div>
-
-        {meError && (
-          <p className="text-sm text-destructive">Lỗi /auth/me: {meError}</p>
-        )}
-        {freshProfile && (
-          <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
-            GET /auth/me thành công — dữ liệu mới nhất cho{' '}
-            <strong>{freshProfile.email}</strong> ({freshProfile.role})
-          </div>
-        )}
-
-        {adminResult && (
-          <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
-            <ShieldCheck className="size-4 shrink-0" />
-            <span>200 OK: {adminResult}</span>
-          </div>
-        )}
-        {adminError && (
-          <div className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-            <ShieldAlert className="size-4 shrink-0" />
-            <span>Bị chặn (403): {adminError}</span>
-          </div>
-        )}
       </div>
     </div>
   );

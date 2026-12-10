@@ -1,108 +1,92 @@
-'use client';
+"use client"
 
-import { useState, type FormEvent } from 'react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { cn } from 'cn';
-import { Button } from '@/components/ui/button';
+import { useState, type FormEvent } from "react"
+import Link from "next/link"
+import { useRouter } from "next/navigation"
+import { cn } from "cn"
+import { toast } from "sonner"
+
+import { Button } from "@/components/ui/button"
 import {
   Field,
   FieldDescription,
-  FieldError,
   FieldGroup,
   FieldLabel,
-} from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
-import { useAuthStore } from '@/stores/auth.store';
-import type { UserRole } from '@/types/auth';
+  FieldSeparator,
+} from "@/components/ui/field"
+import { Input } from "@/components/ui/input"
+import { useAuthStore } from "@/stores/auth.store"
+import type { UserRole } from "@/types/auth"
 
 export function RegisterForm({
   className,
   ...props
-}: React.ComponentProps<'form'>) {
-  const router = useRouter();
-  const register = useAuthStore((state) => state.register);
-  const isLoading = useAuthStore((state) => state.isLoading);
+}: React.ComponentProps<"form">) {
+  const router = useRouter()
+  const register = useAuthStore((state) => state.register)
+  const isLoading = useAuthStore((state) => state.isLoading)
 
-  const [fullName, setFullName] = useState('');
-  const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('');
-  const [password, setPassword] = useState('');
-  const [role, setRole] = useState<UserRole>('CUSTOMER');
-  const [error, setError] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [fullName, setFullName] = useState("")
+  const [email, setEmail] = useState("")
+  const [phone, setPhone] = useState("")
+  const [password, setPassword] = useState("")
+  const [role, setRole] = useState<UserRole>("CUSTOMER")
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setError(null);
-    setSuccessMessage(null);
+    e.preventDefault()
 
     try {
-      const createdUser = await register({
+      await register({
         fullName,
         email,
         phone: phone.trim() || undefined,
         password,
         role,
-      });
-      setSuccessMessage(
-        `Đăng ký thành công tài khoản ${createdUser.email} (${createdUser.role})! Đang chuyển sang trang đăng nhập...`,
-      );
-      setTimeout(() => {
-        router.push('/login');
-      }, 1000);
+      })
+      toast.success("Đăng ký tài khoản thành công")
+      router.push("/login")
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Đăng ký thất bại');
+      toast.error(err instanceof Error ? err.message : "Đăng ký thất bại")
     }
-  };
+  }
 
   return (
     <form
       onSubmit={handleSubmit}
-      className={cn('flex flex-col gap-6', className)}
+      className={cn("flex flex-col gap-6", className)}
       {...props}
     >
       <FieldGroup>
         <div className="flex flex-col items-center gap-1 text-center">
-          <h1 className="text-2xl font-bold">Tạo tài khoản mới</h1>
+          <h1 className="text-2xl font-bold">Create an account</h1>
           <p className="text-sm text-balance text-muted-foreground">
-            Đăng ký tài khoản để trải nghiệm đặt vé hoặc tổ chức sự kiện
+            Enter your details below to create your account
           </p>
         </div>
-
-        {error && <FieldError>{error}</FieldError>}
-        {successMessage && (
-          <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700">
-            {successMessage}
-          </div>
-        )}
-
         <Field>
-          <FieldLabel htmlFor="fullName">Họ và tên</FieldLabel>
+          <FieldLabel htmlFor="fullName">Full Name</FieldLabel>
           <Input
             id="fullName"
             type="text"
-            placeholder="Nguyễn Minh Anh"
+            placeholder="Nguyen Van A"
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
             required
           />
         </Field>
-
         <Field>
           <FieldLabel htmlFor="email">Email</FieldLabel>
           <Input
             id="email"
             type="email"
-            placeholder="ban@example.com"
+            placeholder="m@example.com"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
           />
         </Field>
-
         <Field>
-          <FieldLabel htmlFor="phone">Số điện thoại (tuỳ chọn)</FieldLabel>
+          <FieldLabel htmlFor="phone">Phone</FieldLabel>
           <Input
             id="phone"
             type="tel"
@@ -111,47 +95,55 @@ export function RegisterForm({
             onChange={(e) => setPhone(e.target.value)}
           />
         </Field>
-
         <Field>
-          <FieldLabel htmlFor="password">Mật khẩu (tối thiểu 6 ký tự)</FieldLabel>
+          <FieldLabel htmlFor="password">Password</FieldLabel>
           <Input
             id="password"
             type="password"
             minLength={6}
-            placeholder="••••••"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
           />
         </Field>
-
         <Field>
-          <FieldLabel htmlFor="role">Vai trò (mở để test Chặng 1)</FieldLabel>
+          <FieldLabel htmlFor="role">Role</FieldLabel>
           <select
             id="role"
             value={role}
             onChange={(e) => setRole(e.target.value as UserRole)}
-            className="h-9 w-full rounded-lg border border-input bg-transparent px-2.5 py-1 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="h-8 w-full rounded-lg border border-input bg-transparent px-2.5 py-1 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
           >
-            <option value="CUSTOMER">CUSTOMER (Khách mua vé)</option>
-            <option value="ORGANIZER">ORGANIZER (Nhà tổ chức sự kiện)</option>
-            <option value="ADMIN">ADMIN (Quản trị viên sàn)</option>
-            <option value="STAFF">STAFF (Nhân viên check-in)</option>
+            <option value="CUSTOMER">CUSTOMER</option>
+            <option value="ORGANIZER">ORGANIZER</option>
+            <option value="ADMIN">ADMIN</option>
+            <option value="STAFF">STAFF</option>
           </select>
         </Field>
-
         <Field>
-          <Button type="submit" disabled={isLoading} className="h-10 w-full">
-            {isLoading ? 'Đang đăng ký...' : 'Đăng ký tài khoản'}
+          <Button type="submit" disabled={isLoading}>
+            {isLoading ? "Creating account..." : "Sign up"}
+          </Button>
+        </Field>
+        <FieldSeparator>Or continue with</FieldSeparator>
+        <Field>
+          <Button variant="outline" type="button">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+              <path
+                d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"
+                fill="currentColor"
+              />
+            </svg>
+            Sign up with GitHub
           </Button>
           <FieldDescription className="text-center">
-            Đã có tài khoản?{' '}
+            Already have an account?{" "}
             <Link href="/login" className="underline underline-offset-4">
-              Đăng nhập
+              Login
             </Link>
           </FieldDescription>
         </Field>
       </FieldGroup>
     </form>
-  );
+  )
 }
