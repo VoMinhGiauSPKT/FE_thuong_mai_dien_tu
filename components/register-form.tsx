@@ -16,7 +16,6 @@ import {
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { useAuthStore } from "@/stores/auth.store"
-import type { UserRole } from "@/types/auth"
 
 export function RegisterForm({
   className,
@@ -30,7 +29,6 @@ export function RegisterForm({
   const [email, setEmail] = useState("")
   const [phone, setPhone] = useState("")
   const [password, setPassword] = useState("")
-  const [role, setRole] = useState<UserRole>("CUSTOMER")
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -41,7 +39,6 @@ export function RegisterForm({
         email,
         phone: phone.trim() || undefined,
         password,
-        role,
       })
       toast.success("Đăng ký tài khoản thành công")
       router.push("/login")
@@ -58,13 +55,10 @@ export function RegisterForm({
     >
       <FieldGroup>
         <div className="flex flex-col items-center gap-1 text-center">
-          <h1 className="text-2xl font-bold">Create an account</h1>
-          <p className="text-sm text-balance text-muted-foreground">
-            Enter your details below to create your account
-          </p>
+          <h1 className="text-2xl font-bold">Đăng ký tài khoản</h1>
         </div>
         <Field>
-          <FieldLabel htmlFor="fullName">Full Name</FieldLabel>
+          <FieldLabel htmlFor="fullName">Họ và tên</FieldLabel>
           <Input
             id="fullName"
             type="text"
@@ -86,17 +80,18 @@ export function RegisterForm({
           />
         </Field>
         <Field>
-          <FieldLabel htmlFor="phone">Phone</FieldLabel>
+          <FieldLabel htmlFor="phone">Số điện thoại</FieldLabel>
           <Input
             id="phone"
             type="tel"
             placeholder="0901234567"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
+            required
           />
         </Field>
         <Field>
-          <FieldLabel htmlFor="password">Password</FieldLabel>
+          <FieldLabel htmlFor="password">Mật khẩu</FieldLabel>
           <Input
             id="password"
             type="password"
@@ -107,22 +102,8 @@ export function RegisterForm({
           />
         </Field>
         <Field>
-          <FieldLabel htmlFor="role">Role</FieldLabel>
-          <select
-            id="role"
-            value={role}
-            onChange={(e) => setRole(e.target.value as UserRole)}
-            className="h-8 w-full rounded-lg border border-input bg-transparent px-2.5 py-1 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-          >
-            <option value="CUSTOMER">CUSTOMER</option>
-            <option value="ORGANIZER">ORGANIZER</option>
-            <option value="ADMIN">ADMIN</option>
-            <option value="STAFF">STAFF</option>
-          </select>
-        </Field>
-        <Field>
           <Button type="submit" disabled={isLoading}>
-            {isLoading ? "Creating account..." : "Sign up"}
+            {isLoading ? "Đang tạo tài khoản..." : "Đăng ký"}
           </Button>
         </Field>
         <FieldSeparator>Or continue with</FieldSeparator>

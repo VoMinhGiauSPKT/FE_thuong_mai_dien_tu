@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { setAccessToken } from '@/lib/token';
 import { authService } from '@/services/auth.service';
 import type { AuthUser, LoginPayload, RegisterPayload } from '@/types/auth';
 
@@ -10,6 +11,8 @@ interface AuthState {
   login: (payload: LoginPayload) => Promise<AuthUser>;
   register: (payload: RegisterPayload) => Promise<AuthUser>;
   logout: () => Promise<void>;
+  clearSession: () => void;
+  setUser: (user: AuthUser | null) => void;
 }
 
 export const useAuthStore = create<AuthState>((set, get) => ({
@@ -69,4 +72,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       set({ user: null, isLoading: false });
     }
   },
+
+  clearSession: () => {
+    setAccessToken(null);
+    set({ user: null, isLoading: false });
+  },
+
+  setUser: (user) => set({ user }),
 }));

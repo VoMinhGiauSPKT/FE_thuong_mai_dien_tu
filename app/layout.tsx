@@ -3,6 +3,7 @@ import { Be_Vietnam_Pro } from "next/font/google";
 import "./globals.css";
 import { AuthInitializer } from "@/components/auth-initializer";
 import { Toaster } from "@/components/ui/sonner";
+import { TooltipProvider } from "@/components/ui/tooltip";
 
 const beVietnamPro = Be_Vietnam_Pro({
   subsets: ["latin", "vietnamese"],
@@ -19,9 +20,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="vi" className={`${beVietnamPro.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col font-sans">
-        <AuthInitializer />
-        {children}
-        <Toaster theme="light" richColors position="top-right" />
+        <TooltipProvider>
+          <AuthInitializer />
+          {children}
+          <Toaster theme="light" richColors position="bottom-right" />
+        </TooltipProvider>
       </body>
     </html>
   );

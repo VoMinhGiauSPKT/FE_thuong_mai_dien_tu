@@ -1,4 +1,4 @@
-import { apiFetch, setRefreshHandler } from '@/lib/api';
+import { apiFetch } from '@/lib/api';
 import { setAccessToken } from '@/lib/token';
 import type {
     AuthResponse,
@@ -77,9 +77,3 @@ export const authService = {
         return apiFetch<{ message: string; user: unknown }>('/auth/admin-only');
     },
 };
-
-// Đăng ký cách refresh token vào bộ apiFetch dùng chung
-setRefreshHandler(async () => {
-    const refreshed = await authService.refreshSession();
-    return refreshed?.accessToken ?? null;
-});

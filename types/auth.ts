@@ -1,11 +1,18 @@
 export type UserRole = 'ADMIN' | 'ORGANIZER' | 'STAFF' | 'CUSTOMER';
 
+export type OrganizerStatus = 'NONE' | 'PENDING' | 'APPROVED' | 'REJECTED';
+
 export interface AuthUser {
     id: number;
     email: string;
     fullName: string;
     role: UserRole;
     phone?: string | null;
+    organizerStatus: OrganizerStatus;
+    organizationName?: string | null;
+    organizationBio?: string | null;
+    organizerRejectionReason?: string | null;
+    parentOrganizerId?: number | null;
     isActive?: boolean;
     createdAt?: string;
 }
@@ -15,7 +22,6 @@ export interface RegisterPayload {
     password: string;
     fullName: string;
     phone?: string;
-    role?: UserRole;
 }
 
 export interface LoginPayload {
@@ -26,4 +32,22 @@ export interface LoginPayload {
 export interface AuthResponse {
     accessToken: string;
     user: AuthUser;
+}
+
+export interface RequestOrganizerPayload {
+    phone: string;
+    organizationName: string;
+    organizationBio?: string;
+}
+
+export interface ApproveOrganizerPayload {
+    approved: boolean;
+    rejectionReason?: string;
+}
+
+export interface CreateStaffPayload {
+    fullName: string;
+    email: string;
+    password: string;
+    phone?: string;
 }
