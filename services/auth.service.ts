@@ -72,8 +72,4 @@ export const authService = {
     getMe() {
         return apiFetch<AuthUser>('/auth/me');
     },
-
-    testAdminOnly() {
-        return apiFetch<{ message: string; user: unknown }>('/auth/admin-only');
-    },
 };

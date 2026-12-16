@@ -1,11 +1,11 @@
 'use client';
 
 import { useEffect, useState, type FormEvent } from 'react';
-import { AlertCircle, CheckCircle2, Clock, Handshake } from 'lucide-react';
+import Link from 'next/link';
+import { AlertCircle, ArrowRight, CheckCircle2, Clock } from 'lucide-react';
 import { toast } from 'sonner';
 import { RoleGuard } from '@/components/role-guard';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import {
   Field,
   FieldDescription,
@@ -14,10 +14,18 @@ import {
 } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Textarea } from '@/components/ui/textarea';
 import { SessionExpiredError } from '@/lib/api';
 import { authService } from '@/services/auth.service';
 import { usersService } from '@/services/users.service';
 import { useAuthStore } from '@/stores/auth.store';
+
+const MAX_ORGANIZATION_BIO_WORDS = 300;
+
+function countWords(value: string): number {
+  const trimmed = value.trim();
+  return trimmed ? trimmed.split(/\s+/).length : 0;
+}
 
 function PartnerRequestContent() {
   const user = useAuthStore((state) => state.user);
@@ -26,7 +34,6 @@ function PartnerRequestContent() {
   const [fetching, setFetching] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
-  const [phone, setPhone] = useState(user?.phone ?? '');
   const [organizationName, setOrganizationName] = useState(
     user?.organizationName ?? '',
   );
@@ -42,7 +49,6 @@ function PartnerRequestContent() {
         const fresh = await authService.getMe();
         if (ignore) return;
         setUser(fresh);
-        setPhone((prev) => prev || fresh.phone || '');
         setOrganizationName((prev) => prev || fresh.organizationName || '');
         setOrganizationBio((prev) => prev || fresh.organizationBio || '');
       } catch (err) {
@@ -68,11 +74,17 @@ function PartnerRequestContent() {
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (countWords(organizationBio) > MAX_ORGANIZATION_BIO_WORDS) {
+      toast.error(
+        `Giới thiệu / Fanpage không được vượt quá ${MAX_ORGANIZATION_BIO_WORDS} từ`,
+      );
+      return;
+    }
+
     setSubmitting(true);
 
     try {
       const res = await usersService.requestOrganizer({
-        phone: phone.trim(),
         organizationName: organizationName.trim(),
         organizationBio: organizationBio.trim() || undefined,
       });
@@ -126,15 +138,19 @@ function PartnerRequestContent() {
           </div>
           <div>
             <p className="text-xs text-muted-foreground">Số điện thoại</p>
-            <p className="font-medium">{user?.phone}</p>
+            <p className="font-medium">{user?.phone || 'Chưa cập nhật'}</p>
           </div>
           <div className="sm:col-span-2">
             <p className="text-xs text-muted-foreground">
               Mô tả / Fanpage / Website
             </p>
-            <p className="font-medium">
-              {user?.organizationBio || 'Không có mô tả thêm'}
-            </p>
+            <Textarea
+              readOnly
+              value={user?.organizationBio || 'Không có mô tả thêm'}
+              rows={4}
+              aria-label="Mô tả / Fanpage / Website"
+              className="mt-1.5 [field-sizing:fixed] min-h-24 max-h-56 resize-y overflow-y-auto bg-background/60"
+            />
           </div>
         </div>
       </div>
@@ -146,14 +162,23 @@ function PartnerRequestContent() {
       <div className="max-w-2xl rounded-xl border border-emerald-200 bg-emerald-50/70 p-6">
         <div className="flex items-start gap-3">
           <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-600" />
-          <div className="space-y-1">
-            <h1 className="font-semibold text-emerald-900">
-              Tài khoản đã được phê duyệt làm Nhà tổ chức
-            </h1>
-            <p className="text-sm text-emerald-800">
-              Vui lòng đăng nhập lại hoặc tải lại trang để chuyển sang không
-              gian Organizer.
-            </p>
+          <div className="space-y-3">
+            <div className="space-y-1">
+              <h1 className="font-semibold text-emerald-900">
+                Tài khoản đã trở thành Nhà tổ chức
+              </h1>
+              <p className="text-sm text-emerald-800">
+                Bạn vẫn có thể mua và quản lý vé như khách hàng bình thường,
+                hoặc chuyển sang giao diện quản lý dành cho Nhà tổ chức bên dưới.
+              </p>
+            </div>
+            <Link
+              href="/organizer"
+              className={buttonVariants({ className: 'gap-2' })}
+            >
+              Vào giao diện Nhà tổ chức
+              <ArrowRight className="size-4" />
+            </Link>
           </div>
         </div>
       </div>
@@ -212,29 +237,30 @@ function PartnerRequestContent() {
             </Field>
 
             <Field>
-              <FieldLabel htmlFor="phone">Số điện thoại liên hệ</FieldLabel>
-              <Input
-                id="phone"
-                type="tel"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                required
-              />
-              <FieldDescription>
-                Admin sẽ dùng số này để xác minh khi cần thiết.
-              </FieldDescription>
-            </Field>
-
-            <Field>
               <FieldLabel htmlFor="organizationBio">
-                Mô tả về tổ chức kèm theo các trang thông tin, mạng xã hội của nhà tổ chức sự kiện
+                Mô tả về tổ chức kèm theo các trang thông tin, mạng xã hội của
+                nhà tổ chức sự kiện
               </FieldLabel>
-              <textarea
+              <Textarea
                 id="organizationBio"
                 rows={4}
+                value={organizationBio}
+                aria-invalid={
+                  countWords(organizationBio) > MAX_ORGANIZATION_BIO_WORDS
+                }
+                placeholder="Nhập giới thiệu về đơn vị tổ chức, đường dẫn Fanpage hoặc Website (tối đa 300 từ)..."
                 onChange={(e) => setOrganizationBio(e.target.value)}
-                className="w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-2 text-sm transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                className="[field-sizing:fixed] min-h-24 max-h-56 resize-y overflow-y-auto"
               />
+              <FieldDescription
+                className={
+                  countWords(organizationBio) > MAX_ORGANIZATION_BIO_WORDS
+                    ? 'text-destructive'
+                    : undefined
+                }
+              >
+                {countWords(organizationBio)}/{MAX_ORGANIZATION_BIO_WORDS} từ
+              </FieldDescription>
             </Field>
 
             <Field>
@@ -255,7 +281,7 @@ function PartnerRequestContent() {
 
 export default function ProfilePartnerPage() {
   return (
-    <RoleGuard allowedRoles={['CUSTOMER']}>
+    <RoleGuard allowedRoles={['CUSTOMER', 'ORGANIZER']}>
       <PartnerRequestContent />
     </RoleGuard>
   );

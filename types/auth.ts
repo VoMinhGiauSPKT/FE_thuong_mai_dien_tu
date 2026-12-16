@@ -35,7 +35,6 @@ export interface AuthResponse {
 }
 
 export interface RequestOrganizerPayload {
-    phone: string;
     organizationName: string;
     organizationBio?: string;
 }
@@ -50,4 +49,31 @@ export interface CreateStaffPayload {
     email: string;
     password: string;
     phone?: string;
+}
+
+export interface GetUsersParams {
+    page?: number;
+    perPage?: number;
+    fullName?: string;
+    email?: string;
+    phone?: string;
+    organizationName?: string;
+    role?: UserRole | UserRole[];
+    organizerStatus?: OrganizerStatus | OrganizerStatus[];
+    isActive?: boolean;
+    sort?: string;
+}
+
+export interface PaginatedResponse<T> {
+    data: T[];
+    meta: {
+        total: number;
+        page: number;
+        perPage: number;
+        pageCount: number;
+    };
+}
+
+export interface UpdateUserStatusPayload {
+    isActive: boolean;
 }

@@ -1,10 +1,10 @@
 import { RoleGuard } from '@/components/role-guard';
-import { RoleWorkspace } from '@/components/role-workspace';
+import { UnderDevelopment } from '@/components/under-development';
 
-export default function OrganizerPage() {
+export default function OrganizerRevenuePage() {
   return (
     <RoleGuard allowedRoles={['ORGANIZER']}>
-      <RoleWorkspace title="OrganizerPage" />
+      <UnderDevelopment />
     </RoleGuard>
   );
 }

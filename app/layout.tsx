@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Be_Vietnam_Pro } from "next/font/google";
 import "./globals.css";
+import { NuqsAdapter } from "nuqs/adapters/next/app";
 import { AuthInitializer } from "@/components/auth-initializer";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -21,9 +22,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="vi" className={`${beVietnamPro.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col font-sans">
         <TooltipProvider>
-          <AuthInitializer />
-          {children}
-          <Toaster theme="light" richColors position="bottom-right" />
+          <NuqsAdapter>
+            <AuthInitializer />
+            {children}
+            <Toaster theme="light" richColors position="bottom-right" />
+          </NuqsAdapter>
         </TooltipProvider>
       </body>
     </html>

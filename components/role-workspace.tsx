@@ -1,17 +1,24 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { LogOut } from 'lucide-react';
+import { ArrowLeft, LogOut } from 'lucide-react';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { useAuthStore } from '@/stores/auth.store';
 
 interface RoleWorkspaceProps {
   title: string;
+  backHref?: string;
+  backLabel?: string;
 }
 
-export function RoleWorkspace({ title }: RoleWorkspaceProps) {
+export function RoleWorkspace({
+  title,
+  backHref,
+  backLabel,
+}: RoleWorkspaceProps) {
   const router = useRouter();
   const user = useAuthStore((state) => state.user);
   const isLoading = useAuthStore((state) => state.isLoading);
@@ -33,15 +40,29 @@ export function RoleWorkspace({ title }: RoleWorkspaceProps) {
             {user.fullName} ({user.email})
           </p>
         )}
-        <Button
-          variant="destructive"
-          disabled={isLoading}
-          onClick={handleLogout}
-          className="mt-2 gap-2"
-        >
-          <LogOut className="size-4" />
-          Đăng xuất
-        </Button>
+        <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
+          {backHref ? (
+            <Link
+              href={backHref}
+              className={buttonVariants({
+                variant: 'outline',
+                className: 'gap-2',
+              })}
+            >
+              <ArrowLeft className="size-4" />
+              {backLabel ?? 'Quay lại trang chủ'}
+            </Link>
+          ) : null}
+          <Button
+            variant="destructive"
+            disabled={isLoading}
+            onClick={handleLogout}
+            className="gap-2"
+          >
+            <LogOut className="size-4" />
+            Đăng xuất
+          </Button>
+        </div>
       </div>
     </div>
   );

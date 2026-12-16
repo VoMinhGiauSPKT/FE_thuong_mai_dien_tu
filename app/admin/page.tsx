@@ -1,10 +1,10 @@
 import { RoleGuard } from '@/components/role-guard';
-import { RoleWorkspace } from '@/components/role-workspace';
+import { UnderDevelopment } from '@/components/under-development';
 
-export default function AdminPage() {
+export default function AdminRevenuePage() {
   return (
     <RoleGuard allowedRoles={['ADMIN']}>
-      <RoleWorkspace title="AdminPage" />
+      <UnderDevelopment />
     </RoleGuard>
   );
 }

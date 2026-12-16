@@ -129,7 +129,7 @@ function ProfileInfoContent() {
 
 export default function ProfileInfoPage() {
   return (
-    <RoleGuard allowedRoles={['CUSTOMER']}>
+    <RoleGuard allowedRoles={['CUSTOMER', 'ORGANIZER']}>
       <ProfileInfoContent />
     </RoleGuard>
   );

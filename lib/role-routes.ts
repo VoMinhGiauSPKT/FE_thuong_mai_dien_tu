@@ -2,7 +2,7 @@ import type { UserRole } from '@/types/auth';
 
 const ROLE_HOME_ROUTES: Record<UserRole, string> = {
   ADMIN: '/admin',
-  ORGANIZER: '/organizer',
+  ORGANIZER: '/',
   STAFF: '/staff',
   CUSTOMER: '/',
 };
