@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { AdminHeader, AdminSidebar } from '@/components/admin-sidebar';
+import { AdminHeader, AdminSidebar } from '@/components/admin/admin-sidebar';
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
 
 export default function AdminLayout({ children }: { children: ReactNode }) {

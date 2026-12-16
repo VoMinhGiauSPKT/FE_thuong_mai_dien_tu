@@ -1,4 +1,4 @@
-import { RoleGuard } from '@/components/role-guard';
+import { RoleGuard } from '@/components/guards/role-guard';
 
 export default function HomePage() {
   return (

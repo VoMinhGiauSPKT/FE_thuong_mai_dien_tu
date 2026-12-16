@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import {
   OrganizerHeader,
   OrganizerSidebar,
-} from '@/components/organizer-sidebar';
+} from '@/components/organizer/organizer-sidebar';
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
 
 export default function OrganizerLayout({ children }: { children: ReactNode }) {

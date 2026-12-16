@@ -1,10 +1,10 @@
 import { apiFetch } from '@/lib/api';
+import type { PaginatedResponse } from '@/types/api';
 import type {
     ApproveOrganizerPayload,
     AuthUser,
     CreateStaffPayload,
     GetUsersParams,
-    PaginatedResponse,
     RequestOrganizerPayload,
     UpdateUserStatusPayload,
 } from '@/types/auth';

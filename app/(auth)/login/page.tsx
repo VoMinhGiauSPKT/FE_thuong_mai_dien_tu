@@ -1,7 +1,7 @@
 "use client"
 
-import { LoginForm } from "@/components/login-form"
-import { FallbackImage } from "@/components/fallback-image"
+import { LoginForm } from "@/components/auth/login-form"
+import { FallbackImage } from "@/components/shared/fallback-image"
 import { DEFAULT_PLACEHOLDER_IMAGE } from "@/lib/image"
 import { GalleryVerticalEndIcon } from "lucide-react"
 import Link from "next/link"

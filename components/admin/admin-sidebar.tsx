@@ -14,7 +14,7 @@ import {
   WorkspaceHeader,
   WorkspaceSidebar,
   type WorkspaceNavItem,
-} from '@/components/workspace-sidebar';
+} from '@/components/shared/workspace-sidebar';
 
 export type AdminNavItem = WorkspaceNavItem;
 

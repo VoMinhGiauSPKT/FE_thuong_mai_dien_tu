@@ -15,21 +15,20 @@ import {
   XCircle,
 } from 'lucide-react';
 import * as React from 'react';
-import { toast } from 'sonner';
-import {
-  UserStatusBadge,
-  UserStatusDialog,
-} from '@/components/admin-user-status-dialog';
 import { DataTable } from '@/components/data-table/data-table';
 import { getDataTableActionsColumn } from '@/components/data-table/data-table-actions-column';
 import { DataTableColumnHeader } from '@/components/data-table/data-table-column-header';
 import { DataTableSkeleton } from '@/components/data-table/data-table-skeleton';
 import { DataTableToolbar } from '@/components/data-table/data-table-toolbar';
+import {
+  UserStatusBadge,
+  UserStatusDialog,
+} from '@/components/shared/user-status-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
-import { useDataTable } from '@/hooks/use-data-table';
-import { SessionExpiredError } from '@/lib/api';
+import { useServerTableFetch } from '@/hooks/use-server-table-fetch';
+import { ROLE_DISPLAY } from '@/lib/constants';
 import {
   getMultiFilterValues,
   getSingleFilterValue,
@@ -38,33 +37,7 @@ import type { DataTableFeatures } from '@/lib/data-table-features';
 import { usersService } from '@/services/users.service';
 import type { AuthUser, GetUsersParams, UserRole } from '@/types/auth';
 
-const SEARCH_DEBOUNCE_MS = 300;
-
-const ROLE_DISPLAY: Record<UserRole, { label: string; className: string }> = {
-  CUSTOMER: {
-    label: 'Khách hàng',
-    className: 'border-sky-200 bg-sky-50 text-sky-700',
-  },
-  ORGANIZER: {
-    label: 'Nhà tổ chức',
-    className: 'border-violet-200 bg-violet-50 text-violet-700',
-  },
-  STAFF: {
-    label: 'Nhân viên',
-    className: 'border-amber-200 bg-amber-50 text-amber-700',
-  },
-  ADMIN: {
-    label: 'Quản trị viên',
-    className: 'border-rose-200 bg-rose-50 text-rose-700',
-  },
-};
-
 export function AdminUsersTable() {
-  const [users, setUsers] = React.useState<AuthUser[]>([]);
-  const [pageCount, setPageCount] = React.useState(-1);
-  const [total, setTotal] = React.useState<number | null>(null);
-  const [initialLoading, setInitialLoading] = React.useState(true);
-  const [fetching, setFetching] = React.useState(false);
   const [statusTarget, setStatusTarget] = React.useState<AuthUser | null>(null);
 
   const columns = React.useMemo<ColumnDef<DataTableFeatures, AuthUser>[]>(
@@ -195,124 +168,52 @@ export function AdminUsersTable() {
     [],
   );
 
-  const { table } = useDataTable({
-    mode: 'server',
-    data: users,
-    columns,
-    pageCount,
-    config: {
-      defaultSorting: [{ id: 'id', desc: true }],
-      defaultPageSize: 10,
-      enableGlobalFilter: false,
-    },
-    initialState: {
-      columnPinning: {
-        start: [],
-        end: ['actions'],
+  const { table, total, initialLoading, fetching, refetch } =
+    useServerTableFetch<AuthUser, GetUsersParams>({
+      columns,
+      initialState: {
+        columnPinning: {
+          start: [],
+          end: ['actions'],
+        },
       },
-    },
-    getRowId: (row) => String(row.id),
-  });
+      getRowId: (row) => String(row.id),
+      buildParams: ({ page, perPage, sort, columnFilters }) => {
+        const fullName = getSingleFilterValue(columnFilters, 'fullName');
+        const email = getSingleFilterValue(columnFilters, 'email');
+        const phone = getSingleFilterValue(columnFilters, 'phone');
+        const roleValues = getMultiFilterValues(columnFilters, 'role') as
+          | UserRole[]
+          | undefined;
+        const isActiveRaw = getSingleFilterValue(columnFilters, 'isActive');
+        const isActive =
+          isActiveRaw === 'true'
+            ? true
+            : isActiveRaw === 'false'
+              ? false
+              : undefined;
 
-  const tableState = table.options.state;
-  const page = (tableState?.pagination?.pageIndex ?? 0) + 1;
-  const perPage = tableState?.pagination?.pageSize ?? 10;
-  const sortParam = (tableState?.sorting ?? [])
-    .map((item) => `${item.id}.${item.desc ? 'desc' : 'asc'}`)
-    .join(',');
-  const columnFilters = tableState?.columnFilters ?? [];
-  const fullNameParam = getSingleFilterValue(columnFilters, 'fullName');
-  const emailParam = getSingleFilterValue(columnFilters, 'email');
-  const phoneParam = getSingleFilterValue(columnFilters, 'phone');
-  const roleValues = getMultiFilterValues(columnFilters, 'role') as
-    | UserRole[]
-    | undefined;
-  const roleKey = roleValues?.join(',') ?? '';
-  const isActiveRaw = getSingleFilterValue(columnFilters, 'isActive');
-  const isActiveParam =
-    isActiveRaw === 'true' ? true : isActiveRaw === 'false' ? false : undefined;
-
-  const queryParams = React.useMemo<GetUsersParams>(
-    () => ({
-      page,
-      perPage,
-      fullName: fullNameParam,
-      email: emailParam,
-      phone: phoneParam,
-      role: roleKey ? (roleKey.split(',') as UserRole[]) : undefined,
-      isActive: isActiveParam,
-      sort: sortParam || undefined,
-    }),
-    [
-      page,
-      perPage,
-      fullNameParam,
-      emailParam,
-      phoneParam,
-      roleKey,
-      isActiveParam,
-      sortParam,
-    ],
-  );
-
-  const textFilterKey = JSON.stringify({
-    fullName: fullNameParam ?? '',
-    email: emailParam ?? '',
-    phone: phoneParam ?? '',
-  });
-  const prevTextFilterKeyRef = React.useRef(textFilterKey);
-  const hasMountedRef = React.useRef(false);
-  const requestIdRef = React.useRef(0);
-
-  const fetchUsers = React.useCallback(async (params: GetUsersParams) => {
-    const requestId = ++requestIdRef.current;
-    setFetching(true);
-
-    try {
-      const response = await usersService.getUsers(params);
-      if (requestId !== requestIdRef.current) return;
-
-      setUsers(response.data);
-      setPageCount(response.meta.pageCount);
-      setTotal(response.meta.total);
-    } catch (err) {
-      if (
-        requestId !== requestIdRef.current ||
-        err instanceof SessionExpiredError
-      ) {
-        return;
-      }
-      toast.error(
-        err instanceof Error
-          ? err.message
-          : 'Không thể tải danh sách người dùng',
-      );
-    } finally {
-      if (requestId === requestIdRef.current) {
-        setInitialLoading(false);
-        setFetching(false);
-      }
-    }
-  }, []);
-
-  React.useEffect(() => {
-    const textChanged = prevTextFilterKeyRef.current !== textFilterKey;
-    prevTextFilterKeyRef.current = textFilterKey;
-
-    const shouldDebounce = hasMountedRef.current && textChanged;
-    hasMountedRef.current = true;
-
-    const timer = window.setTimeout(
-      () => {
-        void fetchUsers(queryParams);
+        return {
+          queryParams: {
+            page,
+            perPage,
+            fullName,
+            email,
+            phone,
+            role: roleValues?.length ? roleValues : undefined,
+            isActive,
+            sort,
+          },
+          textFilterKey: JSON.stringify({
+            fullName: fullName ?? '',
+            email: email ?? '',
+            phone: phone ?? '',
+          }),
+        };
       },
-      shouldDebounce ? SEARCH_DEBOUNCE_MS : 0,
-    );
-
-    return () => {
-      window.clearTimeout(timer);
-    };
-  }, [fetchUsers, queryParams, textFilterKey]);
+      fetcher: (params) => usersService.getUsers(params),
+      errorMessage: 'Không thể tải danh sách người dùng',
+    });
 
   return (
     <div className="space-y-4">
@@ -333,7 +234,7 @@ export function AdminUsersTable() {
           variant="outline"
           size="sm"
           disabled={initialLoading || fetching}
-          onClick={() => void fetchUsers(queryParams)}
+          onClick={() => void refetch()}
         >
           <RefreshCw className={`size-4 ${fetching ? 'animate-spin' : ''}`} />
           Làm mới
@@ -353,7 +254,7 @@ export function AdminUsersTable() {
       <UserStatusDialog
         user={statusTarget}
         onClose={() => setStatusTarget(null)}
-        onSuccess={() => fetchUsers(queryParams)}
+        onSuccess={refetch}
       />
     </div>
   );

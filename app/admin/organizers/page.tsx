@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
-import { AdminOrganizersTable } from '@/components/admin-organizers-table';
+import { AdminOrganizersTable } from '@/components/admin/organizers/admin-organizers-table';
 import { DataTableSkeleton } from '@/components/data-table/data-table-skeleton';
-import { RoleGuard } from '@/components/role-guard';
+import { RoleGuard } from '@/components/guards/role-guard';
 
 export default function AdminOrganizersPage() {
   return (

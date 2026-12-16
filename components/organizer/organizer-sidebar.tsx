@@ -5,7 +5,7 @@ import {
   WorkspaceHeader,
   WorkspaceSidebar,
   type WorkspaceNavItem,
-} from '@/components/workspace-sidebar';
+} from '@/components/shared/workspace-sidebar';
 import { useAuthStore } from '@/stores/auth.store';
 
 export const ORGANIZER_NAV_ITEMS: readonly WorkspaceNavItem[] = [

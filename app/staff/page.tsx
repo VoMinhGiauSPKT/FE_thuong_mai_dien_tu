@@ -1,5 +1,5 @@
-import { RoleGuard } from '@/components/role-guard';
-import { RoleWorkspace } from '@/components/role-workspace';
+import { RoleGuard } from '@/components/guards/role-guard';
+import { RoleWorkspace } from '@/components/shared/role-workspace';
 
 export default function StaffPage() {
   return (

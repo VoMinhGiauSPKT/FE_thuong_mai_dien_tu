@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { ProfileHeader, ProfileSidebar } from '@/components/profile-sidebar';
+import { ProfileHeader, ProfileSidebar } from '@/components/profile/profile-sidebar';
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
 
 export default function ProfileLayout({ children }: { children: ReactNode }) {

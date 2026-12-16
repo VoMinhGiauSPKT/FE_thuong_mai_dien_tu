@@ -11,7 +11,7 @@ import {
   Ticket,
   User as UserIcon,
 } from 'lucide-react';
-import { NavbarMobile, type NavLinkItem } from '@/components/navbar-mobile';
+import { NavbarMobile, type NavLinkItem } from '@/components/layout/navbar-mobile';
 import { Button, buttonVariants } from '@/components/ui/button';
 import {
   DropdownMenu,

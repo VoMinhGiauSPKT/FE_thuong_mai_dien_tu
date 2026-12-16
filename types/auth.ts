@@ -1,3 +1,5 @@
+import type { PaginationParams } from '@/types/api';
+
 export type UserRole = 'ADMIN' | 'ORGANIZER' | 'STAFF' | 'CUSTOMER';
 
 export type OrganizerStatus = 'NONE' | 'PENDING' | 'APPROVED' | 'REJECTED';
@@ -51,9 +53,7 @@ export interface CreateStaffPayload {
     phone?: string;
 }
 
-export interface GetUsersParams {
-    page?: number;
-    perPage?: number;
+export interface GetUsersParams extends PaginationParams {
     fullName?: string;
     email?: string;
     phone?: string;
@@ -61,17 +61,6 @@ export interface GetUsersParams {
     role?: UserRole | UserRole[];
     organizerStatus?: OrganizerStatus | OrganizerStatus[];
     isActive?: boolean;
-    sort?: string;
-}
-
-export interface PaginatedResponse<T> {
-    data: T[];
-    meta: {
-        total: number;
-        page: number;
-        perPage: number;
-        pageCount: number;
-    };
 }
 
 export interface UpdateUserStatusPayload {
