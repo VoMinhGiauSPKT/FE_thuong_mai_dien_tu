@@ -1,16 +1,11 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import {
-  ChevronDown,
-  LogOut,
-  Search,
-  Ticket,
-  User as UserIcon,
-} from 'lucide-react';
+import { ChevronDown, LogOut, Ticket, User as UserIcon } from 'lucide-react';
+import { NavbarLiveSearch } from '@/components/layout/navbar-live-search';
 import { NavbarMobile, type NavLinkItem } from '@/components/layout/navbar-mobile';
 import { Button, buttonVariants } from '@/components/ui/button';
 import {
@@ -22,13 +17,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
 import { useAuthStore } from '@/stores/auth.store';
 
 const NAV_LINKS: readonly NavLinkItem[] = [
   { href: '/', label: 'Trang chủ' },
-  { href: '/#events', label: 'Đặt vé ngay' },
+  { href: '/events', label: 'Đặt vé ngay' },
 ];
 
 export function Navbar() {
@@ -40,16 +34,15 @@ export function Navbar() {
   const isLoading = useAuthStore((state) => state.isLoading);
   const logout = useAuthStore((state) => state.logout);
 
-  const handleSearch = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const q = searchQuery.trim();
-    router.push(q ? `/?q=${encodeURIComponent(q)}` : '/');
-  };
-
   const handleLogout = async () => {
-    await logout();
-    toast.success('Đã đăng xuất');
-    router.push('/login');
+    try {
+      await logout();
+      toast.success('Đã đăng xuất');
+    } catch {
+      toast.info('Phiên đăng nhập đã được xóa');
+    } finally {
+      router.push('/login');
+    }
   };
 
   return (
@@ -66,20 +59,12 @@ export function Navbar() {
           <span className="text-lg">EventHub</span>
         </Link>
 
-        {/* Ở giữa: Ô tìm kiếm (iPad/Desktop md trở lên) */}
-        <form
-          onSubmit={handleSearch}
-          className="relative hidden max-w-md flex-1 md:flex"
-        >
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            type="search"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Tìm sự kiện, workshop, địa điểm..."
-            className="h-9 w-full pl-9"
-          />
-        </form>
+        {/* Ở giữa: Ô tìm kiếm Live Search (iPad/Desktop md trở lên) */}
+        <NavbarLiveSearch
+          query={searchQuery}
+          onQueryChange={setSearchQuery}
+          className="hidden max-w-md flex-1 md:block"
+        />
 
         {/* Bên phải: Cụm Điều hướng | Cụm Tài khoản (iPad/Desktop) */}
         <div className="hidden items-center gap-3 md:flex">
@@ -163,7 +148,6 @@ export function Navbar() {
           navLinks={NAV_LINKS}
           searchQuery={searchQuery}
           onSearchQueryChange={setSearchQuery}
-          onSearchSubmit={handleSearch}
           user={user}
           isInitialized={isInitialized}
           isLoading={isLoading}

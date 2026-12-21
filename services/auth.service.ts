@@ -12,7 +12,7 @@ let pendingSessionRefresh: Promise<AuthResponse | null> | null = null;
 
 export const authService = {
     register(payload: RegisterPayload) {
-        return apiFetch<AuthUser>(
+        return apiFetch<{ message: string; user: AuthUser }>(
             '/auth/register',
             {
                 method: 'POST',

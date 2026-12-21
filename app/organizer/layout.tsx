@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react';
+import { Suspense, type CSSProperties, type ReactNode } from 'react';
 import {
   OrganizerHeader,
   OrganizerSidebar,
@@ -14,10 +14,14 @@ export default function OrganizerLayout({ children }: { children: ReactNode }) {
         } as CSSProperties
       }
     >
-      <OrganizerSidebar />
+      <Suspense fallback={null}>
+        <OrganizerSidebar />
+      </Suspense>
 
       <SidebarInset>
-        <OrganizerHeader />
+        <Suspense fallback={null}>
+          <OrganizerHeader />
+        </Suspense>
         <div className="flex flex-1 flex-col gap-4 p-4 pt-0">{children}</div>
       </SidebarInset>
     </SidebarProvider>

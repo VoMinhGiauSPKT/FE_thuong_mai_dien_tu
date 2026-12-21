@@ -25,9 +25,14 @@ export function RoleWorkspace({
   const logout = useAuthStore((state) => state.logout);
 
   const handleLogout = async () => {
-    await logout();
-    toast.success('Đã đăng xuất');
-    router.push('/login');
+    try {
+      await logout();
+      toast.success('Đã đăng xuất');
+    } catch {
+      toast.info('Phiên đăng nhập đã được xóa');
+    } finally {
+      router.push('/login');
+    }
   };
 
   return (

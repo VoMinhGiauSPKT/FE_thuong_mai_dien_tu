@@ -1,0 +1,87 @@
+import type { PaginationParams } from '@/types/api';
+
+export type EventStatus =
+  | 'PENDING_APPROVAL'
+  | 'PUBLISHED'
+  | 'REJECTED'
+  | 'COMPLETED';
+
+export type AdminEventTabStatus = 'PENDING_APPROVAL' | 'PUBLISHED' | 'REJECTED';
+
+export interface EventCategorySummary {
+  id: number;
+  name: string;
+  slug: string;
+  isActive?: boolean;
+}
+
+export interface EventOrganizerSummary {
+  id: number;
+  organizationName: string | null;
+  fullName?: string;
+  email?: string;
+  phone?: string | null;
+}
+
+export interface EventItem {
+  id: number;
+  categoryId: number;
+  organizerId: number;
+  approvedBy: number | null;
+  title: string;
+  slug: string;
+  bannerUrl: string | null;
+  description: string;
+  venueName: string;
+  address: string;
+  city: string;
+  latitude: number | null;
+  longitude: number | null;
+  startTime: string;
+  endTime: string;
+  status: EventStatus;
+  rejectionReason: string | null;
+  createdAt: string;
+  updatedAt: string;
+  category?: EventCategorySummary;
+  organizer?: EventOrganizerSummary;
+}
+
+export interface CreateEventPayload {
+  categoryId: number;
+  title: string;
+  bannerUrl?: string | null;
+  description: string;
+  venueName: string;
+  address: string;
+  city: string;
+  latitude?: number | null;
+  longitude?: number | null;
+  startTime: string;
+  endTime: string;
+}
+
+export type UpdateEventPayload = Partial<CreateEventPayload>;
+
+export interface RejectEventPayload {
+  rejectionReason: string;
+}
+
+export interface GetOrganizerEventsParams extends PaginationParams {
+  search?: string;
+  status?: EventStatus | EventStatus[];
+  categoryId?: number;
+}
+
+export interface GetAdminEventsParams extends PaginationParams {
+  search?: string;
+  status?: EventStatus | EventStatus[];
+  categoryId?: number;
+  city?: string;
+}
+
+export interface GetPublicEventsParams extends PaginationParams {
+  q?: string;
+  category?: string;
+  city?: string;
+}

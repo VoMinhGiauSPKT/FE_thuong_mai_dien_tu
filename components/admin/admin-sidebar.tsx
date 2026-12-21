@@ -4,7 +4,7 @@ import {
   BarChart3,
   Building2,
   Calendar,
-  CalendarCheck2,
+  FolderKanban,
   ScrollText,
   ShieldCheck,
   TicketPercent,
@@ -25,9 +25,14 @@ export const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
     icon: BarChart3,
   },
   {
-    href: '/admin/event-approvals',
-    label: 'Duyệt Sự kiện',
-    icon: CalendarCheck2,
+    href: '/admin/catalog',
+    label: 'Danh mục',
+    icon: FolderKanban,
+  },
+  {
+    href: '/admin/events',
+    label: 'Sự kiện',
+    icon: Calendar,
   },
   {
     href: '/admin/users',
@@ -38,11 +43,6 @@ export const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
     href: '/admin/organizers',
     label: 'Nhà tổ chức',
     icon: Building2,
-  },
-  {
-    href: '/admin/events',
-    label: 'Sự kiện',
-    icon: Calendar,
   },
   {
     href: '/admin/vouchers',

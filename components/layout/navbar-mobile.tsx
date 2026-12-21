@@ -1,10 +1,10 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
-import { LogOut, Menu, Search, Ticket, User as UserIcon } from 'lucide-react';
+import { LogOut, Menu, Ticket, User as UserIcon } from 'lucide-react';
+import { NavbarLiveSearch } from '@/components/layout/navbar-live-search';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import {
   Sheet,
   SheetContent,
@@ -23,7 +23,6 @@ interface NavbarMobileProps {
   navLinks: readonly NavLinkItem[];
   searchQuery: string;
   onSearchQueryChange: (value: string) => void;
-  onSearchSubmit: (e: FormEvent<HTMLFormElement>) => void;
   user: AuthUser | null;
   isInitialized: boolean;
   isLoading: boolean;
@@ -34,18 +33,12 @@ export function NavbarMobile({
   navLinks,
   searchQuery,
   onSearchQueryChange,
-  onSearchSubmit,
   user,
   isInitialized,
   isLoading,
   onLogout,
 }: NavbarMobileProps) {
   const [open, setOpen] = useState(false);
-
-  const handleSearch = (e: FormEvent<HTMLFormElement>) => {
-    setOpen(false);
-    onSearchSubmit(e);
-  };
 
   const handleLogoutClick = async () => {
     setOpen(false);
@@ -75,16 +68,11 @@ export function NavbarMobile({
           </SheetHeader>
 
           <div className="flex flex-col gap-4 px-4">
-            <form onSubmit={handleSearch} className="relative">
-              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                type="search"
-                value={searchQuery}
-                onChange={(e) => onSearchQueryChange(e.target.value)}
-                placeholder="Tìm sự kiện, workshop..."
-                className="h-9 pl-9"
-              />
-            </form>
+            <NavbarLiveSearch
+              query={searchQuery}
+              onQueryChange={onSearchQueryChange}
+              onNavigate={() => setOpen(false)}
+            />
 
             <nav className="flex flex-col gap-1">
               {navLinks.map((item) => (

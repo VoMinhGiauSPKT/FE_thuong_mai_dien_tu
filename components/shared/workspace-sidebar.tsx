@@ -35,6 +35,22 @@ export interface WorkspaceNavItem {
   icon: ComponentType<{ className?: string }>;
 }
 
+function findActiveNavItem(
+  pathname: string,
+  navItems: readonly WorkspaceNavItem[],
+): WorkspaceNavItem {
+  const exact = navItems.find((item) => item.href === pathname);
+  if (exact) return exact;
+
+  // Match deepest nested prefix (skip root hub route which shares prefix with all sub-routes)
+  const prefixMatch = navItems
+    .slice(1)
+    .filter((item) => pathname.startsWith(`${item.href}/`))
+    .sort((a, b) => b.href.length - a.href.length)[0];
+
+  return prefixMatch ?? navItems[0];
+}
+
 interface WorkspaceSidebarProps {
   brandHref: string;
   brandTitle: string;
@@ -68,11 +84,18 @@ export function WorkspaceSidebar({
     }
   };
 
+  const activeItem = findActiveNavItem(pathname, navItems);
+
   const handleLogout = async () => {
     closeMobileSidebar();
-    await logout();
-    toast.success('Đã đăng xuất');
-    router.push('/login');
+    try {
+      await logout();
+      toast.success('Đã đăng xuất');
+    } catch {
+      toast.info('Phiên đăng nhập đã được xóa');
+    } finally {
+      router.push('/login');
+    }
   };
 
   return (
@@ -104,7 +127,7 @@ export function WorkspaceSidebar({
           <SidebarMenu className="gap-1">
             {navItems.map((item) => {
               const Icon = item.icon;
-              const isActive = pathname === item.href;
+              const isActive = activeItem.href === item.href;
 
               return (
                 <SidebarMenuItem key={item.href}>
@@ -172,8 +195,7 @@ export function WorkspaceHeader({
   navItems,
 }: WorkspaceHeaderProps) {
   const pathname = usePathname();
-  const currentItem =
-    navItems.find((item) => item.href === pathname) ?? navItems[0];
+  const currentItem = findActiveNavItem(pathname, navItems);
 
   return (
     <header className="flex h-14 shrink-0 items-center gap-2 px-4">

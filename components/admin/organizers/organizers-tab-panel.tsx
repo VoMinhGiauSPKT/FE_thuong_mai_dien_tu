@@ -13,12 +13,8 @@ import {
   User,
   XCircle,
 } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import * as React from 'react';
-import {
-  type ApprovalActionState,
-  OrganizerApprovalDialog,
-} from '@/components/admin/organizers/organizer-approval-dialog';
-import { OrganizerDetailDialog } from '@/components/admin/organizers/organizer-detail-dialog';
 import {
   type OrganizerTabStatus,
   PendingStatusBadge,
@@ -48,10 +44,8 @@ export function OrganizersTabPanel({
   status: OrganizerTabStatus;
   description: string;
 }) {
+  const router = useRouter();
   const [statusTarget, setStatusTarget] = React.useState<AuthUser | null>(null);
-  const [detailTarget, setDetailTarget] = React.useState<AuthUser | null>(null);
-  const [approvalAction, setApprovalAction] =
-    React.useState<ApprovalActionState | null>(null);
 
   const columns = React.useMemo<ColumnDef<DataTableFeatures, AuthUser>[]>(() => {
     const baseColumns: ColumnDef<DataTableFeatures, AuthUser>[] = [
@@ -127,7 +121,11 @@ export function OrganizersTabPanel({
             const isActive = row.original.isActive ?? true;
             return (
               <>
-                <DropdownMenuItem onClick={() => setDetailTarget(row.original)}>
+                <DropdownMenuItem
+                  onClick={() =>
+                    router.push(`/admin/organizers/${row.original.id}`)
+                  }
+                >
                   <Eye className="size-4" />
                   Xem chi tiết
                 </DropdownMenuItem>
@@ -172,7 +170,9 @@ export function OrganizersTabPanel({
         getAriaLabel: (row) =>
           `Xem chi tiết hồ sơ của ${row.original.organizationName || row.original.fullName}`,
         actions: ({ row }) => (
-          <DropdownMenuItem onClick={() => setDetailTarget(row.original)}>
+          <DropdownMenuItem
+            onClick={() => router.push(`/admin/organizers/${row.original.id}`)}
+          >
             <Eye className="size-4" />
             Xem chi tiết
           </DropdownMenuItem>
@@ -181,7 +181,7 @@ export function OrganizersTabPanel({
     );
 
     return baseColumns;
-  }, [status]);
+  }, [router, status]);
 
   const { table, total, initialLoading, fetching, refetch } =
     useServerTableFetch<AuthUser, GetUsersParams>({
@@ -233,13 +233,12 @@ export function OrganizersTabPanel({
       errorMessage: 'Không thể tải danh sách nhà tổ chức',
     });
 
-  const skeletonFilterCount = status === 'APPROVED' ? 3 : 2;
-
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground">
-          {total !== null ? `${description} (${total} hồ sơ)` : description}
+          {description}
+          {total !== null ? ` (${total} tài khoản)` : ''}
         </p>
 
         <Button
@@ -256,9 +255,9 @@ export function OrganizersTabPanel({
 
       {initialLoading ? (
         <DataTableSkeleton
-          columnCount={5}
+          columnCount={status === 'APPROVED' ? 5 : 5}
           rowCount={6}
-          filterCount={skeletonFilterCount}
+          filterCount={status === 'APPROVED' ? 3 : 2}
         />
       ) : (
         <div className={fetching ? 'opacity-70 transition-opacity' : undefined}>
@@ -268,36 +267,11 @@ export function OrganizersTabPanel({
         </div>
       )}
 
-      <OrganizerDetailDialog
-        user={detailTarget}
-        mode={status}
-        onClose={() => setDetailTarget(null)}
-        onToggleStatus={(target) => setStatusTarget(target)}
-        onApprovalAction={(target, approved) =>
-          setApprovalAction({ user: target, approved })
-        }
+      <UserStatusDialog
+        user={statusTarget}
+        onClose={() => setStatusTarget(null)}
+        onSuccess={refetch}
       />
-
-      {status === 'PENDING' ? (
-        <OrganizerApprovalDialog
-          key={
-            approvalAction
-              ? `${approvalAction.user.id}-${approvalAction.approved}`
-              : 'closed'
-          }
-          action={approvalAction}
-          onClose={() => setApprovalAction(null)}
-          onSuccess={refetch}
-        />
-      ) : null}
-
-      {status === 'APPROVED' ? (
-        <UserStatusDialog
-          user={statusTarget}
-          onClose={() => setStatusTarget(null)}
-          onSuccess={refetch}
-        />
-      ) : null}
     </div>
   );
 }

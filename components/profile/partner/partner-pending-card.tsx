@@ -1,5 +1,5 @@
 import { Clock } from 'lucide-react';
-import { Textarea } from '@/components/ui/textarea';
+import { MarkdownRenderer } from '@/components/shared/markdown-renderer';
 import type { AuthUser } from '@/types/auth';
 
 export function PartnerPendingCard({ user }: { user: AuthUser | null }) {
@@ -35,13 +35,12 @@ export function PartnerPendingCard({ user }: { user: AuthUser | null }) {
           <p className="text-xs text-muted-foreground">
             Mô tả / Fanpage / Website
           </p>
-          <Textarea
-            readOnly
-            value={user?.organizationBio || 'Không có mô tả thêm'}
-            rows={4}
-            aria-label="Mô tả / Fanpage / Website"
-            className="mt-1.5 [field-sizing:fixed] min-h-24 max-h-56 resize-y overflow-y-auto bg-background/60"
-          />
+          <div className="mt-1.5 max-h-64 overflow-y-auto rounded-lg border border-border bg-background/80 p-3.5">
+            <MarkdownRenderer
+              content={user?.organizationBio}
+              fallback="Không có mô tả thêm"
+            />
+          </div>
         </div>
       </div>
     </div>

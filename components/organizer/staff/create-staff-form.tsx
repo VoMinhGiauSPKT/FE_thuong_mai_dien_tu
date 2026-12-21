@@ -26,13 +26,13 @@ export function CreateStaffForm({ onCreated }: { onCreated: () => void }) {
     setSubmitting(true);
 
     try {
-      await usersService.createStaff({
+      const res = await usersService.createStaff({
         fullName: fullName.trim(),
         email: email.trim(),
         phone: phone.trim() || undefined,
         password,
       });
-      toast.success('Đăng ký tài khoản nhân viên thành công');
+      toast.success(res.message);
       setFullName('');
       setEmail('');
       setPhone('');

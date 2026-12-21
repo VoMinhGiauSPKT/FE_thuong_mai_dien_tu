@@ -6,3 +6,14 @@ export function countWords(value: string): number {
 export function isExternalUrl(value: string): boolean {
   return /^https?:\/\//i.test(value.trim());
 }
+
+export function sanitizeReturnPath(
+  value: string | null | undefined,
+  fallback: string,
+): string {
+  const trimmed = value?.trim();
+  if (!trimmed || !/^\/(?![/\\])/.test(trimmed)) {
+    return fallback;
+  }
+  return trimmed;
+}

@@ -25,3 +25,13 @@ export function formatDateTime(value?: string | Date | null): string {
     timeStyle: 'short',
   }).format(date);
 }
+
+export function formatCurrencyVnd(value?: number | null): string {
+  if (value === undefined || value === null || Number.isNaN(value)) {
+    return '0 ₫';
+  }
+  return new Intl.NumberFormat('vi-VN', {
+    style: 'currency',
+    currency: 'VND',
+  }).format(value);
+}

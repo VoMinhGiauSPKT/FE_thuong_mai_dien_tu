@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react';
+import { Suspense, type CSSProperties, type ReactNode } from 'react';
 import { ProfileHeader, ProfileSidebar } from '@/components/profile/profile-sidebar';
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
 
@@ -12,10 +12,14 @@ export default function ProfileLayout({ children }: { children: ReactNode }) {
         } as CSSProperties
       }
     >
-      <ProfileSidebar />
+      <Suspense fallback={null}>
+        <ProfileSidebar />
+      </Suspense>
 
       <SidebarInset>
-        <ProfileHeader />
+        <Suspense fallback={null}>
+          <ProfileHeader />
+        </Suspense>
         <div className="flex flex-1 flex-col gap-4 p-4 pt-0">{children}</div>
       </SidebarInset>
     </SidebarProvider>

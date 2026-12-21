@@ -3,15 +3,10 @@
 import { useState, type FormEvent } from 'react';
 import { AlertCircle } from 'lucide-react';
 import { toast } from 'sonner';
+import { MarkdownEditor } from '@/components/shared/markdown-editor';
 import { Button } from '@/components/ui/button';
-import {
-  Field,
-  FieldDescription,
-  FieldGroup,
-  FieldLabel,
-} from '@/components/ui/field';
+import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
 import { SessionExpiredError } from '@/lib/api';
 import { MAX_ORGANIZATION_BIO_WORDS } from '@/lib/constants';
 import { countWords } from '@/lib/string';
@@ -116,20 +111,16 @@ export function PartnerApplyForm({ user, onSubmitted }: PartnerApplyFormProps) {
                 Mô tả về tổ chức kèm theo các trang thông tin, mạng xã hội của
                 nhà tổ chức sự kiện
               </FieldLabel>
-              <Textarea
+              <MarkdownEditor
                 id="organizationBio"
-                rows={4}
                 value={organizationBio}
-                aria-invalid={isBioTooLong}
+                onChange={setOrganizationBio}
+                maxWords={MAX_ORGANIZATION_BIO_WORDS}
+                height={280}
+                ariaInvalid={isBioTooLong}
+                disabled={submitting}
                 placeholder={`Nhập giới thiệu về đơn vị tổ chức, đường dẫn Fanpage hoặc Website (tối đa ${MAX_ORGANIZATION_BIO_WORDS} từ)...`}
-                onChange={(e) => setOrganizationBio(e.target.value)}
-                className="[field-sizing:fixed] min-h-24 max-h-56 resize-y overflow-y-auto"
               />
-              <FieldDescription
-                className={isBioTooLong ? 'text-destructive' : undefined}
-              >
-                {bioWordCount}/{MAX_ORGANIZATION_BIO_WORDS} từ
-              </FieldDescription>
             </Field>
 
             <Field>

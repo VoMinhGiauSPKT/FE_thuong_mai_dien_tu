@@ -55,9 +55,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   register: async (payload) => {
     set({ isLoading: true });
     try {
-      const user = await authService.register(payload);
+      const res = await authService.register(payload);
       set({ isLoading: false });
-      return user;
+      return res.user;
     } catch (error) {
       set({ isLoading: false });
       throw error;
