@@ -1,8 +1,13 @@
 import { apiFetch } from '@/lib/api';
+import { buildQueryString } from '@/lib/query-string';
+import type { PaginatedResponse } from '@/types/api';
 import type { EventStatus } from '@/types/event';
 import type {
   CreateTicketTierPayload,
   EventTicketsResponse,
+  GetMyTicketEventsParams,
+  MyTicketEventGroup,
+  MyTicketItem,
   TicketTier,
   UpdateSeatMapPayload,
   UpdateTicketTierPayload,
@@ -74,5 +79,17 @@ export const ticketsService = {
     return apiFetch<EventTicketsResponse>(
       `/events/${encodeURIComponent(slug)}/tickets`,
     );
+  },
+
+  getMyTicketEvents(params: GetMyTicketEventsParams = {}) {
+    const qs = buildQueryString(params);
+    return apiFetch<PaginatedResponse<MyTicketEventGroup>>(
+      `/tickets/my-tickets/events${qs}`,
+    );
+  },
+
+  getMyTickets(eventId?: number) {
+    const qs = eventId ? `?eventId=${eventId}` : '';
+    return apiFetch<MyTicketItem[]>(`/tickets/my-tickets${qs}`);
   },
 };

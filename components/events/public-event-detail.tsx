@@ -264,6 +264,7 @@ export function PublicEventDetail({ slug }: { slug: string }) {
         <TabsContent value="tickets">
           <PublicTicketSelector
             key={event.id}
+            eventId={event.id}
             seatMapUrl={ticketsData.seatMapUrl}
             ticketTiers={ticketsData.ticketTiers}
             isCompleted={isCompleted}

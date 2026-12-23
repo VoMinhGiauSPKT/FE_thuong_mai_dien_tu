@@ -18,6 +18,7 @@ import { toast } from 'sonner';
 import { AdminTicketsTab } from '@/components/admin/events/admin-tickets-tab';
 import { EventRejectDialog } from '@/components/admin/events/event-reject-dialog';
 import { EventDetailOverview } from '@/components/shared/event-detail-overview';
+import { EventOrdersTab } from '@/components/shared/event-orders-tab';
 import { Button, buttonVariants } from '@/components/ui/button';
 import {
   Card,
@@ -136,6 +137,7 @@ export function AdminEventDetailClient({ eventId }: { eventId: number }) {
         event={event}
         backHref="/admin/events"
         ticketsContent={<AdminTicketsTab eventId={event.id} />}
+      ordersContent={<EventOrdersTab mode="admin" eventId={event.id} />}
         organizerCard={
           <Card>
             <CardHeader className="border-b">

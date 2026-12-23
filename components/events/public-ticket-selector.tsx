@@ -1,6 +1,7 @@
 'use client';
 
-import { CreditCard, Minus, Plus, Ticket } from 'lucide-react';
+import { CreditCard, Loader2, Minus, Plus, Ticket } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import * as React from 'react';
 import { toast } from 'sonner';
 import { SeatMapCard } from '@/components/shared/seat-map-card';
@@ -14,23 +15,30 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
+import { SessionExpiredError } from '@/lib/api';
 import { formatCurrencyVnd } from '@/lib/format';
+import { getAccessToken } from '@/lib/token';
+import { ordersService } from '@/services/orders.service';
 import type { TicketTier } from '@/types/ticket';
 
 interface PublicTicketSelectorProps {
+  eventId: number;
   seatMapUrl: string | null;
   ticketTiers: TicketTier[];
   isCompleted?: boolean;
 }
 
 export function PublicTicketSelector({
+  eventId,
   seatMapUrl,
   ticketTiers,
   isCompleted = false,
 }: PublicTicketSelectorProps) {
+  const router = useRouter();
   const [quantities, setQuantities] = React.useState<Record<number, number>>(
     {},
   );
+  const [creatingOrder, setCreatingOrder] = React.useState(false);
 
   function setQuantity(tier: TicketTier, rawNext: number) {
     if (isCompleted) return;
@@ -63,9 +71,34 @@ export function PublicTicketSelector({
     0,
   );
 
-  function handleCheckout() {
-    if (totalTickets === 0 || isCompleted) return;
-    toast.info('Sẽ nối sang trang Hóa đơn & Thanh toán ở Bước 4');
+  async function handleCheckout() {
+    if (totalTickets === 0 || isCompleted || creatingOrder) return;
+
+    if (!getAccessToken()) {
+      toast.info('Vui lòng đăng nhập để tiếp tục đặt vé');
+      router.push('/login');
+      return;
+    }
+
+    setCreatingOrder(true);
+    try {
+      const res = await ordersService.createOrder({
+        eventId,
+        items: selectedItems.map((item) => ({
+          ticketTierId: item.tier.id,
+          quantity: item.quantity,
+        })),
+      });
+      toast.success(res.message);
+      router.push(`/checkout/${res.order.orderCode}`);
+    } catch (err) {
+      if (err instanceof SessionExpiredError) return;
+      toast.error(
+        err instanceof Error ? err.message : 'Không thể tạo đơn hàng',
+      );
+    } finally {
+      setCreatingOrder(false);
+    }
   }
 
   return (
@@ -235,11 +268,15 @@ export function PublicTicketSelector({
 
             <Button
               type="button"
-              disabled={totalTickets === 0 || isCompleted}
-              onClick={handleCheckout}
+              disabled={totalTickets === 0 || isCompleted || creatingOrder}
+              onClick={() => void handleCheckout()}
               className="w-full"
             >
-              <CreditCard className="size-4" />
+              {creatingOrder ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <CreditCard className="size-4" />
+              )}
               Tiếp tục thanh toán
             </Button>
           </CardContent>

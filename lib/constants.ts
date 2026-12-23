@@ -1,5 +1,7 @@
 import type { UserRole } from '@/types/auth';
 import type { AdminEventTabStatus, EventStatus } from '@/types/event';
+import type { OrderStatus } from '@/types/order';
+import type { TicketStatus } from '@/types/ticket';
 
 export const MAX_LONG_TEXT_WORDS = 5000;
 export const MAX_ORGANIZATION_BIO_WORDS = MAX_LONG_TEXT_WORDS;
@@ -82,3 +84,55 @@ export const ADMIN_EVENT_TABS: readonly {
     description: 'Danh sách sự kiện đã bị từ chối kèm lý do.',
   },
 ];
+
+export const ORDER_STATUS_DISPLAY: Record<
+  OrderStatus,
+  { label: string; className: string }
+> = {
+  PENDING: {
+    label: 'Chờ thanh toán',
+    className: 'border-amber-200 bg-amber-50 text-amber-700',
+  },
+  PAID: {
+    label: 'Đã thanh toán',
+    className: 'border-emerald-200 bg-emerald-50 text-emerald-700',
+  },
+  CANCELLED: {
+    label: 'Đã hủy',
+    className: 'border-slate-200 bg-slate-50 text-slate-700',
+  },
+  EXPIRED: {
+    label: 'Hết hạn',
+    className: 'border-rose-200 bg-rose-50 text-rose-700',
+  },
+};
+
+export const ORDER_FILTER_TABS: readonly {
+  value: 'ALL' | Extract<OrderStatus, 'PENDING' | 'PAID' | 'CANCELLED'>;
+  label: string;
+}[] = [
+  { value: 'ALL', label: 'Tất cả' },
+  { value: 'PENDING', label: 'Chờ thanh toán' },
+  { value: 'PAID', label: 'Đã thanh toán' },
+  { value: 'CANCELLED', label: 'Đã hủy' },
+];
+
+export const QR_DIALOG_SIZE = 232;
+
+export const TICKET_STATUS_DISPLAY: Record<
+  TicketStatus,
+  { label: string; className: string }
+> = {
+  VALID: {
+    label: 'Còn hiệu lực',
+    className: 'border-emerald-200 bg-emerald-50 text-emerald-700',
+  },
+  USED: {
+    label: 'Đã sử dụng',
+    className: 'border-sky-200 bg-sky-50 text-sky-700',
+  },
+  CANCELLED: {
+    label: 'Đã hủy',
+    className: 'border-rose-200 bg-rose-50 text-rose-700',
+  },
+};

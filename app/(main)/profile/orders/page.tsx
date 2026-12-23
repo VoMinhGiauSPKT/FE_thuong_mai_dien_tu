@@ -1,10 +1,10 @@
 import { RoleGuard } from '@/components/guards/role-guard';
-import { UnderDevelopment } from '@/components/shared/under-development';
+import { MyOrdersClient } from '@/components/profile/my-orders-client';
 
 export default function ProfileOrdersPage() {
   return (
     <RoleGuard allowedRoles={['CUSTOMER', 'ORGANIZER']}>
-      <UnderDevelopment />
+      <MyOrdersClient />
     </RoleGuard>
   );
 }

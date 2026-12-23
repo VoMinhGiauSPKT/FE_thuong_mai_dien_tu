@@ -30,6 +30,7 @@ interface EventDetailOverviewProps {
   organizerCard?: ReactNode;
   actions?: ReactNode;
   ticketsContent?: ReactNode;
+  ordersContent?: ReactNode;
 }
 
 export function EventDetailOverview({
@@ -39,6 +40,7 @@ export function EventDetailOverview({
   organizerCard,
   actions,
   ticketsContent,
+  ordersContent,
 }: EventDetailOverviewProps) {
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6">
@@ -92,6 +94,9 @@ export function EventDetailOverview({
         >
           <TabsTrigger value="overview">Tổng quan</TabsTrigger>
           <TabsTrigger value="tickets">Vùng vé &amp; Sơ đồ</TabsTrigger>
+          {ordersContent ? (
+            <TabsTrigger value="orders">Đơn hàng</TabsTrigger>
+          ) : null}
         </TabsList>
 
         <TabsContent value="overview">
@@ -161,6 +166,10 @@ export function EventDetailOverview({
             </Card>
           )}
         </TabsContent>
+
+        {ordersContent ? (
+          <TabsContent value="orders">{ordersContent}</TabsContent>
+        ) : null}
       </Tabs>
     </div>
   );

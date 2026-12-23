@@ -6,6 +6,7 @@ import * as React from 'react';
 import { toast } from 'sonner';
 import { OrganizerTicketsTab } from '@/components/organizer/events/organizer-tickets-tab';
 import { EventDetailOverview } from '@/components/shared/event-detail-overview';
+import { EventOrdersTab } from '@/components/shared/event-orders-tab';
 import { buttonVariants } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { SessionExpiredError } from '@/lib/api';
@@ -116,6 +117,7 @@ export function OrganizerEventDetailClient({ eventId }: { eventId: number }) {
           }
         />
       }
+      ordersContent={<EventOrdersTab mode="organizer" eventId={event.id} />}
       actions={
         <>
           {event.status === 'PUBLISHED' ? (
