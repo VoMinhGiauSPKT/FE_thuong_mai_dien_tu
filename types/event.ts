@@ -1,4 +1,5 @@
 import type { PaginationParams } from '@/types/api';
+import type { CreateTicketTierPayload } from '@/types/ticket';
 
 export type EventStatus =
   | 'PENDING_APPROVAL'
@@ -27,10 +28,11 @@ export interface EventItem {
   id: number;
   categoryId: number;
   organizerId: number;
-  approvedBy: number | null;
+  approvedBy?: number | null;
   title: string;
   slug: string;
   bannerUrl: string | null;
+  seatMapUrl?: string | null;
   description: string;
   venueName: string;
   address: string;
@@ -40,7 +42,7 @@ export interface EventItem {
   startTime: string;
   endTime: string;
   status: EventStatus;
-  rejectionReason: string | null;
+  rejectionReason?: string | null;
   createdAt: string;
   updatedAt: string;
   category?: EventCategorySummary;
@@ -51,6 +53,7 @@ export interface CreateEventPayload {
   categoryId: number;
   title: string;
   bannerUrl?: string | null;
+  seatMapUrl?: string | null;
   description: string;
   venueName: string;
   address: string;
@@ -59,6 +62,7 @@ export interface CreateEventPayload {
   longitude?: number | null;
   startTime: string;
   endTime: string;
+  ticketTiers?: CreateTicketTierPayload[];
 }
 
 export type UpdateEventPayload = Partial<CreateEventPayload>;

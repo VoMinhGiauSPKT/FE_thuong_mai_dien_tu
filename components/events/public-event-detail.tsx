@@ -3,26 +3,40 @@
 import {
   ArrowLeft,
   Building2,
-  CalendarClock,
-  ExternalLink,
   FolderKanban,
-  MapPin,
   Ticket,
 } from 'lucide-react';
 import Link from 'next/link';
 import * as React from 'react';
-import { EventLocationMap } from '@/components/maps/event-location-map';
+import { toast } from 'sonner';
+import { PublicTicketSelector } from '@/components/events/public-ticket-selector';
+import { EventScheduleLocationCards } from '@/components/shared/event-schedule-location-cards';
 import { FallbackImage } from '@/components/shared/fallback-image';
 import { MarkdownRenderer } from '@/components/shared/markdown-renderer';
 import { Badge } from '@/components/ui/badge';
-import { buttonVariants } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { formatDateTime } from '@/lib/format';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { eventsService } from '@/services/events.service';
+import { ticketsService } from '@/services/tickets.service';
 import type { EventItem } from '@/types/event';
+import type { EventTicketsResponse } from '@/types/ticket';
 
 export function PublicEventDetail({ slug }: { slug: string }) {
+  const [activeTab, setActiveTab] = React.useState<'description' | 'tickets'>(
+    'description',
+  );
   const [event, setEvent] = React.useState<EventItem | null>(null);
+  const [ticketsData, setTicketsData] = React.useState<EventTicketsResponse>({
+    seatMapUrl: null,
+    ticketTiers: [],
+  });
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -33,9 +47,31 @@ export function PublicEventDetail({ slug }: { slug: string }) {
       setLoading(true);
       setError(null);
       try {
-        const data = await eventsService.getPublicEventBySlug(slug);
-        if (!ignore) {
-          setEvent(data);
+        const [eventRes, ticketsRes] = await Promise.allSettled([
+          eventsService.getPublicEventBySlug(slug),
+          ticketsService.getPublicEventTickets(slug),
+        ]);
+
+        if (ignore) return;
+
+        if (eventRes.status === 'rejected') {
+          throw eventRes.reason;
+        }
+
+        setEvent(eventRes.value);
+
+        if (ticketsRes.status === 'fulfilled') {
+          setTicketsData(ticketsRes.value);
+        } else {
+          setTicketsData({
+            seatMapUrl: eventRes.value.seatMapUrl ?? null,
+            ticketTiers: [],
+          });
+          toast.error(
+            ticketsRes.reason instanceof Error
+              ? ticketsRes.reason.message
+              : 'Không thể tải danh sách vùng vé của sự kiện',
+          );
         }
       } catch (err) {
         if (!ignore) {
@@ -59,12 +95,17 @@ export function PublicEventDetail({ slug }: { slug: string }) {
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6">
-        <Skeleton className="h-8 w-40" />
-        <Skeleton className="h-80 w-full rounded-2xl" />
+      <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-8 sm:px-6">
+        <Skeleton className="h-14 w-full rounded-xl" />
         <div className="grid gap-6 lg:grid-cols-3">
-          <Skeleton className="h-64 rounded-xl lg:col-span-2" />
-          <Skeleton className="h-64 rounded-xl" />
+          <div className="space-y-4 lg:col-span-2">
+            <Skeleton className="aspect-video w-full rounded-xl" />
+            <Skeleton className="h-56 w-full rounded-xl" />
+          </div>
+          <div className="space-y-4">
+            <Skeleton className="h-44 w-full rounded-xl" />
+            <Skeleton className="h-64 w-full rounded-xl" />
+          </div>
         </div>
       </div>
     );
@@ -94,37 +135,38 @@ export function PublicEventDetail({ slug }: { slug: string }) {
     );
   }
 
-  const hasCoordinates =
-    event.latitude !== null &&
-    event.latitude !== undefined &&
-    event.longitude !== null &&
-    event.longitude !== undefined;
+  const isCompleted = event.status === 'COMPLETED';
 
   return (
-    <div className="mx-auto max-w-5xl space-y-8 px-4 py-8 sm:px-6">
-      <div>
-        <Link
-          href="/events"
-          className={buttonVariants({ variant: 'ghost', size: 'sm' })}
-        >
-          <ArrowLeft className="size-4" />
-          Danh sách sự kiện
-        </Link>
-      </div>
+    <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-8 sm:px-6">
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Link
+            href="/events"
+            className={buttonVariants({
+              variant: 'ghost',
+              size: 'sm',
+              className: '-ml-2.5 text-muted-foreground hover:text-foreground',
+            })}
+          >
+            <ArrowLeft className="size-4" />
+            Danh sách sự kiện
+          </Link>
 
-      {/* Banner */}
-      <div className="overflow-hidden rounded-2xl border border-border bg-muted">
-        <FallbackImage
-          src={event.bannerUrl}
-          alt={event.title}
-          className="h-64 w-full object-cover sm:h-96"
-        />
-      </div>
+          {activeTab !== 'tickets' && !isCompleted ? (
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => setActiveTab('tickets')}
+            >
+              <Ticket className="size-4" />
+              Đặt vé ngay
+            </Button>
+          ) : null}
+        </div>
 
-      <div className="grid gap-8 lg:grid-cols-3">
-        {/* Cột trái: Thông tin & Mô tả */}
-        <div className="space-y-6 lg:col-span-2">
-          <div className="space-y-3">
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center gap-2">
             {event.category ? (
               <Link href={`/categories/${event.category.slug}`}>
                 <Badge variant="outline" className="hover:bg-accent">
@@ -133,113 +175,101 @@ export function PublicEventDetail({ slug }: { slug: string }) {
                 </Badge>
               </Link>
             ) : null}
-
-            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-              {event.title}
-            </h1>
-
-            <div className="flex flex-wrap gap-4 text-sm text-muted-foreground">
-              {event.organizer?.organizationName ? (
-                <span className="inline-flex items-center gap-1.5">
-                  <Building2 className="size-4 text-primary" />
-                  Đơn vị tổ chức:{' '}
-                  <strong className="font-medium text-foreground">
-                    {event.organizer.organizationName}
-                  </strong>
-                </span>
-              ) : null}
-            </div>
+            {isCompleted ? (
+              <Badge variant="secondary">Sự kiện đã kết thúc</Badge>
+            ) : null}
           </div>
 
-          <div className="grid gap-4 rounded-xl border border-border bg-card p-5 sm:grid-cols-2">
-            <div className="flex items-start gap-3">
-              <CalendarClock className="mt-0.5 size-5 shrink-0 text-primary" />
-              <div className="space-y-0.5 text-sm">
-                <p className="text-xs text-muted-foreground">Thời gian</p>
-                <p className="font-medium">{formatDateTime(event.startTime)}</p>
-                <p className="text-xs text-muted-foreground">
-                  đến {formatDateTime(event.endTime)}
-                </p>
-              </div>
-            </div>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+            {event.title}
+          </h1>
 
-            <div className="flex items-start gap-3">
-              <MapPin className="mt-0.5 size-5 shrink-0 text-primary" />
-              <div className="space-y-0.5 text-sm">
-                <p className="text-xs text-muted-foreground">Địa điểm</p>
-                <p className="font-medium">{event.venueName}</p>
-                <p className="text-xs text-muted-foreground">
-                  {event.address}, {event.city}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="space-y-3 rounded-xl border border-border bg-card p-6">
-            <h2 className="text-base font-semibold">Giới thiệu sự kiện</h2>
-            <MarkdownRenderer content={event.description} />
-          </div>
-
-          {/* Placeholder Bước 3 */}
-          <div className="flex items-center gap-3 rounded-xl border border-dashed border-border bg-muted/20 p-6">
-            <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-              <Ticket className="size-5" />
-            </div>
-            <div>
-              <h2 className="text-sm font-semibold text-foreground">
-                Hạng vé & Sơ đồ ghế ngồi (Bước 3)
-              </h2>
-              <p className="text-xs text-muted-foreground">
-                Tính năng chọn hạng vé, sơ đồ ghế và thanh toán đặt vé sẽ được
-                tích hợp ở Bước 3.
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Cột phải: Bản đồ Leaflet + Google Maps */}
-        <div className="space-y-4">
-          <div className="space-y-3 rounded-xl border border-border bg-card p-5">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="flex items-center gap-1.5 text-sm font-semibold">
-                <MapPin className="size-4 text-primary" />
-                Bản đồ địa điểm
-              </h2>
-              {hasCoordinates ? (
-                <a
-                  href={`https://www.google.com/maps?q=${event.latitude},${event.longitude}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
-                >
-                  Chỉ đường bằng Google Maps
-                  <ExternalLink className="size-3" />
-                </a>
-              ) : null}
-            </div>
-
-            {hasCoordinates ? (
-              <EventLocationMap
-                latitude={event.latitude as number}
-                longitude={event.longitude as number}
-                venueName={event.venueName}
-                address={`${event.address}, ${event.city}`}
-              />
-            ) : (
-              <div className="flex h-48 items-center justify-center rounded-lg border border-dashed border-border bg-muted/20 px-4 text-center text-xs text-muted-foreground">
-                Sự kiện chưa cập nhật tọa độ trên bản đồ.
-              </div>
-            )}
-
-            <div className="space-y-0.5 border-t border-border pt-3 text-xs">
-              <p className="font-medium text-foreground">{event.venueName}</p>
-              <p className="text-muted-foreground">
-                {event.address}, {event.city}
-              </p>
-            </div>
-          </div>
+          {event.organizer?.organizationName ? (
+            <p className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
+              <Building2 className="size-4 text-primary" />
+              Đơn vị tổ chức:{' '}
+              <strong className="font-medium text-foreground">
+                {event.organizer.organizationName}
+              </strong>
+            </p>
+          ) : null}
         </div>
       </div>
+
+      {/* Banner sự kiện */}
+      <Card className="p-0">
+        <div className="h-64 w-full overflow-hidden bg-muted/30 sm:h-80 lg:h-96">
+          <FallbackImage
+            src={event.bannerUrl}
+            alt={event.title}
+            className="h-full w-full object-cover"
+          />
+        </div>
+      </Card>
+
+      <Tabs
+        value={activeTab}
+        onValueChange={(value) => {
+          if (value === 'description' || value === 'tickets') {
+            setActiveTab(value);
+          }
+        }}
+        className="w-full space-y-6"
+      >
+        <TabsList
+          variant="line"
+          className="w-full justify-start border-b border-border"
+        >
+          <TabsTrigger value="description">Mô tả</TabsTrigger>
+          <TabsTrigger value="tickets">Đặt vé</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="description">
+          <div className="grid gap-6 lg:grid-cols-3 lg:items-start">
+            {/* Cột trái: Giới thiệu sự kiện */}
+            <div className="min-w-0 lg:col-span-2">
+              <Card>
+                <CardHeader className="border-b">
+                  <CardTitle>Giới thiệu sự kiện</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <MarkdownRenderer content={event.description} />
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* Cột phải: Thời gian, Địa điểm & Bản đồ */}
+            <div className="space-y-4">
+              <EventScheduleLocationCards
+                event={event}
+                mapCardTitle="Bản đồ địa điểm"
+                mapLinkLabel="Chỉ đường"
+                emptyMapText="Sự kiện chưa cập nhật tọa độ trên bản đồ."
+              />
+
+              {!isCompleted ? (
+                <Button
+                  type="button"
+                  onClick={() => setActiveTab('tickets')}
+                  className="w-full"
+                >
+                  <Ticket className="size-4" />
+                  Chọn vùng vé &amp; Đặt vé
+                </Button>
+              ) : null}
+            </div>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="tickets">
+          <PublicTicketSelector
+            key={event.id}
+            seatMapUrl={ticketsData.seatMapUrl}
+            ticketTiers={ticketsData.ticketTiers}
+            isCompleted={isCompleted}
+          />
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

@@ -136,12 +136,26 @@ export function PublicEventsBrowser({
       setDebouncedCity(nextCity);
 
       if (syncWithUrl) {
-        updateUrlParams({
-          q: nextQ,
-          category: lockedCategorySlug ?? categorySlug,
-          city: nextCity,
+        const currentUrlKey = buildUrlKey(
+          urlQ,
+          lockedCategorySlug ? '' : urlCategory,
+          urlCity,
+          urlPage,
+        );
+        const targetUrlKey = buildUrlKey(
+          nextQ,
+          lockedCategorySlug ? '' : categorySlug,
+          nextCity,
           page,
-        });
+        );
+        if (currentUrlKey !== targetUrlKey) {
+          updateUrlParams({
+            q: nextQ,
+            category: lockedCategorySlug ?? categorySlug,
+            city: nextCity,
+            page,
+          });
+        }
       }
     }, SEARCH_DEBOUNCE_MS);
     return () => window.clearTimeout(timer);
@@ -152,6 +166,10 @@ export function PublicEventsBrowser({
     lockedCategorySlug,
     page,
     syncWithUrl,
+    urlQ,
+    urlCategory,
+    urlCity,
+    urlPage,
     updateUrlParams,
   ]);
 

@@ -4,6 +4,7 @@ import { ArrowLeft, ExternalLink, Pencil } from 'lucide-react';
 import Link from 'next/link';
 import * as React from 'react';
 import { toast } from 'sonner';
+import { OrganizerTicketsTab } from '@/components/organizer/events/organizer-tickets-tab';
 import { EventDetailOverview } from '@/components/shared/event-detail-overview';
 import { buttonVariants } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -24,6 +25,8 @@ export function OrganizerEventDetailClient({ eventId }: { eventId: number }) {
     let ignore = false;
 
     async function loadDetail() {
+      setLoading(true);
+      setError(null);
       try {
         const data = await eventsService.getOrganizerEventById(eventId);
         if (!ignore) {
@@ -94,6 +97,25 @@ export function OrganizerEventDetailClient({ eventId }: { eventId: number }) {
     <EventDetailOverview
       event={event}
       backHref="/organizer/events"
+      ticketsContent={
+        <OrganizerTicketsTab
+          eventId={event.id}
+          eventStatus={event.status}
+          onEventStatusChange={(nextStatus) =>
+            setEvent((prev) =>
+              prev
+                ? {
+                    ...prev,
+                    status: nextStatus,
+                    ...(nextStatus === 'PENDING_APPROVAL'
+                      ? { approvedBy: null, rejectionReason: null }
+                      : {}),
+                  }
+                : prev,
+            )
+          }
+        />
+      }
       actions={
         <>
           {event.status === 'PUBLISHED' ? (

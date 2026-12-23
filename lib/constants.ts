@@ -8,8 +8,8 @@ export const MAX_CATEGORY_DESCRIPTION_WORDS = MAX_LONG_TEXT_WORDS;
 export const SEARCH_DEBOUNCE_MS = 300;
 export const DEFAULT_PAGE_SIZE = 10;
 export const DEFAULT_PUBLIC_EVENTS_PAGE_SIZE = 9;
-export const MAX_BANNER_IMAGE_BYTES = 5 * 1024 * 1024;
-export const ALLOWED_BANNER_IMAGE_TYPES = new Set([
+export const MAX_UPLOAD_IMAGE_BYTES = 5 * 1024 * 1024;
+export const ALLOWED_UPLOAD_IMAGE_TYPES = new Set([
   'image/jpeg',
   'image/png',
   'image/webp',

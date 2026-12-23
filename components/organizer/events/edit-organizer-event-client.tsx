@@ -24,6 +24,8 @@ export function EditOrganizerEventClient({ eventId }: { eventId: number }) {
     let ignore = false;
 
     async function loadEvent() {
+      setLoading(true);
+      setError(null);
       try {
         const data = await eventsService.getOrganizerEventById(eventId);
         if (!ignore) {
@@ -85,6 +87,30 @@ export function EditOrganizerEventClient({ eventId }: { eventId: number }) {
         >
           <ArrowLeft className="size-4" />
           Quay lại danh sách sự kiện
+        </Link>
+      </div>
+    );
+  }
+
+  if (event.status === 'COMPLETED') {
+    return (
+      <div className="mx-auto w-full max-w-lg rounded-xl border border-border bg-card p-6 text-center">
+        <p className="text-sm font-medium text-foreground">
+          Sự kiện đã kết thúc, không thể chỉnh sửa
+        </p>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Bạn vẫn có thể xem thông tin sự kiện ở trang chi tiết.
+        </p>
+        <Link
+          href={`/organizer/events/${event.id}`}
+          className={buttonVariants({
+            variant: 'outline',
+            size: 'sm',
+            className: 'mt-4',
+          })}
+        >
+          <ArrowLeft className="size-4" />
+          Quay lại chi tiết sự kiện
         </Link>
       </div>
     );

@@ -130,7 +130,7 @@ export function NavbarLiveSearch({
             }
           }}
           placeholder="Tìm sự kiện, danh mục, địa điểm..."
-          className="h-9 w-full pr-8 pl-9"
+          className="h-9 w-full pr-8 pl-9 [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden"
         />
         {query ? (
           <button

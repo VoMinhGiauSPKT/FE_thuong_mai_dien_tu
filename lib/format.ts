@@ -35,3 +35,11 @@ export function formatCurrencyVnd(value?: number | null): string {
     currency: 'VND',
   }).format(value);
 }
+
+export function toLocalDateTimeInputValue(isoString?: string | null): string {
+  if (!isoString) return '';
+  const date = new Date(isoString);
+  if (Number.isNaN(date.getTime())) return '';
+  const tzOffsetMs = date.getTimezoneOffset() * 60 * 1000;
+  return new Date(date.getTime() - tzOffsetMs).toISOString().slice(0, 16);
+}

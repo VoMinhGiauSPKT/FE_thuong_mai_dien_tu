@@ -15,6 +15,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import * as React from 'react';
 import { toast } from 'sonner';
+import { AdminTicketsTab } from '@/components/admin/events/admin-tickets-tab';
 import { EventRejectDialog } from '@/components/admin/events/event-reject-dialog';
 import { EventDetailOverview } from '@/components/shared/event-detail-overview';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -46,6 +47,8 @@ export function AdminEventDetailClient({ eventId }: { eventId: number }) {
     let ignore = false;
 
     async function loadDetail() {
+      setLoading(true);
+      setError(null);
       try {
         const data = await eventsService.getAdminEventById(eventId);
         if (!ignore) {
@@ -132,6 +135,7 @@ export function AdminEventDetailClient({ eventId }: { eventId: number }) {
       <EventDetailOverview
         event={event}
         backHref="/admin/events"
+        ticketsContent={<AdminTicketsTab eventId={event.id} />}
         organizerCard={
           <Card>
             <CardHeader className="border-b">

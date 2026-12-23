@@ -8,7 +8,9 @@ import {
   Loader2,
   MapPin,
   MessageSquareX,
+  Plus,
   Send,
+  Ticket,
   Trash2,
 } from 'lucide-react';
 import Link from 'next/link';
@@ -16,9 +18,11 @@ import { useRouter } from 'next/navigation';
 import * as React from 'react';
 import { toast } from 'sonner';
 import { EventLocationPicker } from '@/components/maps/event-location-picker';
+import { OrganizerTicketsTab } from '@/components/organizer/events/organizer-tickets-tab';
 import { EventStatusBadge } from '@/components/shared/event-status-badge';
 import { FallbackImage } from '@/components/shared/fallback-image';
 import { MarkdownEditor } from '@/components/shared/markdown-editor';
+import { SeatMapCard } from '@/components/shared/seat-map-card';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import {
@@ -38,25 +42,27 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { SessionExpiredError } from '@/lib/api';
+import { MAX_EVENT_DESCRIPTION_WORDS } from '@/lib/constants';
 import {
-  ALLOWED_BANNER_IMAGE_TYPES,
-  MAX_BANNER_IMAGE_BYTES,
-  MAX_EVENT_DESCRIPTION_WORDS,
-} from '@/lib/constants';
+  formatCurrencyVnd,
+  toLocalDateTimeInputValue,
+} from '@/lib/format';
 import { countWords } from '@/lib/string';
+import { preloadImageThenClear, validateUploadImageFile } from '@/lib/upload';
 import { categoriesService } from '@/services/categories.service';
 import { eventsService } from '@/services/events.service';
 import { uploadsService } from '@/services/uploads.service';
 import type { Category } from '@/types/category';
 import type { EventItem } from '@/types/event';
+import type { CreateTicketTierPayload } from '@/types/ticket';
 
-function toLocalDateTimeInputValue(isoString?: string): string {
-  if (!isoString) return '';
-  const date = new Date(isoString);
-  if (Number.isNaN(date.getTime())) return '';
-  const tzOffsetMs = date.getTimezoneOffset() * 60 * 1000;
-  return new Date(date.getTime() - tzOffsetMs).toISOString().slice(0, 16);
+interface TicketTierDraft {
+  key: number;
+  name: string;
+  price: string;
+  totalQuantity: string;
 }
 
 interface EventFormProps {
@@ -66,6 +72,9 @@ interface EventFormProps {
 export function EventForm({ initialEvent }: EventFormProps) {
   const router = useRouter();
   const isEdit = Boolean(initialEvent);
+  const [activeTab, setActiveTab] = React.useState<'overview' | 'tickets'>(
+    'overview',
+  );
 
   const [categories, setCategories] = React.useState<Category[]>([]);
   const [loadingCategories, setLoadingCategories] = React.useState(true);
@@ -104,6 +113,23 @@ export function EventForm({ initialEvent }: EventFormProps) {
     null,
   );
   const fileInputRef = React.useRef<HTMLInputElement | null>(null);
+
+  // Seat map & initial ticket tiers (used during event creation)
+  const [seatMapUrl, setSeatMapUrl] = React.useState(
+    initialEvent?.seatMapUrl ?? '',
+  );
+  const [uploadingSeatMap, setUploadingSeatMap] = React.useState(false);
+  const [localSeatMapPreview, setLocalSeatMapPreview] = React.useState<
+    string | null
+  >(null);
+  const [currentStatus, setCurrentStatus] = React.useState(
+    initialEvent?.status,
+  );
+  const nextTierKeyRef = React.useRef(2);
+  const [tierDrafts, setTierDrafts] = React.useState<TicketTierDraft[]>([
+    { key: 1, name: '', price: '', totalQuantity: '' },
+  ]);
+
   const [submitting, setSubmitting] = React.useState(false);
 
   React.useEffect(() => {
@@ -114,41 +140,75 @@ export function EventForm({ initialEvent }: EventFormProps) {
     };
   }, [localPreviewUrl]);
 
-  async function handleBannerFileChange(
+  React.useEffect(() => {
+    return () => {
+      if (localSeatMapPreview) {
+        URL.revokeObjectURL(localSeatMapPreview);
+      }
+    };
+  }, [localSeatMapPreview]);
+
+  async function uploadImageToCloudinary(
     event: React.ChangeEvent<HTMLInputElement>,
+    options: {
+      setLocalPreview: React.Dispatch<React.SetStateAction<string | null>>;
+      setUploading: React.Dispatch<React.SetStateAction<boolean>>;
+      onUploaded: (url: string) => void;
+      successMessage: string;
+    },
   ) {
     const file = event.target.files?.[0];
     event.target.value = '';
     if (!file) return;
 
-    if (!ALLOWED_BANNER_IMAGE_TYPES.has(file.type)) {
-      toast.error('Chỉ hỗ trợ ảnh JPG, PNG, WEBP hoặc GIF');
-      return;
-    }
-
-    if (file.size > MAX_BANNER_IMAGE_BYTES) {
-      toast.error('Dung lượng ảnh tối đa là 5MB');
+    const validationError = validateUploadImageFile(file);
+    if (validationError) {
+      toast.error(validationError);
       return;
     }
 
     const preview = URL.createObjectURL(file);
-    setLocalPreviewUrl(preview);
-    setUploadingImage(true);
+    options.setLocalPreview(preview);
+    options.setUploading(true);
 
     try {
       const uploaded = await uploadsService.uploadImage(file);
-      setBannerUrl(uploaded.url);
-      setLocalPreviewUrl(null);
-      toast.success('Đã tải ảnh banner lên thành công');
+      options.onUploaded(uploaded.url);
+      preloadImageThenClear(uploaded.url, () => {
+        options.setLocalPreview(null);
+      });
+      toast.success(options.successMessage);
     } catch (err) {
-      setLocalPreviewUrl(null);
+      options.setLocalPreview(null);
       if (err instanceof SessionExpiredError) return;
       toast.error(
         err instanceof Error ? err.message : 'Không thể tải ảnh lên',
       );
     } finally {
-      setUploadingImage(false);
+      options.setUploading(false);
     }
+  }
+
+  function addTierDraft() {
+    const key = nextTierKeyRef.current++;
+    setTierDrafts((prev) => [
+      ...prev,
+      { key, name: '', price: '', totalQuantity: '' },
+    ]);
+  }
+
+  function updateTierDraft(
+    key: number,
+    field: 'name' | 'price' | 'totalQuantity',
+    value: string,
+  ) {
+    setTierDrafts((prev) =>
+      prev.map((item) => (item.key === key ? { ...item, [field]: value } : item)),
+    );
+  }
+
+  function removeTierDraft(key: number) {
+    setTierDrafts((prev) => prev.filter((item) => item.key !== key));
   }
 
   React.useEffect(() => {
@@ -253,25 +313,30 @@ export function EventForm({ initialEvent }: EventFormProps) {
   async function submitEvent() {
     const parsedCategoryId = Number(categoryId);
     if (!parsedCategoryId || Number.isNaN(parsedCategoryId)) {
+      setActiveTab('overview');
       toast.error('Vui lòng chọn danh mục sự kiện');
       return;
     }
 
     if (!title.trim()) {
+      setActiveTab('overview');
       toast.error('Vui lòng nhập tên sự kiện');
       return;
     }
     if (!description.trim()) {
+      setActiveTab('overview');
       toast.error('Vui lòng nhập mô tả sự kiện');
       return;
     }
     if (countWords(description) > MAX_EVENT_DESCRIPTION_WORDS) {
+      setActiveTab('overview');
       toast.error(
         `Mô tả sự kiện không được vượt quá ${MAX_EVENT_DESCRIPTION_WORDS} từ`,
       );
       return;
     }
     if (!startTime || !endTime) {
+      setActiveTab('overview');
       toast.error('Vui lòng chọn thời gian bắt đầu và kết thúc');
       return;
     }
@@ -283,23 +348,87 @@ export function EventForm({ initialEvent }: EventFormProps) {
       Number.isNaN(endDate.getTime()) ||
       endDate.getTime() <= startDate.getTime()
     ) {
+      setActiveTab('overview');
       toast.error('Thời gian kết thúc phải sau thời gian bắt đầu');
       return;
     }
 
     if (!venueName.trim() || !address.trim() || !city.trim()) {
+      setActiveTab('overview');
       toast.error('Vui lòng nhập đầy đủ tên địa điểm, địa chỉ và thành phố');
       return;
     }
 
     if ((latitude === null) !== (longitude === null)) {
+      setActiveTab('overview');
       toast.error('Vui lòng chọn đủ cả vĩ độ và kinh độ hoặc xóa cả hai');
       return;
     }
 
+    let parsedTicketTiers: CreateTicketTierPayload[] | undefined;
+    if (!isEdit) {
+      if (tierDrafts.length === 0) {
+        setActiveTab('tickets');
+        toast.error('Vui lòng thêm ít nhất 1 vùng vé cho sự kiện');
+        return;
+      }
+
+      const seenNames = new Set<string>();
+      const builtTiers: CreateTicketTierPayload[] = [];
+
+      for (let idx = 0; idx < tierDrafts.length; idx++) {
+        const item = tierDrafts[idx];
+        const rowLabel = `Vùng vé #${idx + 1}`;
+        const trimmedName = item.name.trim();
+        if (!trimmedName) {
+          setActiveTab('tickets');
+          toast.error(`${rowLabel}: Vui lòng nhập tên vùng`);
+          return;
+        }
+
+        const lowerName = trimmedName.toLowerCase();
+        if (seenNames.has(lowerName)) {
+          setActiveTab('tickets');
+          toast.error(`Tên vùng vé "${trimmedName}" bị trùng`);
+          return;
+        }
+        seenNames.add(lowerName);
+
+        const parsedPrice = Number(item.price);
+        if (
+          item.price.trim() === '' ||
+          !Number.isFinite(parsedPrice) ||
+          parsedPrice < 0
+        ) {
+          setActiveTab('tickets');
+          toast.error(`${rowLabel}: Giá vé phải là số lớn hơn hoặc bằng 0`);
+          return;
+        }
+
+        const parsedQty = Number(item.totalQuantity);
+        if (
+          item.totalQuantity.trim() === '' ||
+          !Number.isInteger(parsedQty) ||
+          parsedQty < 1
+        ) {
+          setActiveTab('tickets');
+          toast.error(`${rowLabel}: Số lượng chỗ phải là số nguyên lớn hơn 0`);
+          return;
+        }
+
+        builtTiers.push({
+          name: trimmedName,
+          price: parsedPrice,
+          totalQuantity: parsedQty,
+        });
+      }
+
+      parsedTicketTiers = builtTiers;
+    }
+
     setSubmitting(true);
 
-    const payload = {
+    const basePayload = {
       categoryId: parsedCategoryId,
       title: title.trim(),
       bannerUrl: bannerUrl.trim() || null,
@@ -315,10 +444,17 @@ export function EventForm({ initialEvent }: EventFormProps) {
 
     try {
       if (isEdit && initialEvent) {
-        const res = await eventsService.updateEvent(initialEvent.id, payload);
+        const res = await eventsService.updateEvent(
+          initialEvent.id,
+          basePayload,
+        );
         toast.success(res.message);
       } else {
-        const res = await eventsService.createEvent(payload);
+        const res = await eventsService.createEvent({
+          ...basePayload,
+          seatMapUrl: seatMapUrl.trim() || null,
+          ticketTiers: parsedTicketTiers,
+        });
         toast.success(res.message);
       }
       router.push('/organizer/events');
@@ -330,8 +466,9 @@ export function EventForm({ initialEvent }: EventFormProps) {
     }
   }
 
-  const isBusy = submitting || uploadingImage;
+  const isBusy = submitting || uploadingImage || uploadingSeatMap;
   const previewSrc = localPreviewUrl || bannerUrl.trim();
+  const seatMapPreviewSrc = localSeatMapPreview || seatMapUrl.trim();
   const backHref =
     isEdit && initialEvent
       ? `/organizer/events/${initialEvent.id}`
@@ -378,7 +515,9 @@ export function EventForm({ initialEvent }: EventFormProps) {
                 <Badge variant="secondary" className="font-mono text-xs">
                   #{initialEvent.id}
                 </Badge>
-                <EventStatusBadge status={initialEvent.status} />
+                <EventStatusBadge
+                  status={currentStatus ?? initialEvent.status}
+                />
               </>
             ) : null}
           </div>
@@ -389,9 +528,27 @@ export function EventForm({ initialEvent }: EventFormProps) {
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-3 lg:items-start">
-        <div className="min-w-0 space-y-6 lg:col-span-2">
-          <Card>
+      <Tabs
+        value={activeTab}
+        onValueChange={(value) => {
+          if (value === 'overview' || value === 'tickets') {
+            setActiveTab(value);
+          }
+        }}
+        className="w-full space-y-6"
+      >
+        <TabsList
+          variant="line"
+          className="w-full justify-start border-b border-border"
+        >
+          <TabsTrigger value="overview">Tổng quan</TabsTrigger>
+          <TabsTrigger value="tickets">Vùng vé &amp; Sơ đồ</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="overview">
+          <div className="grid gap-6 lg:grid-cols-3 lg:items-start">
+            <div className="min-w-0 space-y-6 lg:col-span-2">
+              <Card>
             <CardHeader className="border-b">
               <CardTitle>Ảnh Banner sự kiện</CardTitle>
               {previewSrc ? (
@@ -431,7 +588,14 @@ export function EventForm({ initialEvent }: EventFormProps) {
                 type="file"
                 accept="image/jpeg,image/png,image/webp,image/gif"
                 className="hidden"
-                onChange={(e) => void handleBannerFileChange(e)}
+                onChange={(e) =>
+                  void uploadImageToCloudinary(e, {
+                    setLocalPreview: setLocalPreviewUrl,
+                    setUploading: setUploadingImage,
+                    onUploaded: setBannerUrl,
+                    successMessage: 'Đã tải ảnh banner lên thành công',
+                  })
+                }
                 disabled={isBusy}
               />
 
@@ -716,6 +880,199 @@ export function EventForm({ initialEvent }: EventFormProps) {
           </Button>
         </div>
       </div>
+        </TabsContent>
+
+        <TabsContent value="tickets">
+          {!isEdit ? (
+            <div className="grid gap-6 lg:grid-cols-3 lg:items-start">
+              <div className="min-w-0 space-y-4 lg:col-span-2">
+                <Card>
+                  <CardHeader className="border-b">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <CardTitle className="flex items-center gap-2">
+                        <Ticket className="size-4 text-primary" />
+                        Vùng vé mở bán
+                      </CardTitle>
+                      <Badge variant="secondary">
+                        {tierDrafts.length} vùng
+                      </Badge>
+                    </div>
+                    <CardAction>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={isBusy}
+                        onClick={addTierDraft}
+                      >
+                        <Plus className="size-4" />
+                        Thêm vùng vé
+                      </Button>
+                    </CardAction>
+                  </CardHeader>
+                  <CardContent className="space-y-3">
+                    {tierDrafts.map((tier, index) => {
+                      const parsedPrice = Number(tier.price);
+                      const pricePreview =
+                        tier.price.trim() !== '' &&
+                        Number.isFinite(parsedPrice) &&
+                        parsedPrice >= 0
+                          ? formatCurrencyVnd(parsedPrice)
+                          : null;
+
+                      return (
+                        <div
+                          key={tier.key}
+                          className="space-y-3 rounded-xl border border-border bg-muted/20 p-4"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-semibold text-muted-foreground">
+                              Vùng vé #{index + 1}
+                            </span>
+                            {tierDrafts.length > 1 ? (
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="xs"
+                                disabled={isBusy}
+                                onClick={() => removeTierDraft(tier.key)}
+                                className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                              >
+                                <Trash2 className="size-3.5" />
+                                Xóa
+                              </Button>
+                            ) : null}
+                          </div>
+
+                          <div className="grid gap-3 sm:grid-cols-3">
+                            <div className="space-y-1.5">
+                              <Label htmlFor={`tier-name-${tier.key}`}>
+                                Tên vùng{' '}
+                                <span className="text-destructive">*</span>
+                              </Label>
+                              <Input
+                                id={`tier-name-${tier.key}`}
+                                value={tier.name}
+                                onChange={(e) =>
+                                  updateTierDraft(
+                                    tier.key,
+                                    'name',
+                                    e.target.value,
+                                  )
+                                }
+                                placeholder="VD: Vùng ghế VIP"
+                                maxLength={100}
+                                disabled={isBusy}
+                              />
+                            </div>
+
+                            <div className="space-y-1.5">
+                              <div className="flex items-center justify-between gap-2">
+                                <Label htmlFor={`tier-price-${tier.key}`}>
+                                  Giá vé (VND){' '}
+                                  <span className="text-destructive">*</span>
+                                </Label>
+                                {pricePreview ? (
+                                  <span className="text-[11px] font-medium text-primary">
+                                    {pricePreview}
+                                  </span>
+                                ) : null}
+                              </div>
+                              <Input
+                                id={`tier-price-${tier.key}`}
+                                type="number"
+                                min={0}
+                                step="any"
+                                value={tier.price}
+                                onChange={(e) =>
+                                  updateTierDraft(
+                                    tier.key,
+                                    'price',
+                                    e.target.value,
+                                  )
+                                }
+                                placeholder="200000"
+                                disabled={isBusy}
+                              />
+                            </div>
+
+                            <div className="space-y-1.5">
+                              <Label htmlFor={`tier-qty-${tier.key}`}>
+                                Số lượng chỗ{' '}
+                                <span className="text-destructive">*</span>
+                              </Label>
+                              <Input
+                                id={`tier-qty-${tier.key}`}
+                                type="number"
+                                min={1}
+                                step={1}
+                                value={tier.totalQuantity}
+                                onChange={(e) =>
+                                  updateTierDraft(
+                                    tier.key,
+                                    'totalQuantity',
+                                    e.target.value,
+                                  )
+                                }
+                                placeholder="100"
+                                disabled={isBusy}
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </CardContent>
+                </Card>
+              </div>
+
+              <div className="space-y-4">
+                <SeatMapCard
+                  imageUrl={seatMapPreviewSrc}
+                  title="Ảnh sơ đồ vùng (tùy chọn)"
+                  editable
+                  uploading={uploadingSeatMap}
+                  uploadingText="Đang tải ảnh lên Cloudinary..."
+                  disabled={isBusy}
+                  inputId="event-seat-map-file"
+                  onFileSelect={(e) =>
+                    void uploadImageToCloudinary(e, {
+                      setLocalPreview: setLocalSeatMapPreview,
+                      setUploading: setUploadingSeatMap,
+                      onUploaded: setSeatMapUrl,
+                      successMessage: 'Đã tải ảnh sơ đồ vùng lên thành công',
+                    })
+                  }
+                  onRemove={() => {
+                    setLocalSeatMapPreview(null);
+                    setSeatMapUrl('');
+                  }}
+                />
+
+                <Button
+                  type="button"
+                  disabled={isBusy}
+                  onClick={() => void submitEvent()}
+                  className="w-full"
+                >
+                  {submitting ? (
+                    <Loader2 className="size-4 animate-spin" />
+                  ) : (
+                    <Send className="size-4" />
+                  )}
+                  Tạo &amp; Gửi duyệt
+                </Button>
+              </div>
+            </div>
+          ) : initialEvent ? (
+            <OrganizerTicketsTab
+              eventId={initialEvent.id}
+              eventStatus={currentStatus ?? initialEvent.status}
+              onEventStatusChange={setCurrentStatus}
+            />
+          ) : null}
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

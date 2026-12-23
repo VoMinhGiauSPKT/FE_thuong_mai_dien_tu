@@ -77,6 +77,8 @@ export function AdminOrganizerDetailClient({
     let ignore = false;
 
     async function loadDetail() {
+      setLoading(true);
+      setError(null);
       try {
         const data = await usersService.getUserById(userId);
         if (!ignore) {

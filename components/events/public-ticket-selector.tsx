@@ -1,0 +1,250 @@
+'use client';
+
+import { CreditCard, Minus, Plus, Ticket } from 'lucide-react';
+import * as React from 'react';
+import { toast } from 'sonner';
+import { SeatMapCard } from '@/components/shared/seat-map-card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Separator } from '@/components/ui/separator';
+import { formatCurrencyVnd } from '@/lib/format';
+import type { TicketTier } from '@/types/ticket';
+
+interface PublicTicketSelectorProps {
+  seatMapUrl: string | null;
+  ticketTiers: TicketTier[];
+  isCompleted?: boolean;
+}
+
+export function PublicTicketSelector({
+  seatMapUrl,
+  ticketTiers,
+  isCompleted = false,
+}: PublicTicketSelectorProps) {
+  const [quantities, setQuantities] = React.useState<Record<number, number>>(
+    {},
+  );
+
+  function setQuantity(tier: TicketTier, rawNext: number) {
+    if (isCompleted) return;
+    const normalized = Number.isFinite(rawNext)
+      ? Math.max(0, Math.min(tier.availableQuantity, Math.floor(rawNext)))
+      : 0;
+    setQuantities((prev) => {
+      if ((prev[tier.id] ?? 0) === normalized) return prev;
+      return { ...prev, [tier.id]: normalized };
+    });
+  }
+
+  function updateQuantity(tier: TicketTier, delta: number) {
+    setQuantity(tier, (quantities[tier.id] ?? 0) + delta);
+  }
+
+  const selectedItems = ticketTiers
+    .map((tier) => ({
+      tier,
+      quantity: quantities[tier.id] ?? 0,
+    }))
+    .filter((item) => item.quantity > 0);
+
+  const totalTickets = selectedItems.reduce(
+    (sum, item) => sum + item.quantity,
+    0,
+  );
+  const totalAmount = selectedItems.reduce(
+    (sum, item) => sum + item.tier.price * item.quantity,
+    0,
+  );
+
+  function handleCheckout() {
+    if (totalTickets === 0 || isCompleted) return;
+    toast.info('Sẽ nối sang trang Hóa đơn & Thanh toán ở Bước 4');
+  }
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-3 lg:items-start">
+      {/* Cột trái: Danh sách vùng vé */}
+      <div className="min-w-0 lg:col-span-2">
+        <Card>
+          <CardHeader className="border-b">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <CardTitle className="flex items-center gap-2">
+                <Ticket className="size-4 text-primary" />
+                Chọn vùng vé tham dự
+              </CardTitle>
+              {isCompleted ? (
+                <Badge variant="secondary">Sự kiện đã kết thúc</Badge>
+              ) : (
+                <Badge variant="secondary">{ticketTiers.length} vùng</Badge>
+              )}
+            </div>
+          </CardHeader>
+
+          <CardContent>
+            {ticketTiers.length === 0 ? (
+              <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-muted/20 px-4 py-12 text-center">
+                <Ticket className="size-8 text-muted-foreground/70" />
+                <p className="text-sm font-medium">Chưa có vùng vé mở bán</p>
+                <p className="text-xs text-muted-foreground">
+                  Nhà tổ chức chưa công bố hạng vé cho sự kiện này.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {ticketTiers.map((tier) => {
+                  const selectedQty = quantities[tier.id] ?? 0;
+                  const isSoldOut = tier.availableQuantity <= 0;
+                  const disableControls = isCompleted || isSoldOut;
+
+                  return (
+                    <div
+                      key={tier.id}
+                      className="flex flex-col justify-between gap-3 rounded-xl border border-border bg-background p-4 transition-colors sm:flex-row sm:items-center"
+                    >
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="font-semibold text-foreground">
+                            {tier.name}
+                          </p>
+                          {isSoldOut ? (
+                            <Badge variant="destructive">Hết vé</Badge>
+                          ) : (
+                            <Badge
+                              variant="outline"
+                              className="border-emerald-200 bg-emerald-50 text-emerald-700"
+                            >
+                              Còn {tier.availableQuantity} chỗ
+                            </Badge>
+                          )}
+                        </div>
+                        <p className="text-sm font-bold text-primary">
+                          {formatCurrencyVnd(tier.price)}
+                        </p>
+                      </div>
+
+                      <div className="flex shrink-0 items-center gap-1.5 self-end sm:self-center">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="icon-sm"
+                          disabled={disableControls || selectedQty <= 0}
+                          onClick={() => updateQuantity(tier, -1)}
+                          aria-label={`Giảm số lượng ${tier.name}`}
+                        >
+                          <Minus className="size-3.5" />
+                        </Button>
+
+                        <Input
+                          type="number"
+                          min={0}
+                          max={tier.availableQuantity}
+                          step={1}
+                          disabled={disableControls}
+                          value={selectedQty}
+                          onChange={(e) => {
+                            const raw = e.target.value;
+                            if (raw === '') {
+                              setQuantity(tier, 0);
+                              return;
+                            }
+                            setQuantity(tier, Number(raw));
+                          }}
+                          aria-label={`Số lượng vé ${tier.name}`}
+                          className="h-8 w-14 px-1.5 text-center font-mono text-sm font-semibold [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                        />
+
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="icon-sm"
+                          disabled={
+                            disableControls ||
+                            selectedQty >= tier.availableQuantity
+                          }
+                          onClick={() => updateQuantity(tier, 1)}
+                          aria-label={`Tăng số lượng ${tier.name}`}
+                        >
+                          <Plus className="size-3.5" />
+                        </Button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Cột phải: Ảnh sơ đồ vùng + Tóm tắt tạm tính */}
+      <div className="space-y-4">
+        {seatMapUrl ? (
+          <SeatMapCard
+            imageUrl={seatMapUrl}
+            title="Sơ đồ vùng vị trí"
+            lightboxTitle="Sơ đồ vùng vị trí sự kiện"
+          />
+        ) : null}
+
+        <Card>
+          <CardHeader className="border-b">
+            <div className="flex items-center justify-between gap-2">
+              <CardTitle>Tóm tắt tạm tính</CardTitle>
+              <Badge variant="secondary">{totalTickets} vé</Badge>
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {selectedItems.length > 0 ? (
+              <div className="space-y-2 text-sm">
+                {selectedItems.map(({ tier, quantity }) => (
+                  <div
+                    key={tier.id}
+                    className="flex items-center justify-between gap-2 text-xs"
+                  >
+                    <span className="text-muted-foreground">
+                      {tier.name} ×{' '}
+                      <strong className="text-foreground">{quantity}</strong>
+                    </span>
+                    <span className="font-medium text-foreground">
+                      {formatCurrencyVnd(tier.price * quantity)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-xs text-muted-foreground">
+                Chọn số lượng vé ở danh sách bên trái để xem tạm tính.
+              </p>
+            )}
+
+            <Separator />
+
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs text-muted-foreground">Tổng tiền</span>
+              <span className="text-lg font-bold text-primary">
+                {formatCurrencyVnd(totalAmount)}
+              </span>
+            </div>
+
+            <Button
+              type="button"
+              disabled={totalTickets === 0 || isCompleted}
+              onClick={handleCheckout}
+              className="w-full"
+            >
+              <CreditCard className="size-4" />
+              Tiếp tục thanh toán
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}
