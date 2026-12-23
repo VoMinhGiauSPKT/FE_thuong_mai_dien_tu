@@ -1,10 +1,5 @@
-import { RoleGuard } from '@/components/guards/role-guard';
-import { RoleWorkspace } from '@/components/shared/role-workspace';
+import { redirect } from 'next/navigation';
 
 export default function StaffPage() {
-  return (
-    <RoleGuard allowedRoles={['STAFF']}>
-      <RoleWorkspace title="StaffPage" />
-    </RoleGuard>
-  );
+  redirect('/staff/check-in');
 }

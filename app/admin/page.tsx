@@ -1,10 +1,10 @@
+import { AdminDashboardClient } from '@/components/admin/dashboard/admin-dashboard-client';
 import { RoleGuard } from '@/components/guards/role-guard';
-import { UnderDevelopment } from '@/components/shared/under-development';
 
-export default function AdminRevenuePage() {
+export default function AdminPage() {
   return (
     <RoleGuard allowedRoles={['ADMIN']}>
-      <UnderDevelopment />
+      <AdminDashboardClient />
     </RoleGuard>
   );
 }

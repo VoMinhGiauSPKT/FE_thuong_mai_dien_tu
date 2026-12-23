@@ -5,6 +5,7 @@ import type {
   CreateOrderPayload,
   GetOrdersParams,
   Order,
+  OrderPaymentInfo,
   OrganizerEventOrdersSummary,
 } from '@/types/order';
 
@@ -41,6 +42,12 @@ export const ordersService = {
 
   getOrderByCode(orderCode: string) {
     return apiFetch<Order>(`/orders/${encodeURIComponent(orderCode)}`);
+  },
+
+  getPaymentInfo(orderCode: string) {
+    return apiFetch<OrderPaymentInfo>(
+      `/orders/${encodeURIComponent(orderCode)}/payment-info`,
+    );
   },
 
   getOrganizerEventOrders(eventId: number, params: GetOrdersParams = {}) {

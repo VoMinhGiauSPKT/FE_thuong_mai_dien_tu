@@ -1,10 +1,10 @@
 import { RoleGuard } from '@/components/guards/role-guard';
-import { UnderDevelopment } from '@/components/shared/under-development';
+import { OrganizerDashboardClient } from '@/components/organizer/dashboard/organizer-dashboard-client';
 
-export default function OrganizerRevenuePage() {
+export default function OrganizerPage() {
   return (
     <RoleGuard allowedRoles={['ORGANIZER']}>
-      <UnderDevelopment />
+      <OrganizerDashboardClient />
     </RoleGuard>
   );
 }

@@ -3,7 +3,9 @@
 import {
   ArrowLeft,
   CalendarClock,
+  Check,
   CheckCircle2,
+  Copy,
   CreditCard,
   Loader2,
   MapPin,
@@ -11,49 +13,93 @@ import {
   XCircle,
 } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import * as React from 'react';
 import { toast } from 'sonner';
-import { FallbackImage } from '@/components/shared/fallback-image';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
 import { SessionExpiredError } from '@/lib/api';
-import { ORDER_STATUS_DISPLAY } from '@/lib/constants';
+import {
+  ORDER_STATUS_DISPLAY,
+  PAYMENT_POLL_INTERVAL_MS,
+} from '@/lib/constants';
 import { formatCurrencyVnd, formatDateTime } from '@/lib/format';
 import { ordersService } from '@/services/orders.service';
-import type { Order } from '@/types/order';
+import type { Order, OrderPaymentInfo } from '@/types/order';
+
+function CopyRow({
+  label,
+  value,
+  displayValue,
+  copiedKey,
+  onCopy,
+}: {
+  label: string;
+  value: string;
+  displayValue?: string;
+  copiedKey: string | null;
+  onCopy: (key: string, text: string) => void;
+}) {
+  const isCopied = copiedKey === label;
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/20 px-3 py-2 text-sm">
+      <div className="min-w-0">
+        <p className="text-[11px] text-muted-foreground">{label}</p>
+        <p className="truncate font-mono text-xs font-semibold text-foreground sm:text-sm">
+          {displayValue ?? value}
+        </p>
+      </div>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-sm"
+        aria-label={`Sao chép ${label}`}
+        onClick={() => onCopy(label, value)}
+      >
+        {isCopied ? (
+          <Check className="size-4 text-emerald-600" />
+        ) : (
+          <Copy className="size-4" />
+        )}
+      </Button>
+    </div>
+  );
+}
 
 export function CheckoutClient({ orderCode }: { orderCode: string }) {
-  const router = useRouter();
   const [order, setOrder] = React.useState<Order | null>(null);
+  const [paymentInfo, setPaymentInfo] = React.useState<OrderPaymentInfo | null>(
+    null,
+  );
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [paying, setPaying] = React.useState(false);
   const [cancelling, setCancelling] = React.useState(false);
+  const [copiedKey, setCopiedKey] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     let ignore = false;
 
-    async function loadOrder() {
+    async function loadCheckout() {
       setLoading(true);
       setError(null);
       try {
-        const data = await ordersService.getOrderByCode(orderCode);
+        const [orderData, infoData] = await Promise.all([
+          ordersService.getOrderByCode(orderCode),
+          ordersService.getPaymentInfo(orderCode),
+        ]);
         if (!ignore) {
-          setOrder(data);
+          setOrder(orderData);
+          setPaymentInfo(infoData);
         }
       } catch (err) {
         if (ignore || err instanceof SessionExpiredError) return;
         const msg =
-          err instanceof Error ? err.message : 'Không thể tải thông tin đơn hàng';
+          err instanceof Error
+            ? err.message
+            : 'Không thể tải thông tin đơn hàng';
         setError(msg);
         toast.error(msg);
       } finally {
@@ -63,12 +109,46 @@ export function CheckoutClient({ orderCode }: { orderCode: string }) {
       }
     }
 
-    void loadOrder();
+    void loadCheckout();
 
     return () => {
       ignore = true;
     };
   }, [orderCode]);
+
+  // Tự động kiểm tra trạng thái đơn hàng mỗi 3 giây khi đang chờ thanh toán
+  React.useEffect(() => {
+    if (order?.status !== 'PENDING') return;
+
+    const timer = window.setInterval(() => {
+      void ordersService
+        .getOrderByCode(orderCode)
+        .then((latest) => {
+          setOrder(latest);
+          if (latest.status === 'PAID') {
+            toast.success('Thanh toán thành công! Vé QR đã được xuất.');
+          }
+        })
+        .catch(() => {
+          // Ignore transient polling errors
+        });
+    }, PAYMENT_POLL_INTERVAL_MS);
+
+    return () => window.clearInterval(timer);
+  }, [order?.status, orderCode]);
+
+  async function handleCopy(label: string, text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedKey(label);
+      toast.success(`Đã sao chép ${label}`);
+      window.setTimeout(() => {
+        setCopiedKey((prev) => (prev === label ? null : prev));
+      }, 1500);
+    } catch {
+      toast.error('Không thể sao chép, vui lòng copy thủ công');
+    }
+  }
 
   async function handlePayMock() {
     if (!order || order.status !== 'PENDING' || paying || cancelling) return;
@@ -77,7 +157,6 @@ export function CheckoutClient({ orderCode }: { orderCode: string }) {
       const res = await ordersService.payMockOrder(order.orderCode);
       setOrder(res.order);
       toast.success(res.message);
-      router.push('/profile/tickets');
     } catch (err) {
       if (err instanceof SessionExpiredError) return;
       toast.error(
@@ -107,11 +186,11 @@ export function CheckoutClient({ orderCode }: { orderCode: string }) {
 
   if (loading) {
     return (
-      <div className="mx-auto w-full max-w-4xl space-y-6 px-4 py-8 sm:px-6">
+      <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-8 sm:px-6">
         <Skeleton className="h-10 w-48" />
-        <div className="grid gap-6 lg:grid-cols-3">
-          <Skeleton className="h-72 rounded-xl lg:col-span-2" />
-          <Skeleton className="h-64 rounded-xl" />
+        <div className="grid gap-6 lg:grid-cols-2">
+          <Skeleton className="h-96 rounded-xl" />
+          <Skeleton className="h-80 rounded-xl" />
         </div>
       </div>
     );
@@ -145,124 +224,174 @@ export function CheckoutClient({ orderCode }: { orderCode: string }) {
   const isPaid = order.status === 'PAID';
   const isBusy = paying || cancelling;
 
+  if (isPaid) {
+    return (
+      <div className="mx-auto max-w-lg px-4 py-16 text-center">
+        <Card>
+          <CardContent className="flex flex-col items-center gap-4 p-8">
+            <div className="flex size-16 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
+              <CheckCircle2 className="size-9" />
+            </div>
+            <div className="space-y-1">
+              <h1 className="text-2xl font-bold text-foreground">
+                Thanh toán thành công!
+              </h1>
+              <p className="text-sm text-muted-foreground">
+                Đơn hàng <strong className="font-mono">{order.orderCode}</strong>{' '}
+                đã được xác nhận và xuất vé QR điện tử.
+              </p>
+            </div>
+            <div className="flex flex-wrap justify-center gap-2 pt-2">
+              <Link href="/profile/tickets" className={buttonVariants()}>
+                <Ticket className="size-4" />
+                Xem vé điện tử
+              </Link>
+              <Link
+                href="/profile/orders"
+                className={buttonVariants({ variant: 'outline' })}
+              >
+                Đơn hàng của tôi
+              </Link>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-6 px-4 py-8 sm:px-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="space-y-1">
-          <Link
-            href="/profile/orders"
-            className={buttonVariants({
-              variant: 'ghost',
-              size: 'sm',
-              className: '-ml-2.5 text-muted-foreground hover:text-foreground',
-            })}
-          >
-            <ArrowLeft className="size-4" />
-            Đơn hàng của tôi
-          </Link>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-2xl font-bold tracking-tight">Thanh toán đơn hàng</h1>
-            <Badge variant="outline" className={statusMeta.className}>
-              {statusMeta.label}
-            </Badge>
-          </div>
-          <p className="font-mono text-xs text-muted-foreground">
-            Mã đơn: {order.orderCode}
-          </p>
+    <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-8 sm:px-6">
+      <div className="space-y-1">
+        <Link
+          href="/profile/orders"
+          className={buttonVariants({
+            variant: 'ghost',
+            size: 'sm',
+            className: '-ml-2.5 text-muted-foreground hover:text-foreground',
+          })}
+        >
+          <ArrowLeft className="size-4" />
+          Đơn hàng của tôi
+        </Link>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <h1 className="text-2xl font-bold tracking-tight">
+            Thanh toán VietQR
+          </h1>
+          <Badge variant="outline" className={statusMeta.className}>
+            {statusMeta.label}
+          </Badge>
         </div>
+        <p className="font-mono text-xs text-muted-foreground">
+          Mã đơn: {order.orderCode}
+        </p>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-3 lg:items-start">
-        <div className="space-y-4 lg:col-span-2">
-          {order.event ? (
-            <Card>
-              <CardHeader className="border-b">
-                <CardTitle>Thông tin sự kiện</CardTitle>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-4 sm:flex-row">
-                <div className="h-28 w-full shrink-0 overflow-hidden rounded-lg bg-muted/30 sm:w-44">
-                  <FallbackImage
-                    src={order.event.bannerUrl}
-                    alt={order.event.title}
-                    className="h-full w-full object-cover"
-                  />
-                </div>
-                <div className="min-w-0 space-y-2 text-sm">
-                  <Link
-                    href={`/events/${order.event.slug}`}
-                    className="font-semibold text-foreground hover:text-primary hover:underline"
-                  >
-                    {order.event.title}
-                  </Link>
-                  <div className="flex items-start gap-2 text-xs text-muted-foreground">
-                    <CalendarClock className="mt-0.5 size-3.5 shrink-0 text-primary" />
-                    <span>{formatDateTime(order.event.startTime)}</span>
-                  </div>
-                  <div className="flex items-start gap-2 text-xs text-muted-foreground">
-                    <MapPin className="mt-0.5 size-3.5 shrink-0 text-primary" />
-                    <span>
-                      {order.event.venueName} — {order.event.address},{' '}
-                      {order.event.city}
-                    </span>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          ) : null}
-
+      <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
+        {/* Cột trái: Mã QR VietQR & Thông tin chuyển khoản */}
+        {isPending && paymentInfo ? (
           <Card>
             <CardHeader className="border-b">
-              <CardTitle>Chi tiết vùng vé</CardTitle>
+              <CardTitle>Quét mã để thanh toán</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-3">
+            <CardContent className="space-y-4 pt-4">
+              <div className="mx-auto w-fit rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={paymentInfo.qrUrl}
+                  alt={`Mã VietQR cho đơn ${order.orderCode}`}
+                  className="mx-auto h-64 w-auto object-contain"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <CopyRow
+                  label="Ngân hàng"
+                  value={paymentInfo.bankId}
+                  displayValue={
+                    paymentInfo.bankId === 'TPB'
+                      ? 'TPBank (TPB)'
+                      : paymentInfo.bankId
+                  }
+                  copiedKey={copiedKey}
+                  onCopy={(k, v) => void handleCopy(k, v)}
+                />
+                <CopyRow
+                  label="Số tài khoản"
+                  value={paymentInfo.accountNo}
+                  copiedKey={copiedKey}
+                  onCopy={(k, v) => void handleCopy(k, v)}
+                />
+                <CopyRow
+                  label="Số tiền"
+                  value={String(Math.round(paymentInfo.totalAmount))}
+                  displayValue={formatCurrencyVnd(paymentInfo.totalAmount)}
+                  copiedKey={copiedKey}
+                  onCopy={(k, v) => void handleCopy(k, v)}
+                />
+                <CopyRow
+                  label="Nội dung chuyển khoản"
+                  value={paymentInfo.transferContent}
+                  copiedKey={copiedKey}
+                  onCopy={(k, v) => void handleCopy(k, v)}
+                />
+              </div>
+
+              <div className="flex items-center justify-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs font-medium text-amber-800">
+                <Loader2 className="size-4 animate-spin" />
+                <span>Hệ thống đang tự động chờ nhận thanh toán...</span>
+              </div>
+            </CardContent>
+          </Card>
+        ) : (
+          <Card>
+            <CardContent className="p-8 text-center text-sm text-muted-foreground">
+              Đơn hàng này đã {statusMeta.label.toLowerCase()}.
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Cột phải: Tóm tắt đơn hàng */}
+        <Card>
+          <CardHeader className="border-b">
+            <CardTitle>Tóm tắt đơn hàng</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4 pt-4">
+            {order.event ? (
+              <div className="space-y-1.5 text-sm">
+                <Link
+                  href={`/events/${order.event.slug}`}
+                  className="font-semibold text-foreground hover:text-primary hover:underline"
+                >
+                  {order.event.title}
+                </Link>
+                <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <CalendarClock className="size-3.5 text-primary" />
+                  {formatDateTime(order.event.startTime)}
+                </p>
+                <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <MapPin className="size-3.5 text-primary" />
+                  {order.event.venueName}, {order.event.city}
+                </p>
+              </div>
+            ) : null}
+
+            <Separator />
+
+            <div className="space-y-2">
               {(order.items ?? []).map((item) => (
                 <div
                   key={item.id}
-                  className="flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/15 px-3.5 py-2.5 text-sm"
+                  className="flex items-center justify-between gap-2 text-sm"
                 >
-                  <div>
-                    <p className="font-medium text-foreground">{item.tierName}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {formatCurrencyVnd(item.unitPrice)} × {item.quantity}
-                    </p>
-                  </div>
-                  <p className="font-semibold text-foreground">
-                    {formatCurrencyVnd(item.subtotal)}
-                  </p>
-                </div>
-              ))}
-            </CardContent>
-          </Card>
-        </div>
-
-        <Card>
-          <CardHeader className="border-b">
-            <CardTitle>Tổng kết thanh toán</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-1.5 text-xs text-muted-foreground">
-              <div className="flex justify-between gap-2">
-                <span>Phương thức</span>
-                <span className="font-medium text-foreground">
-                  {order.paymentMethod === 'MOCK'
-                    ? 'Giả lập (Mock)'
-                    : order.paymentMethod}
-                </span>
-              </div>
-              <div className="flex justify-between gap-2">
-                <span>Ngày đặt</span>
-                <span className="font-medium text-foreground">
-                  {formatDateTime(order.createdAt)}
-                </span>
-              </div>
-              {order.paidAt ? (
-                <div className="flex justify-between gap-2">
-                  <span>Đã thanh toán</span>
+                  <span className="text-muted-foreground">
+                    {item.tierName} ×{' '}
+                    <strong className="text-foreground">{item.quantity}</strong>
+                  </span>
                   <span className="font-medium text-foreground">
-                    {formatDateTime(order.paidAt)}
+                    {formatCurrencyVnd(item.subtotal)}
                   </span>
                 </div>
-              ) : null}
+              ))}
             </div>
 
             <Separator />
@@ -275,20 +404,7 @@ export function CheckoutClient({ orderCode }: { orderCode: string }) {
             </div>
 
             {isPending ? (
-              <div className="space-y-2">
-                <Button
-                  type="button"
-                  disabled={isBusy}
-                  onClick={() => void handlePayMock()}
-                  className="w-full"
-                >
-                  {paying ? (
-                    <Loader2 className="size-4 animate-spin" />
-                  ) : (
-                    <CreditCard className="size-4" />
-                  )}
-                  Thanh toán ngay (Giả lập)
-                </Button>
+              <div className="space-y-2 pt-1">
                 <Button
                   type="button"
                   variant="outline"
@@ -303,30 +419,26 @@ export function CheckoutClient({ orderCode }: { orderCode: string }) {
                   )}
                   Hủy đơn
                 </Button>
-                <p className="text-center text-[11px] text-muted-foreground">
-                  Chế độ giả lập sẽ chuyển đơn sang Đã thanh toán và xuất vé QR
-                  ngay lập tức.
-                </p>
+
+                {paymentInfo?.enableMockPayment ? (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    disabled={isBusy}
+                    onClick={() => void handlePayMock()}
+                    className="w-full"
+                  >
+                    {paying ? (
+                      <Loader2 className="size-3.5 animate-spin" />
+                    ) : (
+                      <CreditCard className="size-3.5" />
+                    )}
+                    Thanh toán giả lập (Test)
+                  </Button>
+                ) : null}
               </div>
-            ) : isPaid ? (
-              <div className="space-y-3">
-                <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800">
-                  <CheckCircle2 className="size-4 shrink-0" />
-                  <span>Đơn hàng đã thanh toán thành công.</span>
-                </div>
-                <Link
-                  href="/profile/tickets"
-                  className={buttonVariants({ className: 'w-full' })}
-                >
-                  <Ticket className="size-4" />
-                  Xem vé QR của tôi
-                </Link>
-              </div>
-            ) : (
-              <div className="rounded-lg border border-border bg-muted/30 p-3 text-center text-xs text-muted-foreground">
-                Đơn hàng này đã {statusMeta.label.toLowerCase()}.
-              </div>
-            )}
+            ) : null}
           </CardContent>
         </Card>
       </div>

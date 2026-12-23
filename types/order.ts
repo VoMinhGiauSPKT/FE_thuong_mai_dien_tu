@@ -79,3 +79,15 @@ export interface OrganizerEventOrdersSummary {
   totalTicketsSold: number;
   totalRevenue: number;
 }
+
+export interface OrderPaymentInfo {
+  orderCode: string;
+  status: OrderStatus;
+  totalAmount: number;
+  bankId: string;
+  accountNo: string;
+  accountName: string;
+  transferContent: string;
+  qrUrl: string;
+  enableMockPayment: boolean;
+}

@@ -118,6 +118,26 @@ export const ORDER_FILTER_TABS: readonly {
 ];
 
 export const QR_DIALOG_SIZE = 232;
+export const PAYMENT_POLL_INTERVAL_MS = 3000;
+export const QR_SCANNER_ELEMENT_ID = 'qr-check-in-reader';
+export const QR_SCAN_COOLDOWN_MS = 2000;
+
+export const DASHBOARD_DAYS_OPTIONS: readonly {
+  value: 7 | 30 | 90;
+  label: string;
+}[] = [
+  { value: 7, label: '7 ngày qua' },
+  { value: 30, label: '30 ngày qua' },
+  { value: 90, label: '90 ngày qua' },
+];
+
+export const DASHBOARD_CHART_COLORS = [
+  'var(--chart-1)',
+  'var(--chart-2)',
+  'var(--chart-3)',
+  'var(--chart-4)',
+  'var(--chart-5)',
+] as const;
 
 export const TICKET_STATUS_DISPLAY: Record<
   TicketStatus,

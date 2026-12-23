@@ -5,9 +5,10 @@ import { Camera, CameraOff, Loader2 } from 'lucide-react';
 import * as React from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-
-const SCANNER_ELEMENT_ID = 'qr-check-in-reader';
-const SCAN_COOLDOWN_MS = 2000;
+import {
+  QR_SCAN_COOLDOWN_MS,
+  QR_SCANNER_ELEMENT_ID,
+} from '@/lib/constants';
 
 interface QrScannerPanelProps {
   disabled?: boolean;
@@ -66,7 +67,7 @@ export function QrScannerPanel({
     setStarting(true);
 
     try {
-      const scanner = new Html5Qrcode(SCANNER_ELEMENT_ID);
+      const scanner = new Html5Qrcode(QR_SCANNER_ELEMENT_ID);
       scannerRef.current = scanner;
 
       await scanner.start(
@@ -82,7 +83,7 @@ export function QrScannerPanel({
           if (
             last &&
             last.code === code &&
-            now - last.at < SCAN_COOLDOWN_MS
+            now - last.at < QR_SCAN_COOLDOWN_MS
           ) {
             return;
           }
@@ -110,7 +111,7 @@ export function QrScannerPanel({
     <div className="space-y-3">
       <div className="relative overflow-hidden rounded-xl border border-border bg-black/90">
         <div
-          id={SCANNER_ELEMENT_ID}
+          id={QR_SCANNER_ELEMENT_ID}
           className="min-h-60 w-full [&_video]:w-full [&_video]:object-cover"
         />
         {!cameraActive && !starting ? (
