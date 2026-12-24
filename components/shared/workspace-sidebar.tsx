@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { ArrowLeft, LogOut } from 'lucide-react';
 import { toast } from 'sonner';
+import { BrandLogo } from '@/components/shared/brand-logo';
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -55,7 +56,6 @@ interface WorkspaceSidebarProps {
   brandHref: string;
   brandTitle: string;
   brandSubtitle: string;
-  brandIcon: ComponentType<{ className?: string }>;
   groupLabel: string;
   navItems: readonly WorkspaceNavItem[];
   backToCustomerHref?: string;
@@ -65,7 +65,6 @@ export function WorkspaceSidebar({
   brandHref,
   brandTitle,
   brandSubtitle,
-  brandIcon: BrandIcon,
   groupLabel,
   navItems,
   backToCustomerHref,
@@ -107,8 +106,8 @@ export function WorkspaceSidebar({
               size="lg"
               render={<Link href={brandHref} onClick={closeMobileSidebar} />}
             >
-              <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
-                <BrandIcon className="size-4" />
+              <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-card p-1 ring-1 ring-border/70">
+                <BrandLogo className="h-full" />
               </div>
               <div className="flex flex-col gap-0.5 leading-none">
                 <span className="font-medium">{brandTitle}</span>

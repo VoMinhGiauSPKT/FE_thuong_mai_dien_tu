@@ -177,7 +177,7 @@ export function EventCard({ event, appearance = 'light' }: EventCardProps) {
           >
             <Building2 className="size-3.5 shrink-0" />
             <span className="truncate">
-              {event.organizer?.organizationName || 'EventHub Partner'}
+              {event.organizer?.organizationName || 'DGT Events Partner'}
             </span>
           </span>
 

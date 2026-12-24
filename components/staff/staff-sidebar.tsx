@@ -1,6 +1,6 @@
 'use client';
 
-import { QrCode, ShieldCheck } from 'lucide-react';
+import { QrCode } from 'lucide-react';
 import {
   WorkspaceHeader,
   WorkspaceSidebar,
@@ -22,9 +22,8 @@ export function StaffSidebar() {
   return (
     <WorkspaceSidebar
       brandHref="/staff/check-in"
-      brandTitle="EventHub Check-in"
+      brandTitle="DGT Check-in"
       brandSubtitle={fullName || 'Nhân viên soát vé'}
-      brandIcon={ShieldCheck}
       groupLabel="Nhân viên"
       navItems={STAFF_NAV_ITEMS}
     />

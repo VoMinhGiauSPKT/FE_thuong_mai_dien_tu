@@ -354,7 +354,7 @@ export function HomeShowcase() {
                       Sự kiện mới mở bán
                     </h2>
                     <p className="text-xs text-muted-foreground sm:text-sm">
-                      Vừa được cập nhật mới nhất trên EventHub.
+                      Vừa được cập nhật mới nhất trên DGT Events.
                     </p>
                   </div>
                   <Link
@@ -413,7 +413,7 @@ export function HomeShowcase() {
               </section>
             ))}
 
-            {/* 4d. Nhà tổ chức trên EventHub */}
+            {/* 4d. Nhà tổ chức trên DGT Events */}
             <HomeOrganizersSection organizers={organizers} />
           </>
         )}

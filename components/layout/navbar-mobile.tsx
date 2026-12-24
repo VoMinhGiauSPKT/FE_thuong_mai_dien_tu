@@ -11,6 +11,7 @@ import {
   User as UserIcon,
 } from 'lucide-react';
 import { NavbarLiveSearch } from '@/components/layout/navbar-live-search';
+import { BrandLogo } from '@/components/shared/brand-logo';
 import { Button, buttonVariants } from '@/components/ui/button';
 import {
   Sheet,
@@ -102,11 +103,9 @@ export function NavbarMobile({
         >
           <SheetHeader className="border-b border-border pb-3">
             <SheetTitle className="flex items-center gap-2">
-              <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                <Ticket className="size-4" />
-              </span>
+              <BrandLogo className="h-9" />
               <span>
-                Event<span className="text-primary">Hub</span>
+                DGT <span className="text-primary">Events</span>
               </span>
             </SheetTitle>
           </SheetHeader>
