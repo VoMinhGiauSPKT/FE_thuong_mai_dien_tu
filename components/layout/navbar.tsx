@@ -4,7 +4,13 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { ChevronDown, LogOut, Ticket, User as UserIcon } from 'lucide-react';
+import {
+  ChevronDown,
+  LayoutDashboard,
+  LogOut,
+  Ticket,
+  User as UserIcon,
+} from 'lucide-react';
 import { NavbarLiveSearch } from '@/components/layout/navbar-live-search';
 import { NavbarMobile, type NavLinkItem } from '@/components/layout/navbar-mobile';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -45,40 +51,62 @@ export function Navbar() {
     }
   };
 
+  const isOrganizer = user?.role === 'ORGANIZER';
+
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
+    <header className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/85">
+      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 md:h-16">
         {/* Bên trái: Logo */}
         <Link
           href="/"
           className="flex shrink-0 items-center gap-2 font-bold tracking-tight text-foreground"
         >
-          <span className="flex size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-            <Ticket className="size-5" />
+          <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground md:size-9">
+            <Ticket className="size-4 md:size-5" />
           </span>
-          <span className="text-lg">EventHub</span>
+          <span className="text-base md:text-lg">
+            Event<span className="text-primary">Hub</span>
+          </span>
         </Link>
 
         {/* Ở giữa: Ô tìm kiếm Live Search (iPad/Desktop md trở lên) */}
         <NavbarLiveSearch
           query={searchQuery}
           onQueryChange={setSearchQuery}
-          className="hidden max-w-md flex-1 md:block"
+          className="hidden max-w-md flex-1 md:block [&_input]:border-transparent [&_input]:bg-secondary [&_input]:placeholder:text-muted-foreground [&_input]:focus-visible:border-primary/40 [&_input]:focus-visible:bg-card"
         />
 
         {/* Bên phải: Cụm Điều hướng | Cụm Tài khoản (iPad/Desktop) */}
-        <div className="hidden items-center gap-3 md:flex">
+        <div className="hidden items-center gap-2.5 md:flex">
           <nav className="flex items-center gap-1">
             {NAV_LINKS.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
-                className={buttonVariants({ variant: 'ghost', size: 'sm' })}
+                className={buttonVariants({
+                  variant: 'ghost',
+                  size: 'sm',
+                  className: 'text-body hover:text-primary',
+                })}
               >
                 {item.label}
               </Link>
             ))}
           </nav>
+
+          {isOrganizer ? (
+            <Link
+              href="/organizer"
+              className={buttonVariants({
+                size: 'sm',
+                className:
+                  'bg-cta text-cta-foreground hover:bg-cta-hover gap-1.5',
+              })}
+            >
+              <LayoutDashboard className="size-3.5" />
+              Vào giao diện tổ chức
+            </Link>
+          ) : null}
 
           <Separator orientation="vertical" className="h-5" />
 
@@ -90,7 +118,7 @@ export function Navbar() {
                 <DropdownMenuTrigger
                   render={
                     <Button variant="outline" className="h-9 gap-2 px-3">
-                      <span className="max-w-40 truncate font-medium">
+                      <span className="max-w-36 truncate font-medium">
                         {user.fullName}
                       </span>
                       <ChevronDown className="size-4 text-muted-foreground" />
@@ -113,6 +141,18 @@ export function Navbar() {
                     <UserIcon className="size-4" />
                     Cá nhân
                   </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => router.push('/profile/tickets')}
+                  >
+                    <Ticket className="size-4" />
+                    Vé của tôi
+                  </DropdownMenuItem>
+                  {user.role === 'ORGANIZER' ? (
+                    <DropdownMenuItem onClick={() => router.push('/organizer')}>
+                      <LayoutDashboard className="size-4" />
+                      Kênh Nhà tổ chức
+                    </DropdownMenuItem>
+                  ) : null}
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
                     variant="destructive"
@@ -128,7 +168,11 @@ export function Navbar() {
               <>
                 <Link
                   href="/login"
-                  className={buttonVariants({ variant: 'outline', size: 'sm' })}
+                  className={buttonVariants({
+                    variant: 'outline',
+                    size: 'sm',
+                    className: 'border-primary/30 text-primary hover:bg-accent',
+                  })}
                 >
                   Đăng nhập
                 </Link>

@@ -2,7 +2,14 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { LogOut, Menu, Ticket, User as UserIcon } from 'lucide-react';
+import {
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  ReceiptText,
+  Ticket,
+  User as UserIcon,
+} from 'lucide-react';
 import { NavbarLiveSearch } from '@/components/layout/navbar-live-search';
 import { Button, buttonVariants } from '@/components/ui/button';
 import {
@@ -45,8 +52,37 @@ export function NavbarMobile({
     await onLogout();
   };
 
+  const isOrganizer = user?.role === 'ORGANIZER';
+
   return (
-    <div className="flex items-center md:hidden">
+    <div className="flex items-center gap-2 md:hidden">
+      {isInitialized ? (
+        user ? (
+          <Link
+            href="/profile/tickets"
+            aria-label="Vé của tôi"
+            className={buttonVariants({
+              variant: 'outline',
+              size: 'icon',
+              className: 'size-9 border-border bg-card',
+            })}
+          >
+            <Ticket className="size-4 text-primary" />
+          </Link>
+        ) : (
+          <Link
+            href="/login"
+            className={buttonVariants({
+              variant: 'default',
+              size: 'sm',
+              className: 'h-9 px-3',
+            })}
+          >
+            Đăng nhập
+          </Link>
+        )
+      ) : null}
+
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetTrigger
           render={
@@ -54,24 +90,33 @@ export function NavbarMobile({
               variant="outline"
               size="icon"
               aria-label="Mở menu điều hướng"
+              className="size-9 border-border bg-card"
             >
               <Menu className="size-5" />
             </Button>
           }
         />
-        <SheetContent side="right" className="flex flex-col gap-4">
-          <SheetHeader>
+        <SheetContent
+          side="right"
+          className="flex w-[85vw] max-w-xs flex-col gap-4 overflow-y-auto"
+        >
+          <SheetHeader className="border-b border-border pb-3">
             <SheetTitle className="flex items-center gap-2">
-              <Ticket className="size-5" />
-              EventHub
+              <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+                <Ticket className="size-4" />
+              </span>
+              <span>
+                Event<span className="text-primary">Hub</span>
+              </span>
             </SheetTitle>
           </SheetHeader>
 
-          <div className="flex flex-col gap-4 px-4">
+          <div className="flex flex-col gap-4 px-4 pb-6">
             <NavbarLiveSearch
               query={searchQuery}
               onQueryChange={onSearchQueryChange}
               onNavigate={() => setOpen(false)}
+              className="[&_input]:h-10 [&_input]:border-transparent [&_input]:bg-secondary [&_input]:placeholder:text-muted-foreground"
             />
 
             <nav className="flex flex-col gap-1">
@@ -82,7 +127,7 @@ export function NavbarMobile({
                   onClick={() => setOpen(false)}
                   className={buttonVariants({
                     variant: 'ghost',
-                    className: 'justify-start',
+                    className: 'h-11 justify-start text-body',
                   })}
                 >
                   {item.label}
@@ -90,14 +135,30 @@ export function NavbarMobile({
               ))}
             </nav>
 
+            {isOrganizer ? (
+              <Link
+                href="/organizer"
+                onClick={() => setOpen(false)}
+                className={buttonVariants({
+                  className:
+                    'h-11 w-full bg-cta text-cta-foreground hover:bg-cta-hover gap-2',
+                })}
+              >
+                <LayoutDashboard className="size-4" />
+                Vào giao diện tổ chức
+              </Link>
+            ) : null}
+
             <div className="border-t border-border pt-4">
               {!isInitialized ? (
-                <div className="h-9 w-full animate-pulse rounded-lg bg-muted" />
+                <div className="h-10 w-full animate-pulse rounded-lg bg-muted" />
               ) : user ? (
                 <div className="flex flex-col gap-2">
-                  <div className="rounded-lg bg-muted/60 p-3">
-                    <p className="text-sm font-semibold">{user.fullName}</p>
-                    <p className="text-xs text-muted-foreground">
+                  <div className="rounded-xl bg-secondary p-3">
+                    <p className="truncate text-sm font-semibold text-foreground">
+                      {user.fullName}
+                    </p>
+                    <p className="truncate text-xs text-muted-foreground">
                       {user.email}
                     </p>
                   </div>
@@ -106,17 +167,53 @@ export function NavbarMobile({
                     onClick={() => setOpen(false)}
                     className={buttonVariants({
                       variant: 'outline',
-                      className: 'justify-start gap-2',
+                      className: 'h-10 justify-start gap-2',
                     })}
                   >
                     <UserIcon className="size-4" />
                     Cá nhân
                   </Link>
+                  <Link
+                    href="/profile/tickets"
+                    onClick={() => setOpen(false)}
+                    className={buttonVariants({
+                      variant: 'outline',
+                      className: 'h-10 justify-start gap-2',
+                    })}
+                  >
+                    <Ticket className="size-4" />
+                    Vé của tôi
+                  </Link>
+                  <Link
+                    href="/profile/orders"
+                    onClick={() => setOpen(false)}
+                    className={buttonVariants({
+                      variant: 'outline',
+                      className: 'h-10 justify-start gap-2',
+                    })}
+                  >
+                    <ReceiptText className="size-4" />
+                    Đơn hàng của tôi
+                  </Link>
+                  {user.role === 'ORGANIZER' ? (
+                    <Link
+                      href="/organizer"
+                      onClick={() => setOpen(false)}
+                      className={buttonVariants({
+                        variant: 'outline',
+                        className:
+                          'h-10 justify-start gap-2 border-primary/30 text-primary',
+                      })}
+                    >
+                      <LayoutDashboard className="size-4" />
+                      Kênh Nhà tổ chức
+                    </Link>
+                  ) : null}
                   <Button
                     variant="destructive"
                     disabled={isLoading}
                     onClick={handleLogoutClick}
-                    className="justify-start gap-2"
+                    className="h-10 justify-start gap-2"
                   >
                     <LogOut className="size-4" />
                     Đăng xuất
@@ -127,14 +224,20 @@ export function NavbarMobile({
                   <Link
                     href="/login"
                     onClick={() => setOpen(false)}
-                    className={buttonVariants({ variant: 'default' })}
+                    className={buttonVariants({
+                      variant: 'default',
+                      className: 'h-10',
+                    })}
                   >
                     Đăng nhập
                   </Link>
                   <Link
                     href="/register"
                     onClick={() => setOpen(false)}
-                    className={buttonVariants({ variant: 'outline' })}
+                    className={buttonVariants({
+                      variant: 'outline',
+                      className: 'h-10',
+                    })}
                   >
                     Đăng ký
                   </Link>
