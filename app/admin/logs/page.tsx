@@ -1,10 +1,10 @@
+import { AdminLogsClient } from '@/components/admin/logs/admin-logs-client';
 import { RoleGuard } from '@/components/guards/role-guard';
-import { UnderDevelopment } from '@/components/shared/under-development';
 
 export default function AdminLogsPage() {
   return (
     <RoleGuard allowedRoles={['ADMIN']}>
-      <UnderDevelopment />
+      <AdminLogsClient />
     </RoleGuard>
   );
 }
