@@ -6,7 +6,6 @@ import {
   Calendar,
   FolderKanban,
   ScrollText,
-  ShieldCheck,
   TicketPercent,
   Users,
 } from 'lucide-react';
@@ -60,9 +59,8 @@ export function AdminSidebar() {
   return (
     <WorkspaceSidebar
       brandHref="/admin"
-      brandTitle="EventHub CMS"
+      brandTitle="DGT CMS"
       brandSubtitle="Quản trị viên"
-      brandIcon={ShieldCheck}
       groupLabel="Quản trị hệ thống"
       navItems={ADMIN_NAV_ITEMS}
     />

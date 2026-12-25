@@ -17,7 +17,7 @@ export function HomePartnerCta({
 
   return (
     <section
-      aria-label="Trở thành đối tác của EventHub"
+      aria-label="Trở thành đối tác của DGT Events"
       className="relative flex min-h-[260px] w-full items-center justify-center overflow-hidden bg-[#0F172A] sm:min-h-[320px]"
     >
       {backgroundImageUrl ? (
@@ -38,7 +38,7 @@ export function HomePartnerCta({
 
         <p className="mt-3 max-w-xl text-sm leading-relaxed text-slate-200 sm:text-base">
           Tiếp cận tối đa khách hàng tiềm năng, tăng doanh thu và nâng tầm sự
-          kiện của bạn với EventHub!
+          kiện của bạn với DGT Events!
         </p>
 
         <Link

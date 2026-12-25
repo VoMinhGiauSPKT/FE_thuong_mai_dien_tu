@@ -11,7 +11,6 @@ import type { EventItem } from '@/types/event';
 
 interface EventCardProps {
   event: EventItem;
-  appearance?: 'light' | 'dark';
 }
 
 function formatEventSchedule(value?: string | null): string {
@@ -57,8 +56,7 @@ function getScheduleStatusBadge(
   return null;
 }
 
-export function EventCard({ event, appearance = 'light' }: EventCardProps) {
-  const isDark = appearance === 'dark';
+export function EventCard({ event }: EventCardProps) {
   const categoryVisual = event.category
     ? getCategoryVisual(
         event.category.slug,
@@ -71,19 +69,9 @@ export function EventCard({ event, appearance = 'light' }: EventCardProps) {
   return (
     <Link
       href={`/events/${event.slug}`}
-      className={cn(
-        'group flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border transition-all duration-200 hover:-translate-y-0.5',
-        isDark
-          ? 'border-white/12 bg-white/6 hover:border-orange-400/40 hover:bg-white/10'
-          : 'border-border bg-card hover:border-primary/35 hover:shadow-md',
-      )}
+      className="group flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-md"
     >
-      <div
-        className={cn(
-          'relative aspect-video w-full overflow-hidden',
-          isDark ? 'bg-slate-900/60' : 'bg-muted',
-        )}
-      >
+      <div className="relative aspect-video w-full overflow-hidden bg-muted">
         <FallbackImage
           src={event.bannerUrl}
           alt={event.title}
@@ -117,76 +105,34 @@ export function EventCard({ event, appearance = 'light' }: EventCardProps) {
 
       <div className="flex flex-1 flex-col justify-between gap-3 p-3.5 sm:p-4">
         <div className="min-w-0 space-y-2">
-          <p
-            className={cn(
-              'flex items-center gap-1.5 text-xs font-medium',
-              isDark ? 'text-slate-300' : 'text-muted-foreground',
-            )}
-          >
-            <MapPin
-              className={cn(
-                'size-3.5 shrink-0',
-                isDark ? 'text-orange-300' : 'text-primary',
-              )}
-            />
+          <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+            <MapPin className="size-3.5 shrink-0 text-primary" />
             <span className="truncate">
               {event.venueName} • {event.city}
             </span>
           </p>
 
-          <h3
-            className={cn(
-              'line-clamp-2 min-h-[2.625rem] text-[15px] leading-snug font-semibold tracking-tight transition-colors sm:text-base',
-              isDark
-                ? 'text-white group-hover:text-orange-300'
-                : 'text-foreground group-hover:text-primary',
-            )}
-          >
+          <h3 className="line-clamp-2 min-h-[2.625rem] text-[15px] leading-snug font-semibold tracking-tight text-foreground transition-colors group-hover:text-primary sm:text-base">
             {event.title}
           </h3>
 
-          <p
-            className={cn(
-              'flex items-center gap-1.5 text-xs',
-              isDark ? 'text-slate-300/90' : 'text-body',
-            )}
-          >
-            <CalendarDays
-              className={cn(
-                'size-3.5 shrink-0',
-                isDark ? 'text-orange-300' : 'text-muted-foreground',
-              )}
-            />
+          <p className="flex items-center gap-1.5 text-xs text-body">
+            <CalendarDays className="size-3.5 shrink-0 text-muted-foreground" />
             <span className="truncate">
               {formatEventSchedule(event.startTime)}
             </span>
           </p>
         </div>
 
-        <div
-          className={cn(
-            'flex items-center justify-between gap-2 border-t pt-2.5 text-xs',
-            isDark ? 'border-white/10' : 'border-border',
-          )}
-        >
-          <span
-            className={cn(
-              'flex min-w-0 items-center gap-1.5',
-              isDark ? 'text-slate-300/80' : 'text-muted-foreground',
-            )}
-          >
+        <div className="flex items-center justify-between gap-2 border-t border-border pt-2.5 text-xs">
+          <span className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
             <Building2 className="size-3.5 shrink-0" />
             <span className="truncate">
-              {event.organizer?.organizationName || 'EventHub Partner'}
+              {event.organizer?.organizationName || 'DGT Events Partner'}
             </span>
           </span>
 
-          <span
-            className={cn(
-              'inline-flex shrink-0 items-center gap-1 font-semibold transition-transform group-hover:translate-x-0.5',
-              isDark ? 'text-orange-300' : 'text-cta',
-            )}
-          >
+          <span className="inline-flex shrink-0 items-center gap-1 font-semibold text-cta transition-transform group-hover:translate-x-0.5">
             Đặt vé
             <ArrowRight className="size-3.5" />
           </span>

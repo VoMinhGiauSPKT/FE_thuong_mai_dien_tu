@@ -86,7 +86,7 @@ export function HomePastMarquee({ events }: HomePastMarqueeProps) {
             Sự kiện đã qua
           </h2>
           <p className="text-xs text-muted-foreground sm:text-sm">
-            Những khoảnh khắc &amp; chương trình ấn tượng trên EventHub.
+            Những khoảnh khắc &amp; chương trình ấn tượng trên DGT Events.
           </p>
         </div>
 

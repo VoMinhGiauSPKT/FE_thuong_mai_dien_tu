@@ -1,7 +1,7 @@
 'use client';
 
-import { Ticket } from 'lucide-react';
 import Link from 'next/link';
+import { BrandLogo } from '@/components/shared/brand-logo';
 import {
   Accordion,
   AccordionContent,
@@ -54,13 +54,11 @@ export function Footer() {
           <div className="space-y-3 md:col-span-4">
             <Link
               href="/"
-              className="inline-flex items-center gap-2 font-bold tracking-tight text-foreground"
+              className="inline-flex items-center gap-2.5 font-bold tracking-tight text-foreground"
             >
-              <span className="flex size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                <Ticket className="size-5" />
-              </span>
+              <BrandLogo className="h-11" />
               <span className="text-lg">
-                Event<span className="text-primary">Hub</span>
+                DGT <span className="text-primary">Events</span>
               </span>
             </Link>
             <p className="max-w-sm text-sm leading-relaxed text-muted-foreground">
@@ -121,7 +119,7 @@ export function Footer() {
         </div>
 
         <div className="mt-8 flex flex-col items-center justify-between gap-2 border-t border-border pt-6 text-xs text-muted-foreground sm:flex-row">
-          <p>© 2026 EventHub. Bảo lưu mọi quyền.</p>
+          <p>© 2026 DGT Events. Bảo lưu mọi quyền.</p>
           <p>Đặt vé sự kiện &amp; Workshop trực tuyến</p>
         </div>
       </div>

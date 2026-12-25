@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { NavbarLiveSearch } from '@/components/layout/navbar-live-search';
 import { NavbarMobile, type NavLinkItem } from '@/components/layout/navbar-mobile';
+import { BrandLogo } from '@/components/shared/brand-logo';
 import { Button, buttonVariants } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -61,11 +62,9 @@ export function Navbar() {
           href="/"
           className="flex shrink-0 items-center gap-2 font-bold tracking-tight text-foreground"
         >
-          <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground md:size-9">
-            <Ticket className="size-4 md:size-5" />
-          </span>
+          <BrandLogo priority className="h-9 md:h-10" />
           <span className="text-base md:text-lg">
-            Event<span className="text-primary">Hub</span>
+            DGT <span className="text-primary">Events</span>
           </span>
         </Link>
 

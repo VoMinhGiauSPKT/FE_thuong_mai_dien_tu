@@ -36,6 +36,20 @@ export function formatCurrencyVnd(value?: number | null): string {
   }).format(value);
 }
 
+export function formatCompactVnd(value: number): string {
+  if (value >= 1_000_000_000) return `${(value / 1_000_000_000).toFixed(1)}B`;
+  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}M`;
+  if (value >= 1_000) return `${Math.round(value / 1_000)}k`;
+  return String(value);
+}
+
+export function formatUptime(seconds: number): string {
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  if (h > 0) return `${h}h ${m}m`;
+  return `${m}m ${seconds % 60}s`;
+}
+
 export function toLocalDateTimeInputValue(isoString?: string | null): string {
   if (!isoString) return '';
   const date = new Date(isoString);

@@ -1,6 +1,6 @@
 'use client';
 
-import { BarChart3, Building2, Calendar, Users } from 'lucide-react';
+import { BarChart3, Calendar, Users } from 'lucide-react';
 import {
   WorkspaceHeader,
   WorkspaceSidebar,
@@ -34,9 +34,8 @@ export function OrganizerSidebar() {
   return (
     <WorkspaceSidebar
       brandHref="/organizer"
-      brandTitle="EventHub Studio"
+      brandTitle="DGT Studio"
       brandSubtitle={organizationName || 'Nhà tổ chức'}
-      brandIcon={Building2}
       groupLabel="Nhà tổ chức"
       navItems={ORGANIZER_NAV_ITEMS}
       backToCustomerHref="/"

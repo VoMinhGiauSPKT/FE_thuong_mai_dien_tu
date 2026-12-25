@@ -40,7 +40,7 @@ export function HomeOrganizersSection({
     <section className="space-y-4">
       <div className="space-y-0.5">
         <h2 className="text-lg font-bold tracking-tight text-foreground sm:text-xl">
-          Nhà tổ chức trên EventHub
+          Nhà tổ chức trên DGT Events
         </h2>
         <p className="text-xs text-muted-foreground sm:text-sm">
           Các đơn vị tổ chức sự kiện &amp; workshop đang mở bán vé.

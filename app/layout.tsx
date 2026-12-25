@@ -13,7 +13,7 @@ const beVietnamPro = Be_Vietnam_Pro({
 });
 
 export const metadata: Metadata = {
-  title: "EventHub - Đặt vé sự kiện & Workshop",
+  title: "DGT Events - Đặt vé sự kiện & Workshop",
   description: "Hệ thống TMĐT đặt vé sự kiện, workshop và check-in QR động",
 };
 

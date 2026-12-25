@@ -27,21 +27,11 @@ const CATEGORY_PRESETS: Record<string, CategoryVisual> = {
 };
 
 const FALLBACK_VISUALS: readonly CategoryVisual[] = [
-  {
-    badgeClass: 'border-[#DDD6FE] bg-[#F5F3FF]/95 text-[#7C3AED]',
-  },
-  {
-    badgeClass: 'border-[#FECDD3] bg-[#FFF1F2]/95 text-[#F43F5E]',
-  },
-  {
-    badgeClass: 'border-[#BFDBFE] bg-[#EFF6FF]/95 text-[#3B82F6]',
-  },
-  {
-    badgeClass: 'border-[#FDE68A] bg-[#FEFCE8]/95 text-[#D97706]',
-  },
-  {
-    badgeClass: 'border-[#A7F3D0] bg-[#ECFDF5]/95 text-[#047857]',
-  },
+  CATEGORY_PRESETS.workshop,
+  CATEGORY_PRESETS.music,
+  CATEGORY_PRESETS.conference,
+  CATEGORY_PRESETS.art,
+  CATEGORY_PRESETS.sport,
 ];
 
 function normalizeKey(value: string): string {

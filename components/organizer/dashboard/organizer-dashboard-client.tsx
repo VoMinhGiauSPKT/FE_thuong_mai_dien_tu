@@ -30,6 +30,7 @@ import {
   YAxis,
 } from 'recharts';
 import { toast } from 'sonner';
+import { DashboardDaysToggle } from '@/components/shared/dashboard-days-toggle';
 import { EventStatusBadge } from '@/components/shared/event-status-badge';
 import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
@@ -66,13 +67,9 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { SessionExpiredError } from '@/lib/api';
-import {
-  DASHBOARD_CHART_COLORS,
-  DASHBOARD_DAYS_OPTIONS,
-} from '@/lib/constants';
-import { formatCurrencyVnd } from '@/lib/format';
+import { DASHBOARD_CHART_COLORS } from '@/lib/constants';
+import { formatCompactVnd, formatCurrencyVnd } from '@/lib/format';
 import { dashboardService } from '@/services/dashboard.service';
 import type {
   DashboardDays,
@@ -96,13 +93,6 @@ const CHECKIN_RADIAL_CONFIG = {
 const FUNNEL_CHART_CONFIG = {
   value: { label: 'Số lượng', color: 'var(--chart-1)' },
 } satisfies ChartConfig;
-
-function formatCompactVnd(value: number): string {
-  if (value >= 1_000_000_000) return `${(value / 1_000_000_000).toFixed(1)}B`;
-  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}M`;
-  if (value >= 1_000) return `${Math.round(value / 1_000)}k`;
-  return String(value);
-}
 
 export function OrganizerDashboardClient() {
   const [days, setDays] = React.useState<DashboardDays>(30);
@@ -220,30 +210,7 @@ export function OrganizerDashboardClient() {
             </SelectContent>
           </Select>
 
-          <ToggleGroup
-            variant="outline"
-            size="sm"
-            spacing={0}
-            value={[String(days)]}
-            onValueChange={(vals) => {
-              const latest = vals[vals.length - 1];
-              const parsed = Number(latest);
-              if (parsed === 7 || parsed === 30 || parsed === 90) {
-                setDays(parsed);
-              }
-            }}
-            className="bg-card"
-          >
-            {DASHBOARD_DAYS_OPTIONS.map((opt) => (
-              <ToggleGroupItem
-                key={opt.value}
-                value={String(opt.value)}
-                className="h-9 px-3 text-xs data-pressed:bg-primary data-pressed:text-primary-foreground"
-              >
-                {opt.label}
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
+          <DashboardDaysToggle value={days} onChange={setDays} />
         </div>
       </div>
 

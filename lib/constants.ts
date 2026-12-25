@@ -1,4 +1,8 @@
 import type { UserRole } from '@/types/auth';
+import type {
+  SecurityEventType,
+  SecurityLogSeverity,
+} from '@/types/dashboard';
 import type { AdminEventTabStatus, EventStatus } from '@/types/event';
 import type { OrderStatus } from '@/types/order';
 import type { TicketStatus } from '@/types/ticket';
@@ -9,6 +13,7 @@ export const MAX_EVENT_DESCRIPTION_WORDS = MAX_LONG_TEXT_WORDS;
 export const MAX_CATEGORY_DESCRIPTION_WORDS = MAX_LONG_TEXT_WORDS;
 export const SEARCH_DEBOUNCE_MS = 300;
 export const DEFAULT_PAGE_SIZE = 10;
+export const ADMIN_LOGS_PAGE_SIZE = 15;
 export const DEFAULT_PUBLIC_EVENTS_PAGE_SIZE = 9;
 export const MAX_UPLOAD_IMAGE_BYTES = 5 * 1024 * 1024;
 export const ALLOWED_UPLOAD_IMAGE_TYPES = new Set([
@@ -156,3 +161,57 @@ export const TICKET_STATUS_DISPLAY: Record<
     className: 'border-rose-200 bg-rose-50 text-rose-700',
   },
 };
+
+export const POPULAR_CITIES = [
+  'TP. Hồ Chí Minh',
+  'Hà Nội',
+  'Đà Nẵng',
+  'Cần Thơ',
+  'Hải Phòng',
+  'Huế',
+  'Đà Lạt',
+] as const;
+
+export const SECURITY_EVENT_LABELS: Record<SecurityEventType, string> = {
+  LOGIN_FAILED: 'Đăng nhập thất bại',
+  ORDER_CANCELLED: 'Hủy đơn hàng',
+  SUSPICIOUS_CANCEL_SPIKE: 'Hủy đơn bất thường',
+  PAYMENT_FAILED: 'Lỗi thanh toán / Webhook',
+  CHECKIN_DUPLICATE: 'Quét trùng vé QR',
+  CHECKIN_INVALID: 'Vé QR không hợp lệ',
+};
+
+export const SEVERITY_BADGE_CLASSES: Record<SecurityLogSeverity, string> = {
+  INFO: 'border-sky-200 bg-sky-50 text-sky-700',
+  WARNING: 'border-amber-200 bg-amber-50 text-amber-700',
+  CRITICAL: 'border-rose-200 bg-rose-50 text-rose-700',
+};
+
+export const SECURITY_LOG_EVENT_TYPE_OPTIONS: readonly {
+  value: 'ALL' | SecurityEventType;
+  label: string;
+}[] = [
+  { value: 'ALL', label: 'Tất cả loại sự cố' },
+  { value: 'LOGIN_FAILED', label: SECURITY_EVENT_LABELS.LOGIN_FAILED },
+  {
+    value: 'SUSPICIOUS_CANCEL_SPIKE',
+    label: SECURITY_EVENT_LABELS.SUSPICIOUS_CANCEL_SPIKE,
+  },
+  { value: 'ORDER_CANCELLED', label: SECURITY_EVENT_LABELS.ORDER_CANCELLED },
+  { value: 'PAYMENT_FAILED', label: SECURITY_EVENT_LABELS.PAYMENT_FAILED },
+  {
+    value: 'CHECKIN_DUPLICATE',
+    label: SECURITY_EVENT_LABELS.CHECKIN_DUPLICATE,
+  },
+  { value: 'CHECKIN_INVALID', label: SECURITY_EVENT_LABELS.CHECKIN_INVALID },
+];
+
+export const SECURITY_LOG_SEVERITY_OPTIONS: readonly {
+  value: 'ALL' | SecurityLogSeverity;
+  label: string;
+}[] = [
+  { value: 'ALL', label: 'Tất cả mức độ' },
+  { value: 'CRITICAL', label: 'CRITICAL (Nghiêm trọng)' },
+  { value: 'WARNING', label: 'WARNING (Cảnh báo)' },
+  { value: 'INFO', label: 'INFO (Thông tin)' },
+];
