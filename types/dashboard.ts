@@ -8,7 +8,8 @@ export type SecurityEventType =
   | 'SUSPICIOUS_CANCEL_SPIKE'
   | 'PAYMENT_FAILED'
   | 'CHECKIN_DUPLICATE'
-  | 'CHECKIN_INVALID';
+  | 'CHECKIN_INVALID'
+  | 'VOUCHER_ABUSE';
 
 export type SecurityLogSeverity = 'INFO' | 'WARNING' | 'CRITICAL';
 

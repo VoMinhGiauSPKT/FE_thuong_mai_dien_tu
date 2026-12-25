@@ -1,6 +1,6 @@
 'use client';
 
-import { BarChart3, Calendar, Users } from 'lucide-react';
+import { BarChart3, Calendar, TicketPercent, Users } from 'lucide-react';
 import {
   WorkspaceHeader,
   WorkspaceSidebar,
@@ -18,6 +18,11 @@ export const ORGANIZER_NAV_ITEMS: readonly WorkspaceNavItem[] = [
     href: '/organizer/events',
     label: 'Sự kiện',
     icon: Calendar,
+  },
+  {
+    href: '/organizer/vouchers',
+    label: 'Voucher',
+    icon: TicketPercent,
   },
   {
     href: '/organizer/staff',

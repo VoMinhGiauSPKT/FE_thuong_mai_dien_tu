@@ -396,11 +396,32 @@ export function CheckoutClient({ orderCode }: { orderCode: string }) {
 
             <Separator />
 
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs text-muted-foreground">Tổng cộng</span>
-              <span className="text-xl font-bold text-primary">
-                {formatCurrencyVnd(order.totalAmount)}
-              </span>
+            <div className="space-y-2">
+              {(order.organizerDiscountAmount ?? 0) > 0 ||
+              (order.platformDiscountAmount ?? 0) > 0 ? (
+                <div className="flex items-center justify-between gap-2 text-sm">
+                  <span className="text-muted-foreground">
+                    Giảm giá
+                    {order.voucherCode ? ` (${order.voucherCode})` : ''}
+                  </span>
+                  <span className="font-medium text-emerald-600 tabular-nums">
+                    -
+                    {formatCurrencyVnd(
+                      (order.organizerDiscountAmount ?? 0) +
+                        (order.platformDiscountAmount ?? 0),
+                    )}
+                  </span>
+                </div>
+              ) : null}
+
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="text-sm font-medium text-foreground">
+                  Tổng thanh toán
+                </span>
+                <span className="text-xl font-bold text-primary tabular-nums">
+                  {formatCurrencyVnd(order.totalAmount)}
+                </span>
+              </div>
             </div>
 
             {isPending ? (

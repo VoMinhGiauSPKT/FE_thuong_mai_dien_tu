@@ -6,6 +6,11 @@ import type {
 import type { AdminEventTabStatus, EventStatus } from '@/types/event';
 import type { OrderStatus } from '@/types/order';
 import type { TicketStatus } from '@/types/ticket';
+import type {
+  VoucherIssuerType,
+  VoucherStatus,
+  VoucherVisibility,
+} from '@/types/voucher';
 
 export const MAX_LONG_TEXT_WORDS = 5000;
 export const MAX_ORGANIZATION_BIO_WORDS = MAX_LONG_TEXT_WORDS;
@@ -179,6 +184,7 @@ export const SECURITY_EVENT_LABELS: Record<SecurityEventType, string> = {
   PAYMENT_FAILED: 'Lỗi thanh toán / Webhook',
   CHECKIN_DUPLICATE: 'Quét trùng vé QR',
   CHECKIN_INVALID: 'Vé QR không hợp lệ',
+  VOUCHER_ABUSE: 'Bất thường mã giảm giá',
 };
 
 export const SEVERITY_BADGE_CLASSES: Record<SecurityLogSeverity, string> = {
@@ -204,7 +210,65 @@ export const SECURITY_LOG_EVENT_TYPE_OPTIONS: readonly {
     label: SECURITY_EVENT_LABELS.CHECKIN_DUPLICATE,
   },
   { value: 'CHECKIN_INVALID', label: SECURITY_EVENT_LABELS.CHECKIN_INVALID },
+  { value: 'VOUCHER_ABUSE', label: SECURITY_EVENT_LABELS.VOUCHER_ABUSE },
 ];
+
+export const MAX_ORGANIZER_DISCOUNT_PERCENT = 50;
+export const MIN_VIETQR_AMOUNT = 2000;
+
+export const VOUCHER_STATUS_DISPLAY: Record<
+  VoucherStatus,
+  { label: string; className: string }
+> = {
+  PENDING_APPROVAL: {
+    label: 'Chờ duyệt',
+    className: 'border-amber-200 bg-amber-50 text-amber-700',
+  },
+  ACTIVE: {
+    label: 'Đang hoạt động',
+    className: 'border-emerald-200 bg-emerald-50 text-emerald-700',
+  },
+  PAUSED: {
+    label: 'Tạm dừng',
+    className: 'border-slate-200 bg-slate-50 text-slate-700',
+  },
+  REJECTED: {
+    label: 'Từ chối',
+    className: 'border-rose-200 bg-rose-50 text-rose-700',
+  },
+  LOCKED_BY_ADMIN: {
+    label: 'Bị khóa',
+    className: 'border-rose-200 bg-rose-50 text-rose-700',
+  },
+};
+
+export const VOUCHER_VISIBILITY_DISPLAY: Record<
+  VoucherVisibility,
+  { label: string; className: string }
+> = {
+  PUBLIC: {
+    label: 'Công khai',
+    className: 'border-sky-200 bg-sky-50 text-sky-700',
+  },
+  PRIVATE: {
+    label: 'Riêng tư',
+    className: 'border-slate-200 bg-slate-50 text-slate-700',
+  },
+};
+
+export const VOUCHER_ISSUER_DISPLAY: Record<
+  VoucherIssuerType,
+  { label: string; className: string }
+> = {
+  PLATFORM: {
+    label: 'Voucher Sàn',
+    className: 'border-primary/30 bg-accent text-primary',
+  },
+  ORGANIZER: {
+    label: 'Voucher BTC',
+    className: 'border-orange-200 bg-cta-soft text-cta-soft-foreground',
+  },
+};
 
 export const SECURITY_LOG_SEVERITY_OPTIONS: readonly {
   value: 'ALL' | SecurityLogSeverity;

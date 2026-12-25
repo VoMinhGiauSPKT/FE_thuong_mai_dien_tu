@@ -48,6 +48,10 @@ export interface Order {
   orderCode: string;
   userId: number;
   eventId: number;
+  subtotalAmount?: number;
+  organizerDiscountAmount?: number;
+  platformDiscountAmount?: number;
+  voucherCode?: string | null;
   totalAmount: number;
   status: OrderStatus;
   paymentMethod: string;
@@ -67,6 +71,7 @@ export interface CreateOrderPayload {
     ticketTierId: number;
     quantity: number;
   }>;
+  voucherCode?: string;
 }
 
 export interface GetOrdersParams extends PaginationParams {

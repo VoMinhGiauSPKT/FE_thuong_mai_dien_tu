@@ -1,9 +1,10 @@
 'use client';
 
-import { CreditCard, Loader2, Minus, Plus, Ticket } from 'lucide-react';
+import { Loader2, Minus, Plus, Ticket } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import * as React from 'react';
 import { toast } from 'sonner';
+import { EventVoucherPicker } from '@/components/events/event-voucher-picker';
 import { SeatMapCard } from '@/components/shared/seat-map-card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -20,6 +21,7 @@ import { formatCurrencyVnd } from '@/lib/format';
 import { getAccessToken } from '@/lib/token';
 import { ordersService } from '@/services/orders.service';
 import type { TicketTier } from '@/types/ticket';
+import type { VoucherPreviewResponse } from '@/types/voucher';
 
 interface PublicTicketSelectorProps {
   eventId: number;
@@ -38,6 +40,8 @@ export function PublicTicketSelector({
   const [quantities, setQuantities] = React.useState<Record<number, number>>(
     {},
   );
+  const [appliedVoucher, setAppliedVoucher] =
+    React.useState<VoucherPreviewResponse | null>(null);
   const [creatingOrder, setCreatingOrder] = React.useState(false);
 
   function setQuantity(tier: TicketTier, rawNext: number) {
@@ -66,10 +70,15 @@ export function PublicTicketSelector({
     (sum, item) => sum + item.quantity,
     0,
   );
-  const totalAmount = selectedItems.reduce(
+  const subtotalAmount = selectedItems.reduce(
     (sum, item) => sum + item.tier.price * item.quantity,
     0,
   );
+  const effectiveVoucher = subtotalAmount > 0 ? appliedVoucher : null;
+  const discountAmount = effectiveVoucher?.discountAmount ?? 0;
+  const finalTotalAmount = effectiveVoucher
+    ? effectiveVoucher.totalAmount
+    : subtotalAmount;
 
   async function handleCheckout() {
     if (totalTickets === 0 || isCompleted || creatingOrder) return;
@@ -88,6 +97,7 @@ export function PublicTicketSelector({
           ticketTierId: item.tier.id,
           quantity: item.quantity,
         })),
+        voucherCode: effectiveVoucher?.voucher.code,
       });
       toast.success(res.message);
       router.push(`/checkout/${res.order.orderCode}`);
@@ -229,55 +239,88 @@ export function PublicTicketSelector({
         <Card>
           <CardHeader className="border-b">
             <div className="flex items-center justify-between gap-2">
-              <CardTitle>Tóm tắt tạm tính</CardTitle>
+              <CardTitle className="text-base">Tóm tắt đơn hàng</CardTitle>
               <Badge variant="secondary">{totalTickets} vé</Badge>
             </div>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent className="space-y-4 pt-4">
             {selectedItems.length > 0 ? (
-              <div className="space-y-2 text-sm">
+              <div className="space-y-2">
                 {selectedItems.map(({ tier, quantity }) => (
                   <div
                     key={tier.id}
-                    className="flex items-center justify-between gap-2 text-xs"
+                    className="flex items-center justify-between gap-2 text-sm"
                   >
-                    <span className="text-muted-foreground">
-                      {tier.name} ×{' '}
-                      <strong className="text-foreground">{quantity}</strong>
+                    <span className="truncate text-muted-foreground">
+                      {tier.name}{' '}
+                      <span className="font-medium text-foreground">
+                        × {quantity}
+                      </span>
                     </span>
-                    <span className="font-medium text-foreground">
+                    <span className="shrink-0 font-medium text-foreground tabular-nums">
                       {formatCurrencyVnd(tier.price * quantity)}
                     </span>
                   </div>
                 ))}
               </div>
             ) : (
-              <p className="text-xs text-muted-foreground">
-                Chọn số lượng vé ở danh sách bên trái để xem tạm tính.
+              <p className="text-sm text-muted-foreground">
+                Chọn số lượng vé bên trái để tiếp tục.
               </p>
             )}
 
             <Separator />
 
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs text-muted-foreground">Tổng tiền</span>
-              <span className="text-lg font-bold text-primary">
-                {formatCurrencyVnd(totalAmount)}
-              </span>
+            <EventVoucherPicker
+              eventId={eventId}
+              subtotalAmount={subtotalAmount}
+              disabled={isCompleted || creatingOrder}
+              appliedPreview={appliedVoucher}
+              onAppliedChange={setAppliedVoucher}
+            />
+
+            <Separator />
+
+            <div className="space-y-2">
+              {effectiveVoucher ? (
+                <div className="flex items-center justify-between gap-2 text-sm">
+                  <span className="text-muted-foreground">Giảm giá</span>
+                  <span className="font-medium text-emerald-600 tabular-nums">
+                    -{formatCurrencyVnd(discountAmount)}
+                  </span>
+                </div>
+              ) : null}
+
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="text-sm font-medium text-foreground">
+                  Tổng thanh toán
+                </span>
+                <div className="text-right">
+                  <span className="text-xl font-bold text-primary tabular-nums">
+                    {formatCurrencyVnd(finalTotalAmount)}
+                  </span>
+                  {effectiveVoucher?.isFreeOrder ? (
+                    <p className="text-xs text-emerald-600">
+                      Miễn phí, xuất vé ngay
+                    </p>
+                  ) : null}
+                </div>
+              </div>
             </div>
 
             <Button
               type="button"
+              size="lg"
               disabled={totalTickets === 0 || isCompleted || creatingOrder}
               onClick={() => void handleCheckout()}
-              className="w-full"
+              className="h-10 w-full"
             >
               {creatingOrder ? (
                 <Loader2 className="size-4 animate-spin" />
-              ) : (
-                <CreditCard className="size-4" />
-              )}
-              Tiếp tục thanh toán
+              ) : null}
+              {effectiveVoucher?.isFreeOrder
+                ? 'Nhận vé miễn phí'
+                : 'Tiếp tục thanh toán'}
             </Button>
           </CardContent>
         </Card>
