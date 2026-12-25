@@ -26,21 +26,12 @@ import {
   CarouselNext,
   CarouselPrevious,
 } from '@/components/ui/carousel';
+import { POPULAR_CITIES } from '@/lib/constants';
 import { categoriesService } from '@/services/categories.service';
 import { eventsService } from '@/services/events.service';
 import { useAuthStore } from '@/stores/auth.store';
 import type { Category } from '@/types/category';
 import type { EventItem } from '@/types/event';
-
-const POPULAR_CITIES = [
-  'TP. Hồ Chí Minh',
-  'Hà Nội',
-  'Đà Nẵng',
-  'Cần Thơ',
-  'Hải Phòng',
-  'Huế',
-  'Đà Lạt',
-] as const;
 
 export function HomeShowcase() {
   const user = useAuthStore((state) => state.user);
@@ -244,7 +235,7 @@ export function HomeShowcase() {
           isOrganizer={isOrganizer}
         />
 
-        {/* 3. Thanh danh mục ngang có icon màu */}
+        {/* 3. Thanh danh mục ngang */}
         <HomeCategoryStrip
           categories={categories}
           activeSlug={activeCategorySlug}

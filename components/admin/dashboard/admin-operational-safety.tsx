@@ -56,28 +56,15 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import {
+  SECURITY_EVENT_LABELS,
+  SEVERITY_BADGE_CLASSES,
+} from '@/lib/constants';
 import { formatDateTime } from '@/lib/format';
 import type {
   AdminDashboardOverview,
-  SecurityEventType,
   SecurityLogItem,
-  SecurityLogSeverity,
 } from '@/types/dashboard';
-
-export const SECURITY_EVENT_LABELS: Record<SecurityEventType, string> = {
-  LOGIN_FAILED: 'Đăng nhập thất bại',
-  ORDER_CANCELLED: 'Hủy đơn hàng',
-  SUSPICIOUS_CANCEL_SPIKE: 'Hủy đơn bất thường',
-  PAYMENT_FAILED: 'Lỗi thanh toán / Webhook',
-  CHECKIN_DUPLICATE: 'Quét trùng vé QR',
-  CHECKIN_INVALID: 'Vé QR không hợp lệ',
-};
-
-export const SEVERITY_BADGE_CLASSES: Record<SecurityLogSeverity, string> = {
-  INFO: 'border-sky-200 bg-sky-50 text-sky-700',
-  WARNING: 'border-amber-200 bg-amber-50 text-amber-700',
-  CRITICAL: 'border-rose-200 bg-rose-50 text-rose-700',
-};
 
 const ORDER_HEALTH_CONFIG = {
   paidOrders: { label: 'Thành công', color: '#059669' },

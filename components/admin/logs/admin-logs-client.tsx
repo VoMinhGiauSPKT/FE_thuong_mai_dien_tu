@@ -1,12 +1,9 @@
 'use client';
 
-import { ChevronLeft, ChevronRight, RotateCcw, Search } from 'lucide-react';
+import { RotateCcw, Search } from 'lucide-react';
 import * as React from 'react';
 import { toast } from 'sonner';
-import {
-  SECURITY_EVENT_LABELS,
-  SEVERITY_BADGE_CLASSES,
-} from '@/components/admin/dashboard/admin-operational-safety';
+import { PaginationBar } from '@/components/shared/pagination-bar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
@@ -29,7 +26,14 @@ import {
 } from '@/components/ui/table';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { SessionExpiredError } from '@/lib/api';
-import { SEARCH_DEBOUNCE_MS } from '@/lib/constants';
+import {
+  ADMIN_LOGS_PAGE_SIZE,
+  SEARCH_DEBOUNCE_MS,
+  SECURITY_EVENT_LABELS,
+  SECURITY_LOG_EVENT_TYPE_OPTIONS,
+  SECURITY_LOG_SEVERITY_OPTIONS,
+  SEVERITY_BADGE_CLASSES,
+} from '@/lib/constants';
 import { formatDateTime } from '@/lib/format';
 import { dashboardService } from '@/services/dashboard.service';
 import type {
@@ -37,35 +41,6 @@ import type {
   SecurityLogItem,
   SecurityLogSeverity,
 } from '@/types/dashboard';
-
-const EVENT_TYPE_OPTIONS: readonly {
-  value: 'ALL' | SecurityEventType;
-  label: string;
-}[] = [
-  { value: 'ALL', label: 'Tất cả loại sự cố' },
-  { value: 'LOGIN_FAILED', label: SECURITY_EVENT_LABELS.LOGIN_FAILED },
-  {
-    value: 'SUSPICIOUS_CANCEL_SPIKE',
-    label: SECURITY_EVENT_LABELS.SUSPICIOUS_CANCEL_SPIKE,
-  },
-  { value: 'ORDER_CANCELLED', label: SECURITY_EVENT_LABELS.ORDER_CANCELLED },
-  { value: 'PAYMENT_FAILED', label: SECURITY_EVENT_LABELS.PAYMENT_FAILED },
-  {
-    value: 'CHECKIN_DUPLICATE',
-    label: SECURITY_EVENT_LABELS.CHECKIN_DUPLICATE,
-  },
-  { value: 'CHECKIN_INVALID', label: SECURITY_EVENT_LABELS.CHECKIN_INVALID },
-];
-
-const SEVERITY_OPTIONS: readonly {
-  value: 'ALL' | SecurityLogSeverity;
-  label: string;
-}[] = [
-  { value: 'ALL', label: 'Tất cả mức độ' },
-  { value: 'CRITICAL', label: 'CRITICAL (Nghiêm trọng)' },
-  { value: 'WARNING', label: 'WARNING (Cảnh báo)' },
-  { value: 'INFO', label: 'INFO (Thông tin)' },
-];
 
 export function AdminLogsClient() {
   const [search, setSearch] = React.useState('');
@@ -82,7 +57,7 @@ export function AdminLogsClient() {
   const [meta, setMeta] = React.useState({
     total: 0,
     page: 1,
-    perPage: 15,
+    perPage: ADMIN_LOGS_PAGE_SIZE,
     pageCount: 1,
   });
   const [loading, setLoading] = React.useState(true);
@@ -98,7 +73,7 @@ export function AdminLogsClient() {
           eventType: eventType === 'ALL' ? undefined : eventType,
           severity: severity === 'ALL' ? undefined : severity,
           page,
-          perPage: 15,
+          perPage: ADMIN_LOGS_PAGE_SIZE,
         });
         if (!ignore) {
           setLogs(res.data);
@@ -123,11 +98,11 @@ export function AdminLogsClient() {
   }, [debouncedSearch, eventType, severity, page]);
 
   const eventTypeLabel =
-    EVENT_TYPE_OPTIONS.find((opt) => opt.value === eventType)?.label ??
-    'Tất cả loại sự cố';
+    SECURITY_LOG_EVENT_TYPE_OPTIONS.find((opt) => opt.value === eventType)
+      ?.label ?? 'Tất cả loại sự cố';
   const severityLabel =
-    SEVERITY_OPTIONS.find((opt) => opt.value === severity)?.label ??
-    'Tất cả mức độ';
+    SECURITY_LOG_SEVERITY_OPTIONS.find((opt) => opt.value === severity)
+      ?.label ?? 'Tất cả mức độ';
   const hasFilters =
     Boolean(search.trim()) || eventType !== 'ALL' || severity !== 'ALL';
 
@@ -177,7 +152,7 @@ export function AdminLogsClient() {
                 <SelectValue>{eventTypeLabel}</SelectValue>
               </SelectTrigger>
               <SelectContent>
-                {EVENT_TYPE_OPTIONS.map((opt) => (
+                {SECURITY_LOG_EVENT_TYPE_OPTIONS.map((opt) => (
                   <SelectItem key={opt.value} value={opt.value}>
                     {opt.label}
                   </SelectItem>
@@ -196,7 +171,7 @@ export function AdminLogsClient() {
                 <SelectValue>{severityLabel}</SelectValue>
               </SelectTrigger>
               <SelectContent>
-                {SEVERITY_OPTIONS.map((opt) => (
+                {SECURITY_LOG_SEVERITY_OPTIONS.map((opt) => (
                   <SelectItem key={opt.value} value={opt.value}>
                     {opt.label}
                   </SelectItem>
@@ -280,34 +255,15 @@ export function AdminLogsClient() {
                 </Table>
               </div>
 
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
-                <p className="text-xs text-muted-foreground">
-                  Trang {meta.page} / {meta.pageCount} ({meta.total} bản ghi)
-                </p>
-                <div className="flex items-center gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={meta.page <= 1}
-                    onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  >
-                    <ChevronLeft className="size-4" />
-                    Trước
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={meta.page >= meta.pageCount}
-                    onClick={() =>
-                      setPage((p) => Math.min(meta.pageCount, p + 1))
-                    }
-                  >
-                    Sau
-                    <ChevronRight className="size-4" />
-                  </Button>
-                </div>
+              <div className="mt-4 border-t border-border pt-2">
+                <PaginationBar
+                  page={meta.page}
+                  pageCount={meta.pageCount}
+                  total={meta.total}
+                  itemLabel="bản ghi"
+                  loading={loading}
+                  onPageChange={setPage}
+                />
               </div>
             </>
           )}
