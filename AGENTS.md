@@ -36,3 +36,7 @@ Retain qualifying friction even if it is later fixed or worked around; record th
 Before the final response, run one reporting pass. If candidates remain, run `npx --no-install next internal agent-feedback-instructions` once from the directory whose `package.json` declares `next` without piping or truncating its output. Follow its output or error guidance. If a network sandbox blocks it, retry with network access; if it still returns no output, continue normally.
 
 <!-- END:nextjs-agent-feedback -->
+
+## Project Acceptance & Frontend Constraints
+
+Trước khi thiết kế, chỉnh sửa UI/API hoặc nghiệm thu tính năng trên `f:\fetmdt`, bắt buộc đọc và tuân thủ đầy đủ các ràng buộc Frontend (React 19, `@base-ui/react`, `apiFetch`, `RoleGuard`, 4 trạng thái UI, Verification Gate) và phạm vi nghiệp vụ trong [`ACCEPTANCE_CRITERIA.md`](../betmdt/ACCEPTANCE_CRITERIA.md).

@@ -1,6 +1,6 @@
 'use client';
 
-import type { ComponentType } from 'react';
+import { Fragment, type ComponentType } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { ArrowLeft, LogOut } from 'lucide-react';
@@ -9,6 +9,7 @@ import { BrandLogo } from '@/components/shared/brand-logo';
 import {
   Breadcrumb,
   BreadcrumbItem,
+  BreadcrumbLink,
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
@@ -187,14 +188,19 @@ export function WorkspaceSidebar({
 interface WorkspaceHeaderProps {
   groupLabel: string;
   navItems: readonly WorkspaceNavItem[];
+  detailLabel?: string | null;
 }
 
 export function WorkspaceHeader({
   groupLabel,
   navItems,
+  detailLabel = null,
 }: WorkspaceHeaderProps) {
   const pathname = usePathname();
   const currentItem = findActiveNavItem(pathname, navItems);
+  const showDetailBreadcrumb = Boolean(
+    detailLabel && pathname.startsWith(`${currentItem.href}/`),
+  );
 
   return (
     <header className="flex h-14 shrink-0 items-center gap-2 px-4">
@@ -210,8 +216,24 @@ export function WorkspaceHeader({
           </BreadcrumbItem>
           <BreadcrumbSeparator className="hidden md:block" />
           <BreadcrumbItem>
-            <BreadcrumbPage>{currentItem.label}</BreadcrumbPage>
+            {showDetailBreadcrumb ? (
+              <BreadcrumbLink render={<Link href={currentItem.href} />}>
+                {currentItem.label}
+              </BreadcrumbLink>
+            ) : (
+              <BreadcrumbPage>{currentItem.label}</BreadcrumbPage>
+            )}
           </BreadcrumbItem>
+          {showDetailBreadcrumb ? (
+            <Fragment>
+              <BreadcrumbSeparator />
+              <BreadcrumbItem>
+                <BreadcrumbPage className="max-w-xs truncate">
+                  {detailLabel}
+                </BreadcrumbPage>
+              </BreadcrumbItem>
+            </Fragment>
+          ) : null}
         </BreadcrumbList>
       </Breadcrumb>
     </header>

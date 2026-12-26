@@ -1,6 +1,11 @@
 'use client';
 
-import { BarChart3, Calendar, Users } from 'lucide-react';
+import {
+  BarChart3,
+  Calendar,
+  MessageSquareWarning,
+  Users,
+} from 'lucide-react';
 import {
   WorkspaceHeader,
   WorkspaceSidebar,
@@ -23,6 +28,11 @@ export const ORGANIZER_NAV_ITEMS: readonly WorkspaceNavItem[] = [
     href: '/organizer/staff',
     label: 'Nhân viên',
     icon: Users,
+  },
+  {
+    href: '/organizer/complaints',
+    label: 'Khiếu nại',
+    icon: MessageSquareWarning,
   },
 ];
 

@@ -32,6 +32,18 @@ const SIDEBAR_WIDTH_MOBILE = "18rem"
 const SIDEBAR_WIDTH_ICON = "3rem"
 const SIDEBAR_KEYBOARD_SHORTCUT = "b"
 
+const emptySubscribe = () => () => {}
+const getClientHydrated = () => true
+const getServerHydrated = () => false
+
+function useHydrated() {
+  return React.useSyncExternalStore(
+    emptySubscribe,
+    getClientHydrated,
+    getServerHydrated
+  )
+}
+
 type SidebarContextProps = {
   state: "expanded" | "collapsed"
   open: boolean
@@ -163,6 +175,7 @@ function Sidebar({
   collapsible?: "offcanvas" | "icon" | "none"
 }) {
   const { isMobile, state, openMobile, setOpenMobile } = useSidebar()
+  const isHydrated = useHydrated()
 
   if (collapsible === "none") {
     return (
@@ -179,7 +192,7 @@ function Sidebar({
     )
   }
 
-  if (isMobile) {
+  if (isHydrated && isMobile) {
     return (
       <Sheet open={openMobile} onOpenChange={setOpenMobile} {...props}>
         <SheetContent

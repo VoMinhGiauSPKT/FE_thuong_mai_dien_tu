@@ -1,4 +1,5 @@
 import type { UserRole } from '@/types/auth';
+import type { ComplaintStatus } from '@/types/complaint';
 import type {
   SecurityEventType,
   SecurityLogSeverity,
@@ -215,3 +216,27 @@ export const SECURITY_LOG_SEVERITY_OPTIONS: readonly {
   { value: 'WARNING', label: 'WARNING (Cảnh báo)' },
   { value: 'INFO', label: 'INFO (Thông tin)' },
 ];
+
+export const MIN_COMPLAINT_TITLE_LENGTH = 2;
+export const MAX_COMPLAINT_TITLE_LENGTH = 150;
+export const MIN_COMPLAINT_CONTENT_LENGTH = 10;
+export const MAX_COMPLAINT_CONTENT_LENGTH = 2000;
+export const MAX_COMPLAINT_REPLY_LENGTH = 2000;
+
+export const COMPLAINT_STATUS_DISPLAY: Record<
+  ComplaintStatus,
+  { label: string; className: string }
+> = {
+  PENDING: {
+    label: 'Chờ xử lý',
+    className: 'border-amber-200 bg-amber-50 text-amber-700',
+  },
+  PROCESSING: {
+    label: 'Đang xử lý',
+    className: 'border-sky-200 bg-sky-50 text-sky-700',
+  },
+  RESOLVED: {
+    label: 'Hoàn thành xử lý',
+    className: 'border-emerald-200 bg-emerald-50 text-emerald-700',
+  },
+};
