@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { FallbackImage } from '@/components/shared/fallback-image';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Card } from '@/components/ui/card';
 import {
   Carousel,
   CarouselContent,
@@ -24,7 +25,7 @@ interface HomeOrganizersSectionProps {
 
 function getInitials(name: string): string {
   const words = name.trim().split(/\s+/).filter(Boolean);
-  if (words.length === 0) return 'EH';
+  if (words.length === 0) return 'DG';
   if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
   return `${words[0][0]}${words[words.length - 1][0]}`.toUpperCase();
 }
@@ -40,10 +41,10 @@ export function HomeOrganizersSection({
     <section className="space-y-4">
       <div className="space-y-0.5">
         <h2 className="text-lg font-bold tracking-tight text-foreground sm:text-xl">
-          Nhà tổ chức trên DGT Events
+          Nhà tổ chức nổi bật
         </h2>
         <p className="text-xs text-muted-foreground sm:text-sm">
-          Các đơn vị tổ chức sự kiện &amp; workshop đang mở bán vé.
+          Đơn vị đang mở bán vé trên DGT Events.
         </p>
       </div>
 
@@ -56,9 +57,9 @@ export function HomeOrganizersSection({
             >
               <Link
                 href={`/events?q=${encodeURIComponent(org.name)}`}
-                className="group block rounded-2xl border border-border bg-card p-2 transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md"
+                className="group block"
               >
-                <div className="rounded-xl border border-dashed border-indigo-200 p-2">
+                <Card className="overflow-hidden p-2.5 transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md">
                   <div className="relative aspect-video w-full overflow-hidden rounded-lg bg-muted">
                     <FallbackImage
                       src={org.coverUrl}
@@ -67,10 +68,10 @@ export function HomeOrganizersSection({
                     />
                   </div>
 
-                  <div className="-mt-6 flex flex-col items-center px-2 pb-2 text-center">
+                  <div className="-mt-6 flex flex-col items-center px-2 pb-1.5 text-center">
                     <Avatar
                       size="lg"
-                      className="size-12 border-2 border-card bg-accent shadow-xs ring-2 ring-primary/20"
+                      className="size-12 border-2 border-card bg-accent shadow-xs ring-2 ring-primary/25"
                     >
                       <AvatarFallback className="bg-accent text-xs font-bold text-primary">
                         {getInitials(org.name)}
@@ -81,10 +82,10 @@ export function HomeOrganizersSection({
                       {org.name}
                     </h3>
                     <p className="mt-0.5 text-xs text-muted-foreground">
-                      {org.eventCount} sự kiện đang mở
+                      {org.eventCount} sự kiện
                     </p>
                   </div>
-                </div>
+                </Card>
               </Link>
             </CarouselItem>
           ))}

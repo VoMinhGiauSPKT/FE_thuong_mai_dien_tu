@@ -1,8 +1,8 @@
 'use client';
 
-import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import { FallbackImage } from '@/components/shared/fallback-image';
+import { buttonVariants } from '@/components/ui/button';
 
 interface HomePartnerCtaProps {
   isOrganizer: boolean;
@@ -18,35 +18,37 @@ export function HomePartnerCta({
   return (
     <section
       aria-label="Trở thành đối tác của DGT Events"
-      className="relative flex min-h-[260px] w-full items-center justify-center overflow-hidden bg-[#0F172A] sm:min-h-[320px]"
+      className="relative flex min-h-[240px] w-full items-center justify-center overflow-hidden bg-[#2E1065] sm:min-h-[300px]"
     >
       {backgroundImageUrl ? (
         <FallbackImage
           src={backgroundImageUrl}
           alt=""
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-30"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-25"
         />
       ) : null}
 
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0F172A]/80 via-[#1E1B4B]/75 to-[#0F172A]/90" />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#2E1065]/90 via-[#5B21B6]/80 to-[#1E1038]/95" />
 
-      <div className="relative mx-auto flex max-w-3xl flex-col items-center px-4 py-12 text-center sm:px-6 sm:py-16">
-        <h2 className="text-2xl leading-tight font-bold tracking-tight sm:text-4xl lg:text-[42px]">
-          <span className="text-[#FBBF24]">Trở Thành Đối Tác</span>{' '}
-          <span className="text-white">Của Chúng Tôi</span>
+      <div className="relative mx-auto flex max-w-2xl flex-col items-center px-4 py-12 text-center sm:px-6 sm:py-16">
+        <h2 className="text-2xl leading-tight font-bold tracking-tight text-white sm:text-4xl">
+          Trở thành đối tác DGT Events
         </h2>
 
-        <p className="mt-3 max-w-xl text-sm leading-relaxed text-slate-200 sm:text-base">
-          Tiếp cận tối đa khách hàng tiềm năng, tăng doanh thu và nâng tầm sự
-          kiện của bạn với DGT Events!
+        <p className="mt-2.5 max-w-lg text-sm text-purple-100/90 sm:text-base">
+          Mở bán vé nhanh và tiếp cận khách hàng trên DGT Events.
         </p>
 
         <Link
           href={targetHref}
-          className="mt-6 inline-flex h-11 items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#4F46E5] to-[#6366F1] px-7 text-sm font-semibold text-white shadow-lg shadow-indigo-950/40 transition-all hover:from-[#4338CA] hover:to-[#4F46E5] hover:shadow-xl sm:h-12 sm:px-8 sm:text-base"
+          className={buttonVariants({
+            variant: 'secondary',
+            size: 'lg',
+            className:
+              'mt-6 h-11 rounded-full bg-white px-8 text-sm font-semibold text-primary hover:bg-purple-50 sm:text-base',
+          })}
         >
-          <span>{isOrganizer ? 'Vào Kênh Nhà Tổ Chức' : 'Tham Gia Ngay'}</span>
-          <ChevronRight className="size-4" />
+          {isOrganizer ? 'Vào giao diện tổ chức' : 'Tham gia ngay'}
         </Link>
       </div>
     </section>

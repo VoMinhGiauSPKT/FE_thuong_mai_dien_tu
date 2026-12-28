@@ -1,144 +1,77 @@
 'use client';
 
-import { cn } from 'cn';
-import { differenceInCalendarDays, format } from 'date-fns';
-import { ArrowRight, Building2, CalendarDays, MapPin } from 'lucide-react';
+import { format } from 'date-fns';
 import Link from 'next/link';
 import { FallbackImage } from '@/components/shared/fallback-image';
 import { Badge } from '@/components/ui/badge';
-import { getCategoryVisual } from '@/lib/category-theme';
+import { Card } from '@/components/ui/card';
+import { getEventSaleStatus } from '@/lib/event-sale';
 import type { EventItem } from '@/types/event';
 
 interface EventCardProps {
   event: EventItem;
 }
 
-function formatEventSchedule(value?: string | null): string {
+function formatEventDate(value?: string | null): string {
   if (!value) return 'Chưa cập nhật';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return 'Chưa cập nhật';
-  return format(date, 'HH:mm; dd/MM/yyyy');
-}
-
-function getScheduleStatusBadge(
-  startTime: string,
-  endTime: string,
-): { label: string; className: string } | null {
-  const now = new Date();
-  const start = new Date(startTime);
-  const end = new Date(endTime);
-  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
-    return null;
-  }
-
-  if (end < now) {
-    return {
-      label: 'Đã kết thúc',
-      className: 'border-slate-200 bg-[#F1F5F9]/95 text-[#475569]',
-    };
-  }
-
-  if (start <= now && end >= now) {
-    return {
-      label: 'Đang diễn ra',
-      className: 'border-emerald-200 bg-[#ECFDF5]/95 text-[#047857]',
-    };
-  }
-
-  const daysUntil = differenceInCalendarDays(start, now);
-  if (daysUntil >= 0 && daysUntil <= 3) {
-    return {
-      label: daysUntil === 0 ? 'Hôm nay' : 'Sắp diễn ra',
-      className: 'border-orange-200 bg-[#FFF7ED]/95 text-[#C2410C]',
-    };
-  }
-
-  return null;
+  return format(date, "d 'tháng' M, yyyy");
 }
 
 export function EventCard({ event }: EventCardProps) {
-  const categoryVisual = event.category
-    ? getCategoryVisual(
-        event.category.slug,
-        event.category.name,
-        event.category.id,
-      )
-    : null;
-  const scheduleBadge = getScheduleStatusBadge(event.startTime, event.endTime);
+  const saleStatus = getEventSaleStatus(event);
 
   return (
-    <Link
-      href={`/events/${event.slug}`}
-      className="group flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-md"
-    >
-      <div className="relative aspect-video w-full overflow-hidden bg-muted">
-        <FallbackImage
-          src={event.bannerUrl}
-          alt={event.title}
-          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-        />
+    <Link href={`/events/${event.slug}`} className="group block h-full min-w-0">
+      <Card className="flex h-full flex-col gap-3 rounded-2xl bg-transparent p-3 ring-0 transition-all duration-200 hover:bg-card hover:shadow-lg hover:shadow-primary/10 hover:ring-1 hover:ring-primary/15">
+        <div className="aspect-video w-full overflow-hidden rounded-xl bg-muted">
+          <FallbackImage
+            src={event.bannerUrl}
+            alt={event.title}
+            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+          />
+        </div>
 
-        {event.category && categoryVisual ? (
-          <Badge
-            variant="outline"
-            className={cn(
-              'absolute top-2.5 left-2.5 max-w-[60%] truncate border px-2 py-0.5 text-[11px] font-medium backdrop-blur-xs',
-              categoryVisual.badgeClass,
-            )}
-          >
-            {event.category.name}
-          </Badge>
-        ) : null}
-
-        {scheduleBadge ? (
-          <Badge
-            variant="outline"
-            className={cn(
-              'absolute top-2.5 right-2.5 border px-2 py-0.5 text-[11px] font-medium backdrop-blur-xs',
-              scheduleBadge.className,
-            )}
-          >
-            {scheduleBadge.label}
-          </Badge>
-        ) : null}
-      </div>
-
-      <div className="flex flex-1 flex-col justify-between gap-3 p-3.5 sm:p-4">
-        <div className="min-w-0 space-y-2">
-          <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-            <MapPin className="size-3.5 shrink-0 text-primary" />
-            <span className="truncate">
-              {event.venueName} • {event.city}
-            </span>
-          </p>
-
-          <h3 className="line-clamp-2 min-h-[2.625rem] text-[15px] leading-snug font-semibold tracking-tight text-foreground transition-colors group-hover:text-primary sm:text-base">
+        <div className="flex flex-1 flex-col gap-1.5 px-0.5">
+          <h3 className="line-clamp-2 text-[15px] leading-snug font-bold tracking-tight text-foreground transition-colors group-hover:text-primary sm:text-base">
             {event.title}
           </h3>
 
-          <p className="flex items-center gap-1.5 text-xs text-body">
-            <CalendarDays className="size-3.5 shrink-0 text-muted-foreground" />
-            <span className="truncate">
-              {formatEventSchedule(event.startTime)}
-            </span>
+          <p className="text-sm text-foreground/85">
+            {formatEventDate(event.startTime)}
           </p>
-        </div>
 
-        <div className="flex items-center justify-between gap-2 border-t border-border pt-2.5 text-xs">
-          <span className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
-            <Building2 className="size-3.5 shrink-0" />
-            <span className="truncate">
-              {event.organizer?.organizationName || 'DGT Events Partner'}
-            </span>
-          </span>
+          <p className="truncate text-sm text-muted-foreground">{event.city}</p>
 
-          <span className="inline-flex shrink-0 items-center gap-1 font-semibold text-cta transition-transform group-hover:translate-x-0.5">
-            Đặt vé
-            <ArrowRight className="size-3.5" />
-          </span>
+          <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-2">
+            {event.category ? (
+              <Badge
+                variant="secondary"
+                className="rounded-md bg-secondary px-2.5 py-0.5 text-xs font-semibold text-primary"
+              >
+                {event.category.name}
+              </Badge>
+            ) : null}
+
+            {saleStatus === 'ONGOING' ? (
+              <Badge
+                variant="outline"
+                className="rounded-md border-amber-200 bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700"
+              >
+                Đang diễn ra
+              </Badge>
+            ) : saleStatus === 'ENDED' ? (
+              <Badge
+                variant="outline"
+                className="rounded-md px-2 py-0.5 text-xs font-medium text-muted-foreground"
+              >
+                Đã kết thúc
+              </Badge>
+            ) : null}
+          </div>
         </div>
-      </div>
+      </Card>
     </Link>
   );
 }
-

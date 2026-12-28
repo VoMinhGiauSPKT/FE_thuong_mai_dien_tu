@@ -1,6 +1,6 @@
 'use client';
 
-import { Loader2, Minus, Plus, Ticket } from 'lucide-react';
+import { Loader2, Minus, Plus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import * as React from 'react';
 import { toast } from 'sonner';
@@ -17,6 +17,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
 import { SessionExpiredError } from '@/lib/api';
+import type { EventSaleStatus } from '@/lib/event-sale';
 import { formatCurrencyVnd } from '@/lib/format';
 import { getAccessToken } from '@/lib/token';
 import { ordersService } from '@/services/orders.service';
@@ -27,16 +28,17 @@ interface PublicTicketSelectorProps {
   eventId: number;
   seatMapUrl: string | null;
   ticketTiers: TicketTier[];
-  isCompleted?: boolean;
+  saleStatus?: EventSaleStatus;
 }
 
 export function PublicTicketSelector({
   eventId,
   seatMapUrl,
   ticketTiers,
-  isCompleted = false,
+  saleStatus = 'OPEN',
 }: PublicTicketSelectorProps) {
   const router = useRouter();
+  const isSalesClosed = saleStatus !== 'OPEN';
   const [quantities, setQuantities] = React.useState<Record<number, number>>(
     {},
   );
@@ -45,7 +47,7 @@ export function PublicTicketSelector({
   const [creatingOrder, setCreatingOrder] = React.useState(false);
 
   function setQuantity(tier: TicketTier, rawNext: number) {
-    if (isCompleted) return;
+    if (isSalesClosed) return;
     const normalized = Number.isFinite(rawNext)
       ? Math.max(0, Math.min(tier.availableQuantity, Math.floor(rawNext)))
       : 0;
@@ -81,7 +83,7 @@ export function PublicTicketSelector({
     : subtotalAmount;
 
   async function handleCheckout() {
-    if (totalTickets === 0 || isCompleted || creatingOrder) return;
+    if (totalTickets === 0 || isSalesClosed || creatingOrder) return;
 
     if (!getAccessToken()) {
       toast.info('Vui lòng đăng nhập để tiếp tục đặt vé');
@@ -97,7 +99,11 @@ export function PublicTicketSelector({
           ticketTierId: item.tier.id,
           quantity: item.quantity,
         })),
-        voucherCode: effectiveVoucher?.voucher.code,
+        ...(effectiveVoucher
+          ? effectiveVoucher.voucher.isExactCode
+            ? { voucherCode: effectiveVoucher.voucher.code }
+            : { voucherId: effectiveVoucher.voucher.id }
+          : {}),
       });
       toast.success(res.message);
       router.push(`/checkout/${res.order.orderCode}`);
@@ -118,11 +124,15 @@ export function PublicTicketSelector({
         <Card>
           <CardHeader className="border-b">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <CardTitle className="flex items-center gap-2">
-                <Ticket className="size-4 text-primary" />
-                Chọn vùng vé tham dự
-              </CardTitle>
-              {isCompleted ? (
+              <CardTitle>Chọn vùng vé tham dự</CardTitle>
+              {saleStatus === 'ONGOING' ? (
+                <Badge
+                  variant="outline"
+                  className="border-amber-200 bg-amber-50 text-amber-700"
+                >
+                  Đang diễn ra • Ngừng bán vé
+                </Badge>
+              ) : saleStatus === 'ENDED' ? (
                 <Badge variant="secondary">Sự kiện đã kết thúc</Badge>
               ) : (
                 <Badge variant="secondary">{ticketTiers.length} vùng</Badge>
@@ -130,13 +140,20 @@ export function PublicTicketSelector({
             </div>
           </CardHeader>
 
-          <CardContent>
+          <CardContent className="space-y-4">
+            {isSalesClosed ? (
+              <div className="rounded-lg border border-border bg-secondary/70 px-4 py-3 text-sm text-foreground">
+                {saleStatus === 'ONGOING'
+                  ? 'Sự kiện đang diễn ra, không thể mua thêm vé.'
+                  : 'Sự kiện đã kết thúc, không thể mua vé.'}
+              </div>
+            ) : null}
+
             {ticketTiers.length === 0 ? (
-              <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-muted/20 px-4 py-12 text-center">
-                <Ticket className="size-8 text-muted-foreground/70" />
+              <div className="flex flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-border bg-muted/20 px-4 py-12 text-center">
                 <p className="text-sm font-medium">Chưa có vùng vé mở bán</p>
                 <p className="text-xs text-muted-foreground">
-                  Nhà tổ chức chưa công bố hạng vé cho sự kiện này.
+                  Nhà tổ chức chưa công bố hạng vé.
                 </p>
               </div>
             ) : (
@@ -144,7 +161,7 @@ export function PublicTicketSelector({
                 {ticketTiers.map((tier) => {
                   const selectedQty = quantities[tier.id] ?? 0;
                   const isSoldOut = tier.availableQuantity <= 0;
-                  const disableControls = isCompleted || isSoldOut;
+                  const disableControls = isSalesClosed || isSoldOut;
 
                   return (
                     <div
@@ -265,7 +282,7 @@ export function PublicTicketSelector({
               </div>
             ) : (
               <p className="text-sm text-muted-foreground">
-                Chọn số lượng vé bên trái để tiếp tục.
+                Chọn số lượng vé để tiếp tục.
               </p>
             )}
 
@@ -274,7 +291,7 @@ export function PublicTicketSelector({
             <EventVoucherPicker
               eventId={eventId}
               subtotalAmount={subtotalAmount}
-              disabled={isCompleted || creatingOrder}
+              disabled={isSalesClosed || creatingOrder}
               appliedPreview={appliedVoucher}
               onAppliedChange={setAppliedVoucher}
             />
@@ -311,16 +328,20 @@ export function PublicTicketSelector({
             <Button
               type="button"
               size="lg"
-              disabled={totalTickets === 0 || isCompleted || creatingOrder}
+              disabled={totalTickets === 0 || isSalesClosed || creatingOrder}
               onClick={() => void handleCheckout()}
               className="h-10 w-full"
             >
               {creatingOrder ? (
                 <Loader2 className="size-4 animate-spin" />
               ) : null}
-              {effectiveVoucher?.isFreeOrder
-                ? 'Nhận vé miễn phí'
-                : 'Tiếp tục thanh toán'}
+              {saleStatus === 'ONGOING'
+                ? 'Đã ngừng bán vé'
+                : saleStatus === 'ENDED'
+                  ? 'Sự kiện đã kết thúc'
+                  : effectiveVoucher?.isFreeOrder
+                    ? 'Nhận vé miễn phí'
+                    : 'Tiếp tục thanh toán'}
             </Button>
           </CardContent>
         </Card>

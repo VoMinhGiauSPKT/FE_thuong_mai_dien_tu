@@ -383,7 +383,7 @@ export function AdminDashboardClient() {
       ) : null}
 
       <Tabs defaultValue="business" className="w-full space-y-5">
-        <TabsList variant="line" className="w-full justify-start border-b">
+        <TabsList>
           <TabsTrigger value="business">Tổng quan Kinh doanh (BI)</TabsTrigger>
           <TabsTrigger value="safety" className="gap-1.5">
             <ShieldAlert className="size-3.5" />

@@ -8,6 +8,7 @@ import type { AdminEventTabStatus, EventStatus } from '@/types/event';
 import type { OrderStatus } from '@/types/order';
 import type { TicketStatus } from '@/types/ticket';
 import type {
+  VoucherCodeStatus,
   VoucherIssuerType,
   VoucherStatus,
   VoucherVisibility,
@@ -215,7 +216,26 @@ export const SECURITY_LOG_EVENT_TYPE_OPTIONS: readonly {
 ];
 
 export const MAX_ORGANIZER_DISCOUNT_PERCENT = 50;
+export const MAX_CODES_PER_VOUCHER = 1000;
 export const MIN_VIETQR_AMOUNT = 2000;
+
+export const VOUCHER_CODE_STATUS_DISPLAY: Record<
+  VoucherCodeStatus,
+  { label: string; className: string }
+> = {
+  AVAILABLE: {
+    label: 'Chưa dùng',
+    className: 'border-emerald-200 bg-emerald-50 text-emerald-700',
+  },
+  RESERVED: {
+    label: 'Đang giữ chỗ',
+    className: 'border-amber-200 bg-amber-50 text-amber-700',
+  },
+  USED: {
+    label: 'Đã sử dụng',
+    className: 'border-slate-200 bg-slate-50 text-slate-700',
+  },
+};
 
 export const VOUCHER_STATUS_DISPLAY: Record<
   VoucherStatus,

@@ -5,10 +5,12 @@ import type {
   AvailableVouchersResponse,
   CreateOrganizerVoucherPayload,
   CreatePlatformVoucherPayload,
+  GetVoucherCodesParams,
   GetVouchersParams,
   OrganizerEventVoucherSummary,
   UpdateVoucherPayload,
   Voucher,
+  VoucherCodeItem,
   VoucherPreviewResponse,
 } from '@/types/voucher';
 
@@ -20,10 +22,17 @@ export const vouchersService = {
     );
   },
 
+  getMyAvailableForEvent(eventId: number) {
+    return apiFetch<AvailableVouchersResponse>(
+      `/vouchers/my-available${buildQueryString({ eventId })}`,
+    );
+  },
+
   preview(payload: {
     eventId: number;
     subtotalAmount: number;
-    voucherCode: string;
+    voucherCode?: string;
+    voucherId?: number;
   }) {
     return apiFetch<VoucherPreviewResponse>('/vouchers/preview', {
       method: 'POST',
@@ -46,6 +55,12 @@ export const vouchersService = {
 
   getOrganizerVoucherById(id: number) {
     return apiFetch<Voucher>(`/organizer/vouchers/${id}`);
+  },
+
+  getOrganizerVoucherCodes(id: number, params: GetVoucherCodesParams = {}) {
+    return apiFetch<PaginatedResponse<VoucherCodeItem>>(
+      `/organizer/vouchers/${id}/codes${buildQueryString(params)}`,
+    );
   },
 
   createOrganizerVoucher(payload: CreateOrganizerVoucherPayload) {
@@ -84,6 +99,12 @@ export const vouchersService = {
 
   getAdminVoucherById(id: number) {
     return apiFetch<Voucher>(`/admin/vouchers/${id}`);
+  },
+
+  getAdminVoucherCodes(id: number, params: GetVoucherCodesParams = {}) {
+    return apiFetch<PaginatedResponse<VoucherCodeItem>>(
+      `/admin/vouchers/${id}/codes${buildQueryString(params)}`,
+    );
   },
 
   createPlatformVoucher(payload: CreatePlatformVoucherPayload) {

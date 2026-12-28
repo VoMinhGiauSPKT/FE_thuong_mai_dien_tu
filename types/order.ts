@@ -72,6 +72,7 @@ export interface CreateOrderPayload {
     quantity: number;
   }>;
   voucherCode?: string;
+  voucherId?: number;
 }
 
 export interface GetOrdersParams extends PaginationParams {

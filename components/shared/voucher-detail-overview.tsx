@@ -19,6 +19,7 @@ interface VoucherDetailOverviewProps {
   voucher: Voucher;
   backHref: string;
   headerActions?: React.ReactNode;
+  codesSection?: React.ReactNode;
 }
 
 function InfoRow({
@@ -40,6 +41,7 @@ export function VoucherDetailOverview({
   voucher,
   backHref,
   headerActions,
+  codesSection,
 }: VoucherDetailOverviewProps) {
   const statusCfg = VOUCHER_STATUS_DISPLAY[voucher.status];
   const issuerCfg = VOUCHER_ISSUER_DISPLAY[voucher.issuerType];
@@ -130,8 +132,8 @@ export function VoucherDetailOverview({
             />
             <InfoRow label="Kết thúc" value={formatDateTime(voucher.endAt)} />
             <InfoRow
-              label="Giới hạn / tài khoản"
-              value={`${voucher.perUserLimit} lượt`}
+              label="Quy tắc sử dụng"
+              value="1 mã / 1 tài khoản duy nhất"
             />
             {voucher.rejectionReason ? (
               <InfoRow
@@ -199,6 +201,8 @@ export function VoucherDetailOverview({
           </CardContent>
         </Card>
       </div>
+
+      {codesSection}
     </div>
   );
 }

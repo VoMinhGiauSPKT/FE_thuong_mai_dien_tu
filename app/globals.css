@@ -56,44 +56,44 @@
 }
 
 :root {
-  --background: #F8FAFC;
-  --foreground: #0F172A;
+  --background: #F5F3FF;
+  --foreground: #1E1038;
   --card: #FFFFFF;
-  --card-foreground: #0F172A;
+  --card-foreground: #1E1038;
   --popover: #FFFFFF;
-  --popover-foreground: #0F172A;
-  --primary: #4F46E5;
+  --popover-foreground: #1E1038;
+  --primary: #6D28D9;
   --primary-foreground: #FFFFFF;
-  --secondary: #F1F5F9;
-  --secondary-foreground: #334155;
-  --muted: #F1F5F9;
-  --muted-foreground: #64748B;
-  --accent: #EEF2FF;
-  --accent-foreground: #4F46E5;
-  --cta: #EA580C;
-  --cta-hover: #C2410C;
+  --secondary: #EDE9FE;
+  --secondary-foreground: #4C1D95;
+  --muted: #EDE9FE;
+  --muted-foreground: #5B507A;
+  --accent: #EDE9FE;
+  --accent-foreground: #6D28D9;
+  --cta: #7C3AED;
+  --cta-hover: #6D28D9;
   --cta-foreground: #FFFFFF;
-  --cta-soft: #FFF7ED;
-  --cta-soft-foreground: #C2410C;
-  --body: #334155;
+  --cta-soft: #F3E8FF;
+  --cta-soft-foreground: #6D28D9;
+  --body: #3B2F5E;
   --destructive: #DC2626;
-  --border: #E2E8F0;
-  --input: #E2E8F0;
-  --ring: #4F46E5;
-  --chart-1: #4F46E5;
-  --chart-2: #EA580C;
+  --border: #E2D9F8;
+  --input: #DDD6FE;
+  --ring: #7C3AED;
+  --chart-1: #6D28D9;
+  --chart-2: #A855F7;
   --chart-3: #059669;
   --chart-4: #3B82F6;
-  --chart-5: #F43F5E;
+  --chart-5: #EA580C;
   --radius: 0.625rem;
-  --sidebar: #FFFFFF;
-  --sidebar-foreground: #0F172A;
-  --sidebar-primary: #4F46E5;
+  --sidebar: #FAF8FF;
+  --sidebar-foreground: #1E1038;
+  --sidebar-primary: #6D28D9;
   --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: #EEF2FF;
-  --sidebar-accent-foreground: #4F46E5;
-  --sidebar-border: #E2E8F0;
-  --sidebar-ring: #4F46E5;
+  --sidebar-accent: #EDE9FE;
+  --sidebar-accent-foreground: #6D28D9;
+  --sidebar-border: #E2D9F8;
+  --sidebar-ring: #7C3AED;
 }
 
 .dark {
@@ -170,9 +170,25 @@
   animation: eventhub-marquee-right 46s linear infinite;
 }
 
+@keyframes fade-in-up {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-fade-in-up {
+  animation: fade-in-up 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-eventhub-marquee-left,
-  .animate-eventhub-marquee-right {
+  .animate-eventhub-marquee-right,
+  .animate-fade-in-up {
     animation: none;
   }
 }

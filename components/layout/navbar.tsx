@@ -55,16 +55,18 @@ export function Navbar() {
   const isOrganizer = user?.role === 'ORGANIZER';
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/85">
+    <header className="sticky top-0 z-40 border-b border-white/10 bg-primary text-primary-foreground shadow-xs">
       <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 md:h-16">
         {/* Bên trái: Logo */}
         <Link
           href="/"
-          className="flex shrink-0 items-center gap-2 font-bold tracking-tight text-foreground"
+          className="flex shrink-0 items-center gap-2.5 font-bold tracking-tight text-white"
         >
-          <BrandLogo priority className="h-9 md:h-10" />
+          <span className="flex items-center justify-center rounded-lg bg-white px-1.5 py-0.5 shadow-xs">
+            <BrandLogo priority className="h-8 md:h-9" />
+          </span>
           <span className="text-base md:text-lg">
-            DGT <span className="text-primary">Events</span>
+            DGT <span className="text-purple-200">Events</span>
           </span>
         </Link>
 
@@ -72,7 +74,7 @@ export function Navbar() {
         <NavbarLiveSearch
           query={searchQuery}
           onQueryChange={setSearchQuery}
-          className="hidden max-w-md flex-1 md:block [&_input]:border-transparent [&_input]:bg-secondary [&_input]:placeholder:text-muted-foreground [&_input]:focus-visible:border-primary/40 [&_input]:focus-visible:bg-card"
+          className="hidden max-w-md flex-1 md:block [&_input]:border-white/20 [&_input]:bg-white/15 [&_input]:text-white [&_input]:placeholder:text-purple-100/80 [&_input]:focus-visible:border-white/40 [&_input]:focus-visible:bg-white [&_input]:focus-visible:text-foreground [&_input]:focus-visible:placeholder:text-muted-foreground [&_svg]:text-purple-100"
         />
 
         {/* Bên phải: Cụm Điều hướng | Cụm Tài khoản (iPad/Desktop) */}
@@ -85,7 +87,7 @@ export function Navbar() {
                 className={buttonVariants({
                   variant: 'ghost',
                   size: 'sm',
-                  className: 'text-body hover:text-primary',
+                  className: 'text-purple-100 hover:bg-white/15 hover:text-white',
                 })}
               >
                 {item.label}
@@ -97,30 +99,32 @@ export function Navbar() {
             <Link
               href="/organizer"
               className={buttonVariants({
+                variant: 'secondary',
                 size: 'sm',
-                className:
-                  'bg-cta text-cta-foreground hover:bg-cta-hover gap-1.5',
+                className: 'bg-white text-primary hover:bg-purple-50',
               })}
             >
-              <LayoutDashboard className="size-3.5" />
-              Vào giao diện tổ chức
+              Giao diện tổ chức
             </Link>
           ) : null}
 
-          <Separator orientation="vertical" className="h-5" />
+          <Separator orientation="vertical" className="h-5 bg-white/20" />
 
           <div className="flex items-center gap-2">
             {!isInitialized ? (
-              <div className="h-8 w-36 animate-pulse rounded-lg bg-muted" />
+              <div className="h-8 w-36 animate-pulse rounded-lg bg-white/20" />
             ) : user ? (
               <DropdownMenu>
                 <DropdownMenuTrigger
                   render={
-                    <Button variant="outline" className="h-9 gap-2 px-3">
+                    <Button
+                      variant="secondary"
+                      className="h-9 gap-2 bg-white/15 px-3 text-white hover:bg-white/25"
+                    >
                       <span className="max-w-36 truncate font-medium">
                         {user.fullName}
                       </span>
-                      <ChevronDown className="size-4 text-muted-foreground" />
+                      <ChevronDown className="size-4 text-purple-100" />
                     </Button>
                   }
                 />
@@ -168,16 +172,20 @@ export function Navbar() {
                 <Link
                   href="/login"
                   className={buttonVariants({
-                    variant: 'outline',
+                    variant: 'ghost',
                     size: 'sm',
-                    className: 'border-primary/30 text-primary hover:bg-accent',
+                    className: 'text-white hover:bg-white/15 hover:text-white',
                   })}
                 >
                   Đăng nhập
                 </Link>
                 <Link
                   href="/register"
-                  className={buttonVariants({ variant: 'default', size: 'sm' })}
+                  className={buttonVariants({
+                    variant: 'secondary',
+                    size: 'sm',
+                    className: 'bg-white text-primary hover:bg-purple-50',
+                  })}
                 >
                   Đăng ký
                 </Link>

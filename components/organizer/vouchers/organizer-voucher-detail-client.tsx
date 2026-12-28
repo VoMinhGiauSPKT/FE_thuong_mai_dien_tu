@@ -4,6 +4,7 @@ import { ArrowLeft, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import * as React from 'react';
 import { toast } from 'sonner';
+import { VoucherCodesTable } from '@/components/shared/voucher-codes-table';
 import { VoucherDetailOverview } from '@/components/shared/voucher-detail-overview';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -105,6 +106,9 @@ export function OrganizerVoucherDetailClient({
     <VoucherDetailOverview
       voucher={voucher}
       backHref="/organizer/vouchers"
+      codesSection={
+        <VoucherCodesTable mode="organizer" voucherId={voucher.id} />
+      }
       headerActions={
         <>
           {canToggle ? (

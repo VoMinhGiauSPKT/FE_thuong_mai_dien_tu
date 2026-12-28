@@ -153,7 +153,7 @@ export function NavbarLiveSearch({
         <div className="absolute top-full right-0 left-0 z-50 mt-1.5 overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-lg">
           {loading ? (
             <div className="flex items-center justify-center gap-2 px-4 py-6 text-xs text-muted-foreground">
-              <Loader2 className="size-4 animate-spin" />
+              <Loader2 className="size-4 animate-spin text-primary" />
               Đang tìm kiếm...
             </div>
           ) : !hasResults ? (
@@ -206,7 +206,7 @@ export function NavbarLiveSearch({
                             {evt.title}
                           </p>
                           <p className="flex items-center gap-1.5 truncate text-xs text-muted-foreground">
-                            <MapPin className="size-3 shrink-0" />
+                            <MapPin className="size-3 shrink-0 text-primary" />
                             <span>{evt.city}</span>
                             <span>•</span>
                             <span className="truncate">

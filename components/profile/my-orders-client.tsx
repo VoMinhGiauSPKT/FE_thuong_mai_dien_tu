@@ -166,12 +166,9 @@ export function MyOrdersClient() {
         }}
         className="w-full"
       >
-        <TabsList
-          variant="line"
-          className="w-full justify-start overflow-x-auto border-b border-border whitespace-nowrap"
-        >
+        <TabsList>
           {ORDER_FILTER_TABS.map((tab) => (
-            <TabsTrigger key={tab.value} value={tab.value} className="shrink-0">
+            <TabsTrigger key={tab.value} value={tab.value}>
               {tab.label}
             </TabsTrigger>
           ))}
@@ -179,7 +176,7 @@ export function MyOrdersClient() {
       </Tabs>
 
       <div className="relative">
-        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-primary" />
         <Input
           value={search}
           onChange={(e) => {

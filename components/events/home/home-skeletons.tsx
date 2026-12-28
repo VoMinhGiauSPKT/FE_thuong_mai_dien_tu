@@ -13,18 +13,12 @@ export function HomeEventsGridSkeleton({ count = 4 }: { count?: number }) {
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {Array.from({ length: count }).map((_, idx) => (
-          <div
-            key={idx}
-            className="space-y-3 overflow-hidden rounded-2xl border border-border bg-card p-3.5"
-          >
+          <div key={idx} className="space-y-2.5 rounded-2xl p-3">
             <Skeleton className="aspect-video w-full rounded-xl" />
-            <Skeleton className="h-3.5 w-1/2" />
             <Skeleton className="h-5 w-4/5" />
-            <Skeleton className="h-3.5 w-2/3" />
-            <div className="flex items-center justify-between border-t border-border pt-2.5">
-              <Skeleton className="h-3.5 w-24" />
-              <Skeleton className="h-3.5 w-14" />
-            </div>
+            <Skeleton className="h-4 w-1/2" />
+            <Skeleton className="h-4 w-1/3" />
+            <Skeleton className="mt-1 h-6 w-20 rounded-md" />
           </div>
         ))}
       </div>
@@ -100,8 +94,6 @@ export function HomePageFallbackSkeleton() {
   return (
     <div className="space-y-8 overflow-x-clip py-5 sm:space-y-10 sm:py-7 lg:space-y-12">
       <div className="mx-auto max-w-7xl space-y-8 px-4 sm:space-y-10 sm:px-6 lg:space-y-12">
-        <Skeleton className="h-24 w-full rounded-2xl md:h-14" />
-
         <div className="grid gap-4 md:grid-cols-2">
           <Skeleton className="aspect-video w-full rounded-2xl" />
           <Skeleton className="hidden aspect-video w-full rounded-2xl md:block" />

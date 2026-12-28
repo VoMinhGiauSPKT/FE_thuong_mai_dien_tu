@@ -1,6 +1,5 @@
 'use client';
 
-import { ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 import { FallbackImage } from '@/components/shared/fallback-image';
 import type { EventItem } from '@/types/event';
@@ -51,7 +50,7 @@ function MarqueeRow({
                 alt={event.title}
                 className="h-full w-full object-cover transition-transform duration-500 group-hover/card:scale-105"
               />
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/80 via-slate-950/30 to-transparent p-2.5 opacity-0 transition-opacity duration-200 group-hover/card:opacity-100">
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#1E1038]/85 via-[#1E1038]/30 to-transparent p-2.5 opacity-0 transition-opacity duration-200 group-hover/card:opacity-100">
                 <p className="line-clamp-1 text-xs font-medium text-white">
                   {event.title}
                 </p>
@@ -86,16 +85,15 @@ export function HomePastMarquee({ events }: HomePastMarqueeProps) {
             Sự kiện đã qua
           </h2>
           <p className="text-xs text-muted-foreground sm:text-sm">
-            Những khoảnh khắc &amp; chương trình ấn tượng trên DGT Events.
+            Sự kiện nổi bật đã diễn ra.
           </p>
         </div>
 
         <Link
           href="/events"
-          className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-primary hover:underline sm:text-sm"
+          className="shrink-0 text-xs font-semibold text-primary hover:underline sm:text-sm"
         >
           Xem thêm
-          <ArrowRight className="size-3.5 sm:size-4" />
         </Link>
       </div>
 

@@ -1,18 +1,19 @@
 import { Suspense } from 'react';
 import { PublicEventsBrowser } from '@/components/events/public-events-browser';
 import { RoleGuard } from '@/components/guards/role-guard';
+import { FadeInUp } from '@/components/shared/fade-in-up';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export default function PublicEventsPage() {
   return (
     <RoleGuard allowedRoles={['CUSTOMER', 'ORGANIZER']} allowGuest>
       <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6">
-        <div>
+        <FadeInUp>
           <h1 className="text-2xl font-bold tracking-tight">Tất cả sự kiện</h1>
           <p className="text-sm text-muted-foreground">
-            Tìm kiếm và lọc sự kiện theo danh mục, thành phố hoặc từ khóa.
+            Tìm và lọc sự kiện phù hợp.
           </p>
-        </div>
+        </FadeInUp>
 
         <Suspense
           fallback={

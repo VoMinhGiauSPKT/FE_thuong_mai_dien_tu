@@ -113,17 +113,14 @@ export function MyTicketsClient() {
         }}
         className="w-full"
       >
-        <TabsList
-          variant="line"
-          className="w-full justify-start border-b border-border"
-        >
+        <TabsList>
           <TabsTrigger value="upcoming">Sắp diễn ra</TabsTrigger>
           <TabsTrigger value="past">Đã dùng / Đã qua</TabsTrigger>
         </TabsList>
       </Tabs>
 
       <div className="relative">
-        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-primary" />
         <Input
           value={search}
           onChange={(e) => {

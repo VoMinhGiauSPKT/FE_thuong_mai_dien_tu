@@ -17,7 +17,10 @@ import {
 } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
 import { SessionExpiredError } from '@/lib/api';
-import { MAX_ORGANIZER_DISCOUNT_PERCENT } from '@/lib/constants';
+import {
+  MAX_CODES_PER_VOUCHER,
+  MAX_ORGANIZER_DISCOUNT_PERCENT,
+} from '@/lib/constants';
 import { formatCurrencyVnd, toLocalDateTimeInputValue } from '@/lib/format';
 import { vouchersService } from '@/services/vouchers.service';
 import type { Category } from '@/types/category';
@@ -81,10 +84,7 @@ export function VoucherForm({
     editingVoucher ? String(editingVoucher.minOrderAmount) : '0',
   );
   const [usageLimit, setUsageLimit] = React.useState(
-    editingVoucher ? String(editingVoucher.usageLimit) : '50',
-  );
-  const [perUserLimit, setPerUserLimit] = React.useState(
-    editingVoucher ? String(editingVoucher.perUserLimit) : '1',
+    editingVoucher ? String(editingVoucher.usageLimit) : '20',
   );
   const [visibility, setVisibility] = React.useState<VoucherVisibility>(
     editingVoucher?.visibility ?? 'PUBLIC',
@@ -204,12 +204,12 @@ export function VoucherForm({
     }
     if (parsedUsageLimit < (editingVoucher?.usedCount || 1)) {
       toast.error(
-        `Tổng lượt dùng phải từ ${editingVoucher?.usedCount || 1} trở lên`,
+        `Số lượng mã phải từ ${editingVoucher?.usedCount || 1} trở lên`,
       );
       return;
     }
-    if ((Number(perUserLimit) || 0) < 1) {
-      toast.error('Giới hạn lượt / tài khoản phải lớn hơn 0');
+    if (parsedUsageLimit > MAX_CODES_PER_VOUCHER) {
+      toast.error(`Tối đa ${MAX_CODES_PER_VOUCHER} mã cho mỗi đợt phát hành`);
       return;
     }
     if (!startAt || !endAt) {
@@ -236,7 +236,6 @@ export function VoucherForm({
       maxDiscountAmount: discountType === 'PERCENT' ? parsedMaxDiscount : null,
       minOrderAmount: Number(minOrderAmount) || 0,
       usageLimit: parsedUsageLimit,
-      perUserLimit: Number(perUserLimit) || 1,
       visibility,
       startAt: new Date(startAt).toISOString(),
       endAt: new Date(endAt).toISOString(),
@@ -325,7 +324,7 @@ export function VoucherForm({
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="voucher-code">
-                Mã voucher <span className="text-destructive">*</span>
+                Mã / Tiền tố <span className="text-destructive">*</span>
               </Label>
               <Input
                 id="voucher-code"
@@ -525,32 +524,22 @@ export function VoucherForm({
 
             <div className="space-y-1.5">
               <Label htmlFor="voucher-usage-limit">
-                Tổng lượt dùng <span className="text-destructive">*</span>
+                Số lượng mã phát hành{' '}
+                <span className="text-destructive">*</span>
               </Label>
               <Input
                 id="voucher-usage-limit"
                 type="number"
                 min={editingVoucher?.usedCount || 1}
-                max={100000}
+                max={MAX_CODES_PER_VOUCHER}
                 value={usageLimit}
                 onChange={(e) => setUsageLimit(e.target.value)}
                 required
               />
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="voucher-per-user">
-                Lượt / tài khoản <span className="text-destructive">*</span>
-              </Label>
-              <Input
-                id="voucher-per-user"
-                type="number"
-                min={1}
-                max={100}
-                value={perUserLimit}
-                onChange={(e) => setPerUserLimit(e.target.value)}
-                required
-              />
+              <p className="text-xs text-muted-foreground">
+                1 mã = 1 tài khoản dùng. Nhập 1 giữ nguyên mã, nhập nhiều hơn sẽ
+                tự sinh mã riêng.
+              </p>
             </div>
           </div>
         </div>

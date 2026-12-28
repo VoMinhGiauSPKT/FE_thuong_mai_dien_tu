@@ -760,8 +760,8 @@ export function CustomerComplaintWorkspace({
         }}
         className="space-y-3"
       >
-        <TabsList className="h-auto w-full flex-wrap justify-start gap-1 p-1 sm:w-fit">
-          <TabsTrigger value="ORGANIZER" className="px-3 py-1.5">
+        <TabsList>
+          <TabsTrigger value="ORGANIZER">
             <Building2 className="size-4" />
             <span>Khiếu nại Nhà tổ chức</span>
             {item.organizerComplaint ? (
@@ -776,7 +776,7 @@ export function CustomerComplaintWorkspace({
             ) : null}
           </TabsTrigger>
 
-          <TabsTrigger value="ADMIN" className="px-3 py-1.5">
+          <TabsTrigger value="ADMIN">
             <ShieldCheck className="size-4" />
             <span>Khiếu nại Quản trị viên</span>
             {item.adminComplaint ? (

@@ -4,6 +4,7 @@ import {
   BarChart3,
   Calendar,
   MessageSquareWarning,
+  TicketPercent,
   Users,
 } from 'lucide-react';
 import {

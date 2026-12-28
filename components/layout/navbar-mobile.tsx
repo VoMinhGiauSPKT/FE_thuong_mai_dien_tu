@@ -63,20 +63,20 @@ export function NavbarMobile({
             href="/profile/tickets"
             aria-label="Vé của tôi"
             className={buttonVariants({
-              variant: 'outline',
+              variant: 'ghost',
               size: 'icon',
-              className: 'size-9 border-border bg-card',
+              className: 'size-9 border border-white/20 bg-white/15 text-white hover:bg-white/25 hover:text-white',
             })}
           >
-            <Ticket className="size-4 text-primary" />
+            <Ticket className="size-4 text-white" />
           </Link>
         ) : (
           <Link
             href="/login"
             className={buttonVariants({
-              variant: 'default',
+              variant: 'secondary',
               size: 'sm',
-              className: 'h-9 px-3',
+              className: 'h-9 bg-white px-3 text-primary hover:bg-purple-50',
             })}
           >
             Đăng nhập
@@ -88,12 +88,12 @@ export function NavbarMobile({
         <SheetTrigger
           render={
             <Button
-              variant="outline"
+              variant="ghost"
               size="icon"
               aria-label="Mở menu điều hướng"
-              className="size-9 border-border bg-card"
+              className="size-9 border border-white/20 bg-white/15 text-white hover:bg-white/25 hover:text-white"
             >
-              <Menu className="size-5" />
+              <Menu className="size-5 text-white" />
             </Button>
           }
         />

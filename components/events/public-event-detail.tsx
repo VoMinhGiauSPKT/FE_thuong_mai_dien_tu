@@ -1,16 +1,12 @@
 'use client';
 
-import {
-  ArrowLeft,
-  Building2,
-  FolderKanban,
-  Ticket,
-} from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import * as React from 'react';
 import { toast } from 'sonner';
 import { PublicTicketSelector } from '@/components/events/public-ticket-selector';
 import { EventScheduleLocationCards } from '@/components/shared/event-schedule-location-cards';
+import { FadeInUp } from '@/components/shared/fade-in-up';
 import { FallbackImage } from '@/components/shared/fallback-image';
 import { MarkdownRenderer } from '@/components/shared/markdown-renderer';
 import { Badge } from '@/components/ui/badge';
@@ -23,6 +19,7 @@ import {
 } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { getEventSaleStatus } from '@/lib/event-sale';
 import { eventsService } from '@/services/events.service';
 import { ticketsService } from '@/services/tickets.service';
 import type { EventItem } from '@/types/event';
@@ -113,33 +110,36 @@ export function PublicEventDetail({ slug }: { slug: string }) {
 
   if (error || !event) {
     return (
-      <div className="mx-auto max-w-xl px-4 py-16 text-center">
-        <div className="rounded-2xl border border-border bg-card p-8">
-          <h1 className="text-lg font-semibold">Không tìm thấy sự kiện</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {error || 'Sự kiện không tồn tại hoặc chưa được công bố.'}
-          </p>
-          <Link
-            href="/events"
-            className={buttonVariants({
-              variant: 'outline',
-              size: 'sm',
-              className: 'mt-4',
-            })}
-          >
-            <ArrowLeft className="size-4" />
-            Quay lại danh sách sự kiện
-          </Link>
-        </div>
-      </div>
+      <FadeInUp className="mx-auto max-w-xl px-4 py-16 text-center">
+        <Card>
+          <CardContent className="py-8">
+            <h1 className="text-lg font-semibold">Không tìm thấy sự kiện</h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {error || 'Sự kiện không tồn tại hoặc chưa mở bán.'}
+            </p>
+            <Link
+              href="/events"
+              className={buttonVariants({
+                variant: 'outline',
+                size: 'sm',
+                className: 'mt-4',
+              })}
+            >
+              <ArrowLeft className="size-4" />
+              Quay lại danh sách
+            </Link>
+          </CardContent>
+        </Card>
+      </FadeInUp>
     );
   }
 
-  const isCompleted = event.status === 'COMPLETED';
+  const saleStatus = getEventSaleStatus(event);
+  const isSalesClosed = saleStatus !== 'OPEN';
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-8 sm:px-6">
-      <div className="space-y-3">
+      <FadeInUp className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
             href="/events"
@@ -153,13 +153,12 @@ export function PublicEventDetail({ slug }: { slug: string }) {
             Danh sách sự kiện
           </Link>
 
-          {activeTab !== 'tickets' && !isCompleted ? (
+          {activeTab !== 'tickets' && !isSalesClosed ? (
             <Button
               type="button"
               size="sm"
               onClick={() => setActiveTab('tickets')}
             >
-              <Ticket className="size-4" />
               Đặt vé ngay
             </Button>
           ) : null}
@@ -169,14 +168,18 @@ export function PublicEventDetail({ slug }: { slug: string }) {
           <div className="flex flex-wrap items-center gap-2">
             {event.category ? (
               <Link href={`/categories/${event.category.slug}`}>
-                <Badge variant="outline" className="hover:bg-accent">
-                  <FolderKanban className="size-3" />
-                  {event.category.name}
-                </Badge>
+                <Badge variant="secondary">{event.category.name}</Badge>
               </Link>
             ) : null}
-            {isCompleted ? (
-              <Badge variant="secondary">Sự kiện đã kết thúc</Badge>
+            {saleStatus === 'ONGOING' ? (
+              <Badge
+                variant="outline"
+                className="border-amber-200 bg-amber-50 text-amber-700"
+              >
+                Đang diễn ra • Ngừng bán vé
+              </Badge>
+            ) : saleStatus === 'ENDED' ? (
+              <Badge variant="outline">Đã kết thúc</Badge>
             ) : null}
           </div>
 
@@ -185,92 +188,99 @@ export function PublicEventDetail({ slug }: { slug: string }) {
           </h1>
 
           {event.organizer?.organizationName ? (
-            <p className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
-              <Building2 className="size-4 text-primary" />
-              Đơn vị tổ chức:{' '}
+            <p className="text-sm text-muted-foreground">
+              Tổ chức bởi{' '}
               <strong className="font-medium text-foreground">
                 {event.organizer.organizationName}
               </strong>
             </p>
           ) : null}
         </div>
-      </div>
+      </FadeInUp>
 
       {/* Banner sự kiện */}
-      <Card className="p-0">
-        <div className="h-64 w-full overflow-hidden bg-muted/30 sm:h-80 lg:h-96">
-          <FallbackImage
-            src={event.bannerUrl}
-            alt={event.title}
-            className="h-full w-full object-cover"
-          />
-        </div>
-      </Card>
-
-      <Tabs
-        value={activeTab}
-        onValueChange={(value) => {
-          if (value === 'description' || value === 'tickets') {
-            setActiveTab(value);
-          }
-        }}
-        className="w-full space-y-6"
-      >
-        <TabsList
-          variant="line"
-          className="w-full justify-start border-b border-border"
-        >
-          <TabsTrigger value="description">Mô tả</TabsTrigger>
-          <TabsTrigger value="tickets">Đặt vé</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="description">
-          <div className="grid gap-6 lg:grid-cols-3 lg:items-start">
-            {/* Cột trái: Giới thiệu sự kiện */}
-            <div className="min-w-0 lg:col-span-2">
-              <Card>
-                <CardHeader className="border-b">
-                  <CardTitle>Giới thiệu sự kiện</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <MarkdownRenderer content={event.description} />
-                </CardContent>
-              </Card>
-            </div>
-
-            {/* Cột phải: Thời gian, Địa điểm & Bản đồ */}
-            <div className="space-y-4">
-              <EventScheduleLocationCards
-                event={event}
-                mapCardTitle="Bản đồ địa điểm"
-                mapLinkLabel="Chỉ đường"
-                emptyMapText="Sự kiện chưa cập nhật tọa độ trên bản đồ."
-              />
-
-              {!isCompleted ? (
-                <Button
-                  type="button"
-                  onClick={() => setActiveTab('tickets')}
-                  className="w-full"
-                >
-                  <Ticket className="size-4" />
-                  Chọn vùng vé &amp; Đặt vé
-                </Button>
-              ) : null}
-            </div>
+      <FadeInUp delayMs={60}>
+        <Card className="overflow-hidden p-0">
+          <div className="h-64 w-full overflow-hidden bg-muted/30 sm:h-80 lg:h-96">
+            <FallbackImage
+              src={event.bannerUrl}
+              alt={event.title}
+              className="h-full w-full object-cover"
+            />
           </div>
-        </TabsContent>
+        </Card>
+      </FadeInUp>
 
-        <TabsContent value="tickets">
-          <PublicTicketSelector
-            key={event.id}
-            eventId={event.id}
-            seatMapUrl={ticketsData.seatMapUrl}
-            ticketTiers={ticketsData.ticketTiers}
-            isCompleted={isCompleted}
-          />
-        </TabsContent>
-      </Tabs>
+      <FadeInUp delayMs={100}>
+        <Tabs
+          value={activeTab}
+          onValueChange={(value) => {
+            if (value === 'description' || value === 'tickets') {
+              setActiveTab(value);
+            }
+          }}
+          className="w-full space-y-6"
+        >
+          <TabsList>
+            <TabsTrigger value="description">Mô tả</TabsTrigger>
+            <TabsTrigger value="tickets">
+              {isSalesClosed ? 'Thông tin vé' : 'Đặt vé'}
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="description">
+            <div className="grid gap-6 lg:grid-cols-3 lg:items-start">
+              {/* Cột trái: Giới thiệu sự kiện */}
+              <div className="min-w-0 lg:col-span-2">
+                <Card>
+                  <CardHeader className="border-b">
+                    <CardTitle>Giới thiệu sự kiện</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <MarkdownRenderer content={event.description} />
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* Cột phải: Thời gian, Địa điểm & Bản đồ */}
+              <div className="space-y-4">
+                <EventScheduleLocationCards
+                  event={event}
+                  mapCardTitle="Bản đồ địa điểm"
+                  mapLinkLabel="Chỉ đường"
+                  emptyMapText="Chưa có tọa độ bản đồ."
+                />
+
+                {!isSalesClosed ? (
+                  <Button
+                    type="button"
+                    onClick={() => setActiveTab('tickets')}
+                    className="w-full"
+                  >
+                    Chọn vùng vé &amp; Đặt vé
+                  </Button>
+                ) : (
+                  <Button type="button" variant="secondary" disabled className="w-full">
+                    {saleStatus === 'ONGOING'
+                      ? 'Sự kiện đang diễn ra — Ngừng bán vé'
+                      : 'Sự kiện đã kết thúc'}
+                  </Button>
+                )}
+              </div>
+            </div>
+          </TabsContent>
+
+          <TabsContent value="tickets">
+            <PublicTicketSelector
+              key={event.id}
+              eventId={event.id}
+              seatMapUrl={ticketsData.seatMapUrl}
+              ticketTiers={ticketsData.ticketTiers}
+              saleStatus={saleStatus}
+            />
+          </TabsContent>
+        </Tabs>
+      </FadeInUp>
     </div>
   );
 }

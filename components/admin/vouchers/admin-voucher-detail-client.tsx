@@ -5,6 +5,7 @@ import Link from 'next/link';
 import * as React from 'react';
 import { toast } from 'sonner';
 import { VoucherReasonDialog } from '@/components/admin/vouchers/voucher-reason-dialog';
+import { VoucherCodesTable } from '@/components/shared/voucher-codes-table';
 import { VoucherDetailOverview } from '@/components/shared/voucher-detail-overview';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -146,6 +147,7 @@ export function AdminVoucherDetailClient({
       <VoucherDetailOverview
         voucher={voucher}
         backHref="/admin/vouchers"
+        codesSection={<VoucherCodesTable mode="admin" voucherId={voucher.id} />}
         headerActions={
           <>
             {voucher.issuerType === 'PLATFORM' ? (

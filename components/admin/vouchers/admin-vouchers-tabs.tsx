@@ -67,7 +67,7 @@ export function AdminVouchersTabs() {
         }
         className="space-y-4"
       >
-        <TabsList variant="line" className="w-full justify-start border-b">
+        <TabsList>
           {TABS.map((item) => (
             <TabsTrigger key={item.value} value={item.value}>
               {item.label}

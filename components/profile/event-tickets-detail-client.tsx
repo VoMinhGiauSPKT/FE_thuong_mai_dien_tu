@@ -229,10 +229,7 @@ export function EventTicketsDetailClient({ eventId }: { eventId: number }) {
           }}
           className="w-full"
         >
-          <TabsList
-            variant="line"
-            className="w-full justify-start border-b border-border"
-          >
+          <TabsList>
             <TabsTrigger value="ALL">Tất cả ({tickets.length})</TabsTrigger>
             <TabsTrigger value="VALID">
               Còn hiệu lực ({validCount})

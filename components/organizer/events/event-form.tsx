@@ -537,10 +537,7 @@ export function EventForm({ initialEvent }: EventFormProps) {
         }}
         className="w-full space-y-6"
       >
-        <TabsList
-          variant="line"
-          className="w-full justify-start border-b border-border"
-        >
+        <TabsList>
           <TabsTrigger value="overview">Tổng quan</TabsTrigger>
           <TabsTrigger value="tickets">Vùng vé &amp; Sơ đồ</TabsTrigger>
         </TabsList>

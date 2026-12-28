@@ -40,18 +40,21 @@ function VoucherOptionCard({
   voucher: Voucher;
   subtotalAmount: number;
   isSelected: boolean;
-  onSelect: (code: string) => void;
+  onSelect: (voucherId: number) => void;
 }) {
   const remaining = Math.max(0, voucher.usageLimit - voucher.usedCount);
   const isExhausted = remaining === 0;
+  const alreadyUsed = Boolean(voucher.usedByCurrentUser);
   const notEnoughSubtotal =
     subtotalAmount > 0 && subtotalAmount < voucher.minOrderAmount;
 
   return (
     <button
       type="button"
-      disabled={subtotalAmount <= 0 || isExhausted || notEnoughSubtotal}
-      onClick={() => onSelect(voucher.code)}
+      disabled={
+        subtotalAmount <= 0 || isExhausted || alreadyUsed || notEnoughSubtotal
+      }
+      onClick={() => onSelect(voucher.id)}
       className={`block w-full rounded-xl border p-3.5 text-left transition-colors ${
         isSelected
           ? 'border-primary bg-accent/70'
@@ -88,7 +91,11 @@ function VoucherOptionCard({
         className="mt-2.5"
       />
 
-      {notEnoughSubtotal ? (
+      {alreadyUsed ? (
+        <p className="mt-1.5 text-[11px] font-medium text-muted-foreground">
+          Bạn đã sử dụng ưu đãi này
+        </p>
+      ) : notEnoughSubtotal ? (
         <p className="mt-1.5 text-[11px] font-medium text-amber-700">
           Mua thêm {formatCurrencyVnd(voucher.minOrderAmount - subtotalAmount)}{' '}
           để dùng mã này
@@ -113,8 +120,11 @@ export function EventVoucherPicker({
 
   React.useEffect(() => {
     let ignore = false;
-    void vouchersService
-      .getAvailableForEvent(eventId)
+    const req = getAccessToken()
+      ? vouchersService.getMyAvailableForEvent(eventId)
+      : vouchersService.getAvailableForEvent(eventId);
+
+    void req
       .then((data) => {
         if (!ignore) setAvailable(data);
       })
@@ -126,18 +136,30 @@ export function EventVoucherPicker({
     };
   }, [eventId]);
 
-  const appliedCode = appliedPreview?.voucher.code ?? null;
+  const appliedKey = appliedPreview
+    ? appliedPreview.voucher.isExactCode
+      ? `code:${appliedPreview.voucher.code}`
+      : `id:${appliedPreview.voucher.id}`
+    : null;
 
   React.useEffect(() => {
-    if (!appliedCode || subtotalAmount <= 0) return;
+    if (!appliedKey || subtotalAmount <= 0) return;
+
+    const payload = appliedKey.startsWith('code:')
+      ? {
+          eventId,
+          subtotalAmount,
+          voucherCode: appliedKey.slice(5),
+        }
+      : {
+          eventId,
+          subtotalAmount,
+          voucherId: Number(appliedKey.slice(3)),
+        };
 
     let ignore = false;
     void vouchersService
-      .preview({
-        eventId,
-        subtotalAmount,
-        voucherCode: appliedCode,
-      })
+      .preview(payload)
       .then((res) => {
         if (!ignore) onAppliedChange(res);
       })
@@ -154,11 +176,13 @@ export function EventVoucherPicker({
     return () => {
       ignore = true;
     };
-  }, [eventId, subtotalAmount, appliedCode, onAppliedChange]);
+  }, [eventId, subtotalAmount, appliedKey, onAppliedChange]);
 
-  async function applyCode(rawCode: string) {
-    const trimmed = rawCode.trim().toUpperCase();
-    if (!trimmed || applying) return;
+  async function runPreview(params: {
+    voucherCode?: string;
+    voucherId?: number;
+  }) {
+    if (applying) return;
 
     if (subtotalAmount <= 0) {
       toast.info('Vui lòng chọn vé trước khi áp mã');
@@ -175,13 +199,13 @@ export function EventVoucherPicker({
       const res = await vouchersService.preview({
         eventId,
         subtotalAmount,
-        voucherCode: trimmed,
+        ...params,
       });
       onAppliedChange(res);
       setCodeInput(res.voucher.code);
       setPickerOpen(false);
       toast.success(
-        `Đã áp mã ${res.voucher.code} (-${formatCurrencyVnd(res.discountAmount)})`,
+        `Đã áp ưu đãi ${res.voucher.code} (-${formatCurrencyVnd(res.discountAmount)})`,
       );
     } catch (err) {
       if (err instanceof SessionExpiredError) return;
@@ -191,6 +215,12 @@ export function EventVoucherPicker({
     } finally {
       setApplying(false);
     }
+  }
+
+  function handleApplyTypedCode() {
+    const trimmed = codeInput.trim().toUpperCase();
+    if (!trimmed) return;
+    void runPreview({ voucherCode: trimmed });
   }
 
   function handleClear() {
@@ -259,7 +289,7 @@ export function EventVoucherPicker({
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
                 e.preventDefault();
-                void applyCode(codeInput);
+                handleApplyTypedCode();
               }
             }}
             placeholder="Nhập mã ưu đãi"
@@ -272,7 +302,7 @@ export function EventVoucherPicker({
             disabled={
               disabled || subtotalAmount <= 0 || !codeInput.trim() || applying
             }
-            onClick={() => void applyCode(codeInput)}
+            onClick={handleApplyTypedCode}
             className="h-9 shrink-0 px-3.5"
           >
             {applying ? (
@@ -302,8 +332,8 @@ export function EventVoucherPicker({
                     key={voucher.id}
                     voucher={voucher}
                     subtotalAmount={subtotalAmount}
-                    isSelected={appliedCode === voucher.code}
-                    onSelect={(code) => void applyCode(code)}
+                    isSelected={activePreview?.voucher.id === voucher.id}
+                    onSelect={(voucherId) => void runPreview({ voucherId })}
                   />
                 ))}
               </div>
@@ -319,8 +349,8 @@ export function EventVoucherPicker({
                     key={voucher.id}
                     voucher={voucher}
                     subtotalAmount={subtotalAmount}
-                    isSelected={appliedCode === voucher.code}
-                    onSelect={(code) => void applyCode(code)}
+                    isSelected={activePreview?.voucher.id === voucher.id}
+                    onSelect={(voucherId) => void runPreview({ voucherId })}
                   />
                 ))}
               </div>

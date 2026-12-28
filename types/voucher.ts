@@ -9,6 +9,7 @@ export type VoucherStatus =
   | 'PAUSED'
   | 'REJECTED'
   | 'LOCKED_BY_ADMIN';
+export type VoucherCodeStatus = 'AVAILABLE' | 'RESERVED' | 'USED';
 
 export interface VoucherEventRef {
   id: number;
@@ -59,6 +60,30 @@ export interface Voucher {
   isUpcoming: boolean;
   paidUsageCount: number;
   totalDiscountGranted: number;
+  usedByCurrentUser?: boolean;
+}
+
+export interface VoucherCodeItem {
+  id: number;
+  voucherId: number;
+  code: string;
+  status: VoucherCodeStatus;
+  orderId: number | null;
+  userId: number | null;
+  discountAmount: number;
+  reservedAt: string | null;
+  usedAt: string | null;
+  createdAt: string;
+  user?: {
+    id: number;
+    fullName: string;
+    email: string;
+  } | null;
+  order?: {
+    id: number;
+    orderCode: string;
+    status: string;
+  } | null;
 }
 
 export interface OrganizerEventVoucherSummary {
@@ -78,7 +103,6 @@ export interface CreateOrganizerVoucherPayload {
   maxDiscountAmount?: number | null;
   minOrderAmount?: number;
   usageLimit: number;
-  perUserLimit?: number;
   visibility?: VoucherVisibility;
   startAt: string;
   endAt: string;
@@ -100,6 +124,11 @@ export interface GetVouchersParams extends PaginationParams {
   eventId?: number;
 }
 
+export interface GetVoucherCodesParams extends PaginationParams {
+  search?: string;
+  status?: VoucherCodeStatus;
+}
+
 export interface AvailableVouchersResponse {
   organizerVouchers: Voucher[];
   platformVouchers: Voucher[];
@@ -109,6 +138,7 @@ export interface VoucherPreviewResponse {
   voucher: {
     id: number;
     code: string;
+    isExactCode: boolean;
     name: string;
     issuerType: VoucherIssuerType;
     discountType: VoucherDiscountType;

@@ -1,17 +1,12 @@
 'use client';
 
-import {
-  ChevronLeft,
-  ChevronRight,
-  MapPin,
-  RotateCcw,
-  Search,
-} from 'lucide-react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import * as React from 'react';
 import { toast } from 'sonner';
 import { EventCard } from '@/components/events/event-card';
+import { FadeInUp } from '@/components/shared/fade-in-up';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import {
   Select,
@@ -271,113 +266,113 @@ export function PublicEventsBrowser({
   return (
     <div className="space-y-6">
       {/* Thanh lọc */}
-      <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 md:flex-row md:items-center">
-        <div className="relative flex-1">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={keyword}
-            onChange={(e) => {
-              setKeyword(e.target.value);
-              setPage(1);
-            }}
-            placeholder="Tìm theo tên sự kiện, địa điểm..."
-            className="pl-9"
-          />
-        </div>
+      <FadeInUp delayMs={50}>
+        <Card className="py-3">
+          <CardContent className="flex flex-col gap-3 px-4 md:flex-row md:items-center">
+            <Input
+              value={keyword}
+              onChange={(e) => {
+                setKeyword(e.target.value);
+                setPage(1);
+              }}
+              placeholder="Tìm tên sự kiện, địa điểm..."
+              className="flex-1"
+            />
 
-        {!lockedCategorySlug ? (
-          <Select
-            value={categorySlug || 'ALL'}
-            onValueChange={(value) => {
-              const nextCat = !value || value === 'ALL' ? '' : value;
-              setCategorySlug(nextCat);
-              setPage(1);
-              updateUrlParams({
-                q: keyword.trim(),
-                category: nextCat,
-                city: city.trim(),
-                page: 1,
-              });
-            }}
-          >
-            <SelectTrigger className="w-full md:w-52">
-              <SelectValue>{selectedCategoryLabel}</SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">Tất cả danh mục</SelectItem>
-              {categories.map((cat) => (
-                <SelectItem key={cat.id} value={cat.slug}>
-                  {cat.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        ) : null}
+            {!lockedCategorySlug ? (
+              <Select
+                value={categorySlug || 'ALL'}
+                onValueChange={(value) => {
+                  const nextCat = !value || value === 'ALL' ? '' : value;
+                  setCategorySlug(nextCat);
+                  setPage(1);
+                  updateUrlParams({
+                    q: keyword.trim(),
+                    category: nextCat,
+                    city: city.trim(),
+                    page: 1,
+                  });
+                }}
+              >
+                <SelectTrigger className="w-full md:w-52">
+                  <SelectValue>{selectedCategoryLabel}</SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="ALL">Tất cả danh mục</SelectItem>
+                  {categories.map((cat) => (
+                    <SelectItem key={cat.id} value={cat.slug}>
+                      {cat.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            ) : null}
 
-        <div className="relative w-full md:w-48">
-          <MapPin className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={city}
-            onChange={(e) => {
-              setCity(e.target.value);
-              setPage(1);
-            }}
-            placeholder="Thành phố..."
-            className="pl-9"
-          />
-        </div>
+            <Input
+              value={city}
+              onChange={(e) => {
+                setCity(e.target.value);
+                setPage(1);
+              }}
+              placeholder="Thành phố..."
+              className="w-full md:w-48"
+            />
 
-        {hasFilters ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={handleReset}
-            className="shrink-0"
-          >
-            <RotateCcw className="size-4" />
-            Xóa lọc
-          </Button>
-        ) : null}
-      </div>
+            {hasFilters ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={handleReset}
+                className="shrink-0"
+              >
+                Xóa lọc
+              </Button>
+            ) : null}
+          </CardContent>
+        </Card>
+      </FadeInUp>
 
       {/* Kết quả */}
       {loading ? (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 6 }).map((_, idx) => (
-            <div
-              key={idx}
-              className="space-y-3 overflow-hidden rounded-xl border border-border p-4"
-            >
-              <Skeleton className="aspect-[16/10] w-full rounded-lg" />
-              <Skeleton className="h-5 w-3/4" />
-              <Skeleton className="h-4 w-1/2" />
-              <Skeleton className="h-4 w-2/3" />
-            </div>
+            <Card key={idx} className="overflow-hidden p-4">
+              <div className="space-y-3">
+                <Skeleton className="aspect-[16/10] w-full rounded-lg" />
+                <Skeleton className="h-5 w-3/4" />
+                <Skeleton className="h-4 w-1/2" />
+                <Skeleton className="h-4 w-2/3" />
+              </div>
+            </Card>
           ))}
         </div>
       ) : events.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-muted/20 px-6 py-16 text-center">
-          <p className="text-base font-semibold text-foreground">
-            Chưa có sự kiện nào phù hợp
-          </p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Thử thay đổi từ khóa tìm kiếm hoặc chọn danh mục / thành phố khác.
-          </p>
-          {hasFilters ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={handleReset}
-              className="mt-4"
-            >
-              Xem tất cả sự kiện
-            </Button>
-          ) : null}
-        </div>
+        <FadeInUp>
+          <Card className="border-dashed">
+            <CardContent className="flex flex-col items-center justify-center py-14 text-center">
+              <p className="text-base font-semibold text-foreground">
+                Chưa có sự kiện phù hợp
+              </p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Thử đổi từ khóa hoặc bộ lọc khác.
+              </p>
+              {hasFilters ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleReset}
+                  className="mt-4"
+                >
+                  Xem tất cả sự kiện
+                </Button>
+              ) : null}
+            </CardContent>
+          </Card>
+        </FadeInUp>
       ) : (
-        <>
+        <FadeInUp delayMs={80} className="space-y-6">
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {events.map((event) => (
               <EventCard key={event.id} event={event} />
@@ -387,8 +382,7 @@ export function PublicEventsBrowser({
           {meta.pageCount > 1 ? (
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
               <p className="text-xs text-muted-foreground">
-                Hiển thị trang {meta.page} / {meta.pageCount} ({meta.total} sự
-                kiện)
+                Trang {meta.page} / {meta.pageCount} ({meta.total} sự kiện)
               </p>
 
               <div className="flex items-center gap-2">
@@ -408,7 +402,6 @@ export function PublicEventsBrowser({
                     });
                   }}
                 >
-                  <ChevronLeft className="size-4" />
                   Trang trước
                 </Button>
                 <Button
@@ -428,12 +421,11 @@ export function PublicEventsBrowser({
                   }}
                 >
                   Trang sau
-                  <ChevronRight className="size-4" />
                 </Button>
               </div>
             </div>
           ) : null}
-        </>
+        </FadeInUp>
       )}
     </div>
   );
