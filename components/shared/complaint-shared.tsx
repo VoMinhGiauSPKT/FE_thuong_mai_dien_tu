@@ -1,6 +1,6 @@
 'use client';
 
-import { Clock3, ShieldCheck, Ticket, X, ZoomIn } from 'lucide-react';
+import { Building2, Clock3, ShieldCheck, Ticket, X, ZoomIn } from 'lucide-react';
 import * as React from 'react';
 import { cn } from 'cn';
 import { FallbackImage } from '@/components/shared/fallback-image';
@@ -13,52 +13,47 @@ import {
 } from '@/components/ui/dialog';
 import { COMPLAINT_STATUS_DISPLAY } from '@/lib/constants';
 import { formatDateTime } from '@/lib/format';
-import type { AttendedTierSnapshot, ComplaintStatus } from '@/types/complaint';
+import type {
+  AttendedTierSnapshot,
+  ComplaintStatus,
+  ComplaintTarget,
+} from '@/types/complaint';
 
 export function ComplaintStatusBadge({
   status,
+  target = 'ADMIN',
   simplified = false,
+  prefix,
   pendingLabel,
   className,
 }: {
   status: ComplaintStatus;
+  target?: ComplaintTarget;
   simplified?: boolean;
+  prefix?: string;
   pendingLabel?: string;
   className?: string;
 }) {
-  if (simplified) {
-    const simplifiedMap: Record<
-      ComplaintStatus,
-      { label: string; className: string }
-    > = {
-      PENDING: {
-        label: 'Chờ được xử lý',
-        className: COMPLAINT_STATUS_DISPLAY.PENDING.className,
-      },
-      PROCESSING: {
-        label: 'Đang được xử lý',
-        className: COMPLAINT_STATUS_DISPLAY.PROCESSING.className,
-      },
-      RESOLVED: {
-        label: 'Đã được xử lý',
-        className: COMPLAINT_STATUS_DISPLAY.RESOLVED.className,
-      },
-    };
-    const item = simplifiedMap[status];
+  const isOrganizerStyle = target === 'ORGANIZER' || simplified;
 
-    return (
-      <Badge variant="outline" className={cn(item.className, className)}>
-        {item.label}
-      </Badge>
-    );
-  }
+  const baseDisplay = isOrganizerStyle
+    ? status === 'RESOLVED'
+      ? {
+          label: 'Đã xử lý',
+          className: COMPLAINT_STATUS_DISPLAY.RESOLVED.className,
+        }
+      : {
+          label: 'Chờ xử lý',
+          className: COMPLAINT_STATUS_DISPLAY.PENDING.className,
+        }
+    : COMPLAINT_STATUS_DISPLAY[status];
 
-  const display = COMPLAINT_STATUS_DISPLAY[status];
-  const label =
-    status === 'PENDING' && pendingLabel ? pendingLabel : display.label;
+  const resolvedText =
+    status === 'PENDING' && pendingLabel ? pendingLabel : baseDisplay.label;
+  const label = prefix ? `${prefix} · ${resolvedText}` : resolvedText;
 
   return (
-    <Badge variant="outline" className={cn(display.className, className)}>
+    <Badge variant="outline" className={cn(baseDisplay.className, className)}>
       {label}
     </Badge>
   );
@@ -155,20 +150,63 @@ export function ComplaintImageBox({
 }
 
 export function ComplaintRepliesSection({
+  target = 'ADMIN',
   status,
-  adminReply,
-  adminRepliedAt,
+  organizerReply = null,
+  organizerRepliedAt = null,
+  adminReply = null,
+  adminRepliedAt = null,
   showPendingPlaceholder = false,
   isInProgress = false,
   viewer = 'customer',
 }: {
+  target?: ComplaintTarget;
   status?: ComplaintStatus;
-  adminReply: string | null;
-  adminRepliedAt: string | null;
+  organizerReply?: string | null;
+  organizerRepliedAt?: string | null;
+  adminReply?: string | null;
+  adminRepliedAt?: string | null;
   showPendingPlaceholder?: boolean;
   isInProgress?: boolean;
   viewer?: 'customer' | 'organizer';
 }) {
+  if (target === 'ORGANIZER') {
+    const trimmedOrgReply = organizerReply?.trim() ?? '';
+    if (!trimmedOrgReply) {
+      if (!showPendingPlaceholder) return null;
+
+      return (
+        <div className="flex items-start gap-2.5 rounded-lg border border-dashed border-border bg-muted/25 p-3 text-xs text-muted-foreground">
+          <Clock3 className="mt-0.5 size-4 shrink-0 text-amber-600" />
+          <p>
+            {viewer === 'organizer'
+              ? 'Khiếu nại này đang chờ bạn phản hồi.'
+              : 'Khiếu nại của bạn đã được gửi tới Nhà tổ chức và đang chờ phản hồi.'}
+          </p>
+        </div>
+      );
+    }
+
+    return (
+      <div className="space-y-2 rounded-lg border border-emerald-200/80 bg-emerald-50/50 p-3.5 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-1.5 font-semibold text-foreground">
+            <Building2 className="size-3.5 text-emerald-600" />
+            Phản hồi xử lý từ Nhà tổ chức
+            {organizerRepliedAt ? (
+              <span className="font-normal text-muted-foreground">
+                · {formatDateTime(organizerRepliedAt)}
+              </span>
+            ) : null}
+          </span>
+        </div>
+        <p className="whitespace-pre-line text-foreground/90">
+          {trimmedOrgReply}
+        </p>
+      </div>
+    );
+  }
+
   const trimmedReply = adminReply?.trim() ?? '';
   const hasAdminResult = Boolean(trimmedReply);
   const inProgress = status ? status === 'PROCESSING' : isInProgress;

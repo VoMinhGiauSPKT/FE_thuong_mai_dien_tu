@@ -162,7 +162,10 @@ function CustomerComplaintsTable({ categories }: { categories: Category[] }) {
             >
               {data.map((item) => {
                 const event = item.event;
-                const complaint = item.complaint;
+                const organizerComplaint = item.organizerComplaint;
+                const adminComplaint = item.adminComplaint;
+                const hasAnyComplaint =
+                  item.hasOrganizerComplaint || item.hasAdminComplaint;
                 const title = event?.title ?? `Sự kiện #${item.eventId}`;
 
                 return (
@@ -189,14 +192,26 @@ function CustomerComplaintsTable({ categories }: { categories: Category[] }) {
                                 {event.category.name}
                               </Badge>
                             ) : null}
-                            {complaint ? (
+
+                            {organizerComplaint ? (
                               <ComplaintStatusBadge
-                                status={complaint.status}
-                                pendingLabel="Đã khiếu nại"
+                                target="ORGANIZER"
+                                status={organizerComplaint.status}
+                                prefix="BTC"
                               />
-                            ) : (
+                            ) : null}
+
+                            {adminComplaint ? (
+                              <ComplaintStatusBadge
+                                target="ADMIN"
+                                status={adminComplaint.status}
+                                prefix="Quản trị"
+                              />
+                            ) : null}
+
+                            {!hasAnyComplaint ? (
                               <Badge variant="secondary">Chưa khiếu nại</Badge>
-                            )}
+                            ) : null}
                           </div>
 
                           <h2 className="line-clamp-1 text-sm font-semibold text-foreground">
@@ -226,12 +241,12 @@ function CustomerComplaintsTable({ categories }: { categories: Category[] }) {
                         <Link
                           href={`/profile/complaints/${item.eventId}`}
                           className={buttonVariants({
-                            variant: item.hasComplaint ? 'outline' : 'default',
+                            variant: hasAnyComplaint ? 'outline' : 'default',
                             size: 'sm',
                             className: 'w-full sm:w-auto',
                           })}
                         >
-                          {item.hasComplaint ? 'Xem chi tiết' : 'Gửi khiếu nại'}
+                          {hasAnyComplaint ? 'Xem / Khiếu nại' : 'Gửi khiếu nại'}
                           <ArrowRight className="size-4" />
                         </Link>
                       </div>

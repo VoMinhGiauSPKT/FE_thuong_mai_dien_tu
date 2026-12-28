@@ -1,8 +1,10 @@
 'use client';
 
+import { cn } from 'cn';
 import {
   AlertTriangle,
   ArrowLeft,
+  Building2,
   CalendarClock,
   Camera,
   Check,
@@ -11,13 +13,13 @@ import {
   MessageSquareWarning,
   Pencil,
   RotateCcw,
+  ShieldCheck,
   Tag,
   Trash2,
 } from 'lucide-react';
 import Link from 'next/link';
 import * as React from 'react';
 import { toast } from 'sonner';
-import { cn } from 'cn';
 import {
   ComplaintImageBox,
   ComplaintRepliesSection,
@@ -32,6 +34,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { SessionExpiredError } from '@/lib/api';
 import {
@@ -45,10 +48,51 @@ import { validateUploadImageFile } from '@/lib/upload';
 import { complaintsService } from '@/services/complaints.service';
 import { useProfileComplaintsStore } from '@/stores/profile-complaints.store';
 import type {
+  ComplaintTarget,
   CustomerComplaint,
   CustomerComplaintEventItem,
   UsedTicketTierSummary,
 } from '@/types/complaint';
+
+const TARGET_CHANNEL_META: Record<
+  ComplaintTarget,
+  {
+    tabLabel: string;
+    createTitle: string;
+    editTitle: string;
+    helperNote: string;
+    titlePlaceholder: string;
+    contentPlaceholder: string;
+    lockedMessage: string;
+  }
+> = {
+  ORGANIZER: {
+    tabLabel: 'Khiếu nại Nhà tổ chức',
+    createTitle: 'Gửi khiếu nại tới Nhà tổ chức',
+    editTitle: 'Chỉnh sửa khiếu nại gửi Nhà tổ chức',
+    helperNote:
+      'Gửi trực tiếp tới Nhà tổ chức về vấn đề gặp phải tại sự kiện (ví dụ: ghế hư, chỗ ngồi bốc mùi, âm thanh, vệ sinh...). Quản trị viên không xem khiếu nại này.',
+    titlePlaceholder:
+      'Ví dụ: Ghế ngồi khu VIP bị hư hoặc khu vực ngồi có mùi khó chịu...',
+    contentPlaceholder:
+      'Mô tả rõ vị trí, vấn đề gặp phải tại sự kiện để Nhà tổ chức tiếp nhận và phản hồi...',
+    lockedMessage:
+      'Khiếu nại đã được Nhà tổ chức phản hồi xử lý nên không thể chỉnh sửa hoặc xóa.',
+  },
+  ADMIN: {
+    tabLabel: 'Khiếu nại Quản trị viên',
+    createTitle: 'Gửi khiếu nại tới Quản trị viên',
+    editTitle: 'Chỉnh sửa khiếu nại gửi Quản trị viên',
+    helperNote:
+      'Gửi riêng tới Quản trị viên hệ thống để kiểm tra và xử lý. Nhà tổ chức không xem khiếu nại này.',
+    titlePlaceholder:
+      'Ví dụ: Ban tổ chức từ chối hỗ trợ sai cam kết vé hoặc cần hỗ trợ hoàn tiền...',
+    contentPlaceholder:
+      'Mô tả rõ sự cố, bằng chứng và yêu cầu hỗ trợ để Quản trị viên xem xét xử lý...',
+    lockedMessage:
+      'Khiếu nại đã được Quản trị viên tiếp nhận hoặc đã xử lý nên không thể chỉnh sửa hoặc xóa.',
+  },
+};
 
 function resolveInitialSelectedTierIds(
   usedTiers: UsedTicketTierSummary[],
@@ -66,18 +110,21 @@ function resolveInitialSelectedTierIds(
 }
 
 function ComplaintFormPanel({
+  target,
   item,
   existingComplaint,
   isEditing,
   onCancelEdit,
   onSaved,
 }: {
+  target: ComplaintTarget;
   item: CustomerComplaintEventItem;
   existingComplaint: CustomerComplaint | null;
   isEditing: boolean;
   onCancelEdit: () => void;
   onSaved: () => void;
 }) {
+  const channelMeta = TARGET_CHANNEL_META[target];
   const usedTiers = item.usedTiers;
   const [title, setTitle] = React.useState(
     () => existingComplaint?.title ?? '',
@@ -96,6 +143,8 @@ function ComplaintFormPanel({
 
   const fileInputRef = React.useRef<HTMLInputElement | null>(null);
   const busy = submitting || uploadingImage;
+  const titleInputId = `complaint-title-${target.toLowerCase()}`;
+  const contentInputId = `complaint-content-${target.toLowerCase()}`;
 
   const toggleTier = (tierId: number) => {
     const next = selectedTierIds.includes(tierId)
@@ -103,7 +152,9 @@ function ComplaintFormPanel({
       : [...selectedTierIds, tierId];
     setSelectedTierIds(next);
     if (next.length === 0) {
-      toast.warning('Vui lòng giữ chọn ít nhất 1 hạng vé liên quan đến khiếu nại');
+      toast.warning(
+        'Vui lòng giữ chọn ít nhất 1 hạng vé liên quan đến khiếu nại',
+      );
     }
   };
 
@@ -175,6 +226,7 @@ function ComplaintFormPanel({
       } else {
         const res = await complaintsService.createComplaint({
           eventId: item.eventId,
+          target,
           title: trimmedTitle,
           content: trimmedContent,
           selectedTierIds,
@@ -198,8 +250,9 @@ function ComplaintFormPanel({
       <CardHeader className="border-b border-border/60">
         <CardTitle className="flex items-center gap-2 text-base">
           <MessageSquareWarning className="size-4 text-primary" />
-          {isEditing ? 'Chỉnh sửa khiếu nại' : 'Gửi khiếu nại mới'}
+          {isEditing ? channelMeta.editTitle : channelMeta.createTitle}
         </CardTitle>
+        <p className="text-xs text-muted-foreground">{channelMeta.helperNote}</p>
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -251,36 +304,36 @@ function ComplaintFormPanel({
 
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2">
-              <Label htmlFor="complaint-title">Tiêu đề khiếu nại</Label>
+              <Label htmlFor={titleInputId}>Tiêu đề khiếu nại</Label>
               <span className="text-xs text-muted-foreground">
                 {title.length}/{MAX_COMPLAINT_TITLE_LENGTH}
               </span>
             </div>
             <Input
-              id="complaint-title"
+              id={titleInputId}
               value={title}
               disabled={busy}
               maxLength={MAX_COMPLAINT_TITLE_LENGTH}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="Ví dụ: Khu vực VIP bị khuất tầm nhìn hoặc thiếu suất nước..."
+              placeholder={channelMeta.titlePlaceholder}
             />
           </div>
 
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2">
-              <Label htmlFor="complaint-content">Nội dung chi tiết</Label>
+              <Label htmlFor={contentInputId}>Nội dung chi tiết</Label>
               <span className="text-xs text-muted-foreground">
                 {content.length}/{MAX_COMPLAINT_CONTENT_LENGTH}
               </span>
             </div>
             <Textarea
-              id="complaint-content"
+              id={contentInputId}
               rows={5}
               value={content}
               disabled={busy}
               maxLength={MAX_COMPLAINT_CONTENT_LENGTH}
               onChange={(e) => setContent(e.target.value)}
-              placeholder="Mô tả rõ vấn đề gặp phải, thời điểm xảy ra và mong muốn hỗ trợ..."
+              placeholder={channelMeta.contentPlaceholder}
             />
           </div>
 
@@ -347,7 +400,198 @@ function ComplaintFormPanel({
   );
 }
 
-export function CustomerComplaintWorkspace({ eventId }: { eventId: number }) {
+function ComplaintTargetSection({
+  target,
+  item,
+  complaint,
+  onRefresh,
+}: {
+  target: ComplaintTarget;
+  item: CustomerComplaintEventItem;
+  complaint: CustomerComplaint | null;
+  onRefresh: () => void;
+}) {
+  const [isEditing, setIsEditing] = React.useState(false);
+  const [confirmDelete, setConfirmDelete] = React.useState(false);
+  const [deleting, setDeleting] = React.useState(false);
+  const channelMeta = TARGET_CHANNEL_META[target];
+
+  async function handleConfirmDelete() {
+    if (!complaint) return;
+
+    setDeleting(true);
+    try {
+      const res = await complaintsService.deleteMyComplaint(complaint.id);
+      toast.success(res.message);
+      setConfirmDelete(false);
+      setIsEditing(false);
+      onRefresh();
+    } catch (err) {
+      if (err instanceof SessionExpiredError) return;
+      toast.error(
+        err instanceof Error ? err.message : 'Không thể xóa khiếu nại',
+      );
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  if (!complaint || isEditing) {
+    return (
+      <ComplaintFormPanel
+        key={`${item.eventId}-${target}-${complaint?.id ?? 'new'}-${complaint?.updatedAt ?? 'none'}-${isEditing ? 'edit' : 'create'}`}
+        target={target}
+        item={item}
+        existingComplaint={complaint}
+        isEditing={isEditing}
+        onCancelEdit={() => setIsEditing(false)}
+        onSaved={() => {
+          setIsEditing(false);
+          onRefresh();
+        }}
+      />
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      {complaint.isLocked ? (
+        <Alert
+          variant="destructive"
+          className="border-destructive/30 bg-destructive/5"
+        >
+          <AlertTriangle className="size-4" />
+          <AlertDescription className="text-xs font-medium">
+            {channelMeta.lockedMessage}
+          </AlertDescription>
+        </Alert>
+      ) : null}
+
+      <Card size="sm">
+        <CardHeader className="border-b border-border/60">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <CardTitle className="text-base">{complaint.title}</CardTitle>
+                <ComplaintStatusBadge
+                  target={target}
+                  status={complaint.status}
+                  pendingLabel="Đã gửi"
+                />
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Gửi lúc {formatDateTime(complaint.createdAt)}
+                {complaint.updatedAt !== complaint.createdAt
+                  ? ` · Cập nhật ${formatDateTime(complaint.updatedAt)}`
+                  : ''}
+              </p>
+            </div>
+
+            {complaint.canEdit || complaint.canDelete ? (
+              <div className="flex flex-wrap items-center gap-2">
+                {confirmDelete ? (
+                  <>
+                    <span className="text-xs font-medium text-destructive">
+                      Xác nhận xóa khiếu nại này?
+                    </span>
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      size="sm"
+                      disabled={deleting}
+                      onClick={handleConfirmDelete}
+                    >
+                      {deleting ? (
+                        <Loader2 className="size-4 animate-spin" />
+                      ) : null}
+                      Xác nhận xóa
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={deleting}
+                      onClick={() => setConfirmDelete(false)}
+                    >
+                      Hủy
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    {complaint.canEdit ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setIsEditing(true)}
+                      >
+                        <Pencil className="size-4" />
+                        Chỉnh sửa
+                      </Button>
+                    ) : null}
+                    {complaint.canDelete ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="text-destructive hover:text-destructive"
+                        onClick={() => setConfirmDelete(true)}
+                      >
+                        <Trash2 className="size-4" />
+                        Xóa
+                      </Button>
+                    ) : null}
+                  </>
+                )}
+              </div>
+            ) : null}
+          </div>
+        </CardHeader>
+
+        <CardContent className="space-y-4">
+          <ComplaintTierBadges attendedTiers={complaint.attendedTiers} />
+
+          <div className="space-y-1.5">
+            <p className="text-xs font-medium text-muted-foreground">
+              Nội dung khiếu nại
+            </p>
+            <p className="whitespace-pre-line text-sm leading-relaxed text-foreground">
+              {complaint.content}
+            </p>
+          </div>
+
+          {complaint.imageUrl ? (
+            <div className="space-y-1.5">
+              <p className="text-xs font-medium text-muted-foreground">
+                Ảnh minh chứng
+              </p>
+              <ComplaintImageBox imageUrl={complaint.imageUrl} />
+            </div>
+          ) : null}
+
+          <ComplaintRepliesSection
+            target={target}
+            status={complaint.status}
+            organizerReply={complaint.organizerReply}
+            organizerRepliedAt={complaint.organizerRepliedAt}
+            adminReply={complaint.adminReply}
+            adminRepliedAt={complaint.adminRepliedAt}
+            showPendingPlaceholder
+            isInProgress={complaint.status === 'PROCESSING'}
+          />
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+export function CustomerComplaintWorkspace({
+  eventId,
+  initialTarget = 'ORGANIZER',
+}: {
+  eventId: number;
+  initialTarget?: ComplaintTarget;
+}) {
   const isValidEventId = Number.isInteger(eventId) && eventId >= 1;
   const setActiveEventTitle = useProfileComplaintsStore(
     (state) => state.setActiveEventTitle,
@@ -361,9 +605,8 @@ export function CustomerComplaintWorkspace({ eventId }: { eventId: number }) {
     isValidEventId ? null : 'Mã sự kiện không hợp lệ',
   );
   const [reloadTick, setReloadTick] = React.useState(0);
-  const [isEditing, setIsEditing] = React.useState(false);
-  const [confirmDelete, setConfirmDelete] = React.useState(false);
-  const [deleting, setDeleting] = React.useState(false);
+  const [activeTarget, setActiveTarget] =
+    React.useState<ComplaintTarget>(initialTarget);
 
   React.useEffect(() => {
     if (!isValidEventId) {
@@ -403,26 +646,6 @@ export function CustomerComplaintWorkspace({ eventId }: { eventId: number }) {
       setActiveEventTitle(null);
     };
   }, [eventId, isValidEventId, reloadTick, setActiveEventTitle]);
-
-  async function handleConfirmDelete() {
-    if (!item?.complaint) return;
-
-    setDeleting(true);
-    try {
-      const res = await complaintsService.deleteMyComplaint(item.complaint.id);
-      toast.success(res.message);
-      setConfirmDelete(false);
-      setIsEditing(false);
-      setReloadTick((prev) => prev + 1);
-    } catch (err) {
-      if (err instanceof SessionExpiredError) return;
-      toast.error(
-        err instanceof Error ? err.message : 'Không thể xóa khiếu nại',
-      );
-    } finally {
-      setDeleting(false);
-    }
-  }
 
   if (loading) {
     return (
@@ -467,8 +690,6 @@ export function CustomerComplaintWorkspace({ eventId }: { eventId: number }) {
   }
 
   const event = item.event;
-  const complaint = item.complaint;
-  const showForm = !complaint || isEditing;
 
   return (
     <div className="max-w-4xl space-y-3.5">
@@ -530,145 +751,67 @@ export function CustomerComplaintWorkspace({ eventId }: { eventId: number }) {
         </CardContent>
       </Card>
 
-      {showForm ? (
-        <ComplaintFormPanel
-          key={`${item.eventId}-${complaint?.id ?? 'new'}-${complaint?.updatedAt ?? 'none'}-${isEditing ? 'edit' : 'create'}`}
-          item={item}
-          existingComplaint={complaint}
-          isEditing={isEditing}
-          onCancelEdit={() => setIsEditing(false)}
-          onSaved={() => {
-            setIsEditing(false);
-            setReloadTick((prev) => prev + 1);
-          }}
-        />
-      ) : (
-        <div className="space-y-4">
-          {complaint.isLocked ? (
-            <Alert
-              variant="destructive"
-              className="border-destructive/30 bg-destructive/5"
-            >
-              <AlertTriangle className="size-4" />
-              <AlertDescription className="text-xs font-medium">
-                Khiếu nại đã được Quản trị viên tiếp nhận hoặc đã xử lý nên
-                không thể chỉnh sửa hoặc xóa.
-              </AlertDescription>
-            </Alert>
-          ) : null}
-
-          <Card size="sm">
-          <CardHeader className="border-b border-border/60">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="space-y-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <CardTitle className="text-base">{complaint.title}</CardTitle>
-                  <ComplaintStatusBadge
-                    status={complaint.status}
-                    pendingLabel="Đã khiếu nại"
-                  />
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  Gửi lúc {formatDateTime(complaint.createdAt)}
-                  {complaint.updatedAt !== complaint.createdAt
-                    ? ` · Cập nhật ${formatDateTime(complaint.updatedAt)}`
-                    : ''}
-                </p>
-              </div>
-
-              {complaint.canEdit || complaint.canDelete ? (
-                <div className="flex flex-wrap items-center gap-2">
-                  {confirmDelete ? (
-                    <>
-                      <span className="text-xs font-medium text-destructive">
-                        Xác nhận xóa khiếu nại này?
-                      </span>
-                      <Button
-                        type="button"
-                        variant="destructive"
-                        size="sm"
-                        disabled={deleting}
-                        onClick={handleConfirmDelete}
-                      >
-                        {deleting ? (
-                          <Loader2 className="size-4 animate-spin" />
-                        ) : null}
-                        Xác nhận xóa
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        disabled={deleting}
-                        onClick={() => setConfirmDelete(false)}
-                      >
-                        Hủy
-                      </Button>
-                    </>
-                  ) : (
-                    <>
-                      {complaint.canEdit ? (
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => setIsEditing(true)}
-                        >
-                          <Pencil className="size-4" />
-                          Chỉnh sửa
-                        </Button>
-                      ) : null}
-                      {complaint.canDelete ? (
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          className="text-destructive hover:text-destructive"
-                          onClick={() => setConfirmDelete(true)}
-                        >
-                          <Trash2 className="size-4" />
-                          Xóa
-                        </Button>
-                      ) : null}
-                    </>
-                  )}
-                </div>
-              ) : null}
-            </div>
-          </CardHeader>
-
-          <CardContent className="space-y-4">
-            <ComplaintTierBadges attendedTiers={complaint.attendedTiers} />
-
-            <div className="space-y-1.5">
-              <p className="text-xs font-medium text-muted-foreground">
-                Nội dung khiếu nại
-              </p>
-              <p className="whitespace-pre-line text-sm leading-relaxed text-foreground">
-                {complaint.content}
-              </p>
-            </div>
-
-            {complaint.imageUrl ? (
-              <div className="space-y-1.5">
-                <p className="text-xs font-medium text-muted-foreground">
-                  Ảnh minh chứng
-                </p>
-                <ComplaintImageBox imageUrl={complaint.imageUrl} />
-              </div>
+      <Tabs
+        value={activeTarget}
+        onValueChange={(value) => {
+          if (value === 'ORGANIZER' || value === 'ADMIN') {
+            setActiveTarget(value);
+          }
+        }}
+        className="space-y-3"
+      >
+        <TabsList className="h-auto w-full flex-wrap justify-start gap-1 p-1 sm:w-fit">
+          <TabsTrigger value="ORGANIZER" className="px-3 py-1.5">
+            <Building2 className="size-4" />
+            <span>Khiếu nại Nhà tổ chức</span>
+            {item.organizerComplaint ? (
+              <Badge
+                variant="outline"
+                className="ml-1 border-primary/30 bg-primary/10 px-1.5 py-0 text-[10px] text-primary"
+              >
+                {item.organizerComplaint.status === 'RESOLVED'
+                  ? 'Đã xử lý'
+                  : 'Đã gửi'}
+              </Badge>
             ) : null}
+          </TabsTrigger>
 
-            <ComplaintRepliesSection
-              status={complaint.status}
-              adminReply={complaint.adminReply}
-              adminRepliedAt={complaint.adminRepliedAt}
-              showPendingPlaceholder
-              isInProgress={complaint.status === 'PROCESSING'}
-            />
-          </CardContent>
-        </Card>
-        </div>
-      )}
+          <TabsTrigger value="ADMIN" className="px-3 py-1.5">
+            <ShieldCheck className="size-4" />
+            <span>Khiếu nại Quản trị viên</span>
+            {item.adminComplaint ? (
+              <Badge
+                variant="outline"
+                className="ml-1 border-primary/30 bg-primary/10 px-1.5 py-0 text-[10px] text-primary"
+              >
+                {item.adminComplaint.status === 'RESOLVED'
+                  ? 'Đã xử lý'
+                  : item.adminComplaint.status === 'PROCESSING'
+                    ? 'Đang xử lý'
+                    : 'Đã gửi'}
+              </Badge>
+            ) : null}
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="ORGANIZER">
+          <ComplaintTargetSection
+            target="ORGANIZER"
+            item={item}
+            complaint={item.organizerComplaint}
+            onRefresh={() => setReloadTick((prev) => prev + 1)}
+          />
+        </TabsContent>
+
+        <TabsContent value="ADMIN">
+          <ComplaintTargetSection
+            target="ADMIN"
+            item={item}
+            complaint={item.adminComplaint}
+            onRefresh={() => setReloadTick((prev) => prev + 1)}
+          />
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }
