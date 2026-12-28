@@ -137,17 +137,81 @@ export interface AdminDashboardOverview {
   };
 }
 
+export interface SlowRouteMetric {
+  method: string;
+  route: string;
+  count: number;
+  avgMs: number;
+  p95Ms: number;
+  maxMs: number;
+  slowCount: number;
+  error5xxCount: number;
+  error4xxCount: number;
+}
+
+export interface ErrorRouteMetric {
+  method: string;
+  route: string;
+  count: number;
+  error5xxCount: number;
+  error4xxCount: number;
+  lastStatusCode: number;
+  error5xxRate: number;
+}
+
+export interface SystemDiagnosticItem {
+  id: string;
+  level: 'ok' | 'warning' | 'critical';
+  metric: string;
+  currentValue: string;
+  targetValue: string;
+  title: string;
+  cause: string;
+  action: string;
+}
+
 export interface SystemHealthMetrics {
   uptimeSeconds: number;
   startedAt: string;
   totalRequests: number;
+  sampleSize: number;
+  rps1m: number;
+  activeRequests: number;
+  availabilityRate: number;
   errorRate: number;
+  clientErrorRate: number;
+  sloComplianceRate: number;
+  slowRequestsCount: number;
+  avgLatencyMs: number;
+  p50LatencyMs: number;
   p95LatencyMs: number;
+  p99LatencyMs: number;
+  maxLatencyMs: number;
   statusBreakdown: {
     '2xx': number;
     '4xx': number;
     '5xx': number;
   };
+  runtime: {
+    rssMb: number;
+    heapUsedMb: number;
+    heapTotalMb: number;
+    externalMb: number;
+    eventLoopLagP95Ms: number;
+  };
+  dependencies: {
+    mysql: {
+      status: 'UP' | 'DOWN' | 'UNKNOWN';
+      pingMs: number | null;
+    };
+    redis: {
+      status: 'UP' | 'DOWN' | 'DISABLED';
+      pingMs: number | null;
+    };
+  };
+  slowRoutes: SlowRouteMetric[];
+  errorRoutes: ErrorRouteMetric[];
+  diagnostics: SystemDiagnosticItem[];
   latencyTrend: Array<{
     label: string;
     p95LatencyMs: number;
