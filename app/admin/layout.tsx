@@ -15,11 +15,13 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         <AdminSidebar />
       </Suspense>
 
-      <SidebarInset>
+      <SidebarInset className="min-w-0">
         <Suspense fallback={null}>
           <AdminHeader />
         </Suspense>
-        <div className="flex flex-1 flex-col gap-4 p-4 pt-0">{children}</div>
+        <div className="flex min-w-0 flex-1 flex-col gap-4 p-4 pt-0">
+          {children}
+        </div>
       </SidebarInset>
     </SidebarProvider>
   );

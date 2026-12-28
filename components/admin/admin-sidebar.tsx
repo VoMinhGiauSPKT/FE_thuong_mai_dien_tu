@@ -5,15 +5,18 @@ import {
   Building2,
   Calendar,
   FolderKanban,
+  MessageSquareWarning,
   ScrollText,
   TicketPercent,
   Users,
 } from 'lucide-react';
+import { usePathname } from 'next/navigation';
 import {
   WorkspaceHeader,
   WorkspaceSidebar,
   type WorkspaceNavItem,
 } from '@/components/shared/workspace-sidebar';
+import { useAdminComplaintsStore } from '@/stores/admin-complaints.store';
 
 export type AdminNavItem = WorkspaceNavItem;
 
@@ -49,6 +52,11 @@ export const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
     icon: TicketPercent,
   },
   {
+    href: '/admin/complaints',
+    label: 'Khiếu nại',
+    icon: MessageSquareWarning,
+  },
+  {
     href: '/admin/logs',
     label: 'Nhật ký',
     icon: ScrollText,
@@ -68,10 +76,20 @@ export function AdminSidebar() {
 }
 
 export function AdminHeader() {
+  const pathname = usePathname();
+  const activeComplaintLabel = useAdminComplaintsStore(
+    (state) => state.activeComplaintLabel,
+  );
+
+  const detailLabel = pathname.startsWith('/admin/complaints/')
+    ? activeComplaintLabel || 'Chi tiết khiếu nại'
+    : null;
+
   return (
     <WorkspaceHeader
       groupLabel="Quản trị hệ thống"
       navItems={ADMIN_NAV_ITEMS}
+      detailLabel={detailLabel}
     />
   );
 }

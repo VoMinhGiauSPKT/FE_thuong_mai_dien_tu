@@ -41,11 +41,13 @@ interface DataTableToolbarProps<
 > extends React.ComponentProps<"div"> {
   table: ReactTable<DataTableFeatures, TData, unknown>;
   globalFilterPlaceholder?: string;
+  showViewOptions?: boolean;
 }
 
 export function DataTableToolbar<TData extends RowData>({
   table,
   globalFilterPlaceholder,
+  showViewOptions = true,
   children,
   className,
   ...props
@@ -113,7 +115,7 @@ export function DataTableToolbar<TData extends RowData>({
       </div>
       <div className="ms-auto flex items-center gap-2">
         {children}
-        <DataTableViewOptions table={table} align="end" />
+        {showViewOptions ? <DataTableViewOptions table={table} align="end" /> : null}
       </div>
     </div>
   );

@@ -3,6 +3,7 @@
 import {
   CalendarClock,
   MapPin,
+  MessageSquareWarning,
   QrCode,
   RotateCcw,
   Search,
@@ -253,7 +254,20 @@ export function MyTicketsClient() {
                     </p>
                   </div>
 
-                  <div className="shrink-0">
+                  <div className="flex shrink-0 flex-wrap items-center gap-2">
+                    {group.usedCount > 0 ? (
+                      <Link
+                        href={`/profile/complaints/${group.eventId}`}
+                        className={buttonVariants({
+                          variant: 'outline',
+                          size: 'sm',
+                          className: 'w-full sm:w-auto',
+                        })}
+                      >
+                        <MessageSquareWarning className="size-4" />
+                        Khiếu nại
+                      </Link>
+                    ) : null}
                     <Link
                       href={`/profile/tickets/${group.eventId}`}
                       className={buttonVariants({
