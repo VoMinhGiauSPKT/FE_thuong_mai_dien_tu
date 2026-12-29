@@ -1,9 +1,9 @@
 'use client';
 
-import { Fragment, type ComponentType } from 'react';
+import { ArrowLeft, LogOut } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { ArrowLeft, LogOut } from 'lucide-react';
+import { Fragment, type ComponentType, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { BrandLogo } from '@/components/shared/brand-logo';
 import {
@@ -60,6 +60,9 @@ interface WorkspaceSidebarProps {
   groupLabel: string;
   navItems: readonly WorkspaceNavItem[];
   backToCustomerHref?: string;
+  sidebarClassName?: string;
+  brandIcon?: ReactNode;
+  hideFooter?: boolean;
 }
 
 export function WorkspaceSidebar({
@@ -69,6 +72,9 @@ export function WorkspaceSidebar({
   groupLabel,
   navItems,
   backToCustomerHref,
+  sidebarClassName,
+  brandIcon,
+  hideFooter = false,
 }: WorkspaceSidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
@@ -99,7 +105,7 @@ export function WorkspaceSidebar({
   };
 
   return (
-    <Sidebar variant="floating">
+    <Sidebar variant="floating" className={sidebarClassName}>
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
@@ -107,9 +113,11 @@ export function WorkspaceSidebar({
               size="lg"
               render={<Link href={brandHref} onClick={closeMobileSidebar} />}
             >
-              <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-card p-1 ring-1 ring-border/70">
-                <BrandLogo className="h-full" />
-              </div>
+              {brandIcon ?? (
+                <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-card p-1 ring-1 ring-border/70">
+                  <BrandLogo className="h-full" />
+                </div>
+              )}
               <div className="flex flex-col gap-0.5 leading-none">
                 <span className="font-medium">{brandTitle}</span>
                 <span className="truncate text-xs text-muted-foreground">
@@ -147,40 +155,42 @@ export function WorkspaceSidebar({
         </SidebarGroup>
       </SidebarContent>
 
-      <SidebarFooter className="border-t border-sidebar-border pt-3">
-        {user && (
-          <div className="px-2 pb-1">
-            <p className="truncate text-sm font-medium">{user.fullName}</p>
-            <p className="truncate text-xs text-muted-foreground">
-              {user.email}
-            </p>
-          </div>
-        )}
-        {backToCustomerHref ? (
-          <Link
-            href={backToCustomerHref}
-            onClick={closeMobileSidebar}
-            className={buttonVariants({
-              variant: 'outline',
-              size: 'sm',
-              className: 'w-full justify-start gap-2',
-            })}
+      {!hideFooter ? (
+        <SidebarFooter className="border-t border-sidebar-border pt-3">
+          {user && (
+            <div className="px-2 pb-1">
+              <p className="truncate text-sm font-medium">{user.fullName}</p>
+              <p className="truncate text-xs text-muted-foreground">
+                {user.email}
+              </p>
+            </div>
+          )}
+          {backToCustomerHref ? (
+            <Link
+              href={backToCustomerHref}
+              onClick={closeMobileSidebar}
+              className={buttonVariants({
+                variant: 'outline',
+                size: 'sm',
+                className: 'w-full justify-start gap-2',
+              })}
+            >
+              <ArrowLeft className="size-4" />
+              Về trang khách hàng
+            </Link>
+          ) : null}
+          <Button
+            variant="destructive"
+            size="sm"
+            disabled={isLoading}
+            onClick={handleLogout}
+            className="w-full justify-start gap-2"
           >
-            <ArrowLeft className="size-4" />
-            Về trang khách hàng
-          </Link>
-        ) : null}
-        <Button
-          variant="destructive"
-          size="sm"
-          disabled={isLoading}
-          onClick={handleLogout}
-          className="w-full justify-start gap-2"
-        >
-          <LogOut className="size-4" />
-          Đăng xuất
-        </Button>
-      </SidebarFooter>
+            <LogOut className="size-4" />
+            Đăng xuất
+          </Button>
+        </SidebarFooter>
+      ) : null}
     </Sidebar>
   );
 }

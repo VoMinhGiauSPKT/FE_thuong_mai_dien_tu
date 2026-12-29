@@ -1,16 +1,13 @@
 'use client';
 
-import {
-  Loader2,
-  Pencil,
-  Plus,
-  Save,
-  Ticket,
-  Trash2,
-  X,
-} from 'lucide-react';
+import { Pencil, Plus, Ticket, Trash2 } from 'lucide-react';
 import * as React from 'react';
 import { toast } from 'sonner';
+import { DeleteTierDialog } from '@/components/organizer/events/delete-tier-dialog';
+import {
+  TierInlineForm,
+  type TierFormState,
+} from '@/components/organizer/events/tier-inline-form';
 import { SeatMapCard } from '@/components/shared/seat-map-card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -21,22 +18,11 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useImageUpload } from '@/hooks/use-image-upload';
 import { SessionExpiredError } from '@/lib/api';
 import { formatCurrencyVnd } from '@/lib/format';
-import { preloadImageThenClear, validateUploadImageFile } from '@/lib/upload';
 import { ticketsService } from '@/services/tickets.service';
-import { uploadsService } from '@/services/uploads.service';
 import type { EventStatus } from '@/types/event';
 import type { TicketTier } from '@/types/ticket';
 
@@ -44,12 +30,6 @@ interface OrganizerTicketsTabProps {
   eventId: number;
   eventStatus: EventStatus;
   onEventStatusChange?: (nextStatus: EventStatus) => void;
-}
-
-interface TierFormState {
-  name: string;
-  price: string;
-  totalQuantity: string;
 }
 
 const EMPTY_FORM: TierFormState = {
@@ -69,23 +49,25 @@ export function OrganizerTicketsTab({
   const [seatMapUrl, setSeatMapUrl] = React.useState<string | null>(null);
   const [ticketTiers, setTicketTiers] = React.useState<TicketTier[]>([]);
 
-  // Inline create / edit form state
   const [formOpen, setFormOpen] = React.useState(false);
   const [editingTier, setEditingTier] = React.useState<TicketTier | null>(null);
   const [form, setForm] = React.useState<TierFormState>(EMPTY_FORM);
   const [savingTier, setSavingTier] = React.useState(false);
 
-  // Delete confirmation state
   const [deleteTarget, setDeleteTarget] = React.useState<TicketTier | null>(
     null,
   );
   const [deletingTier, setDeletingTier] = React.useState(false);
+  const [removingSeatMap, setRemovingSeatMap] = React.useState(false);
 
-  // Seat map upload state
-  const [uploadingSeatMap, setUploadingSeatMap] = React.useState(false);
-  const [localSeatMapPreview, setLocalSeatMapPreview] = React.useState<
-    string | null
-  >(null);
+  const {
+    localPreview: localSeatMapPreview,
+    setLocalPreview: setLocalSeatMapPreview,
+    uploading: uploadingSeatMap,
+    uploadFile: uploadSeatMapFile,
+  } = useImageUpload({
+    fallbackErrorMessage: 'Không thể tải lên ảnh sơ đồ vùng',
+  });
 
   React.useEffect(() => {
     return () => {
@@ -262,46 +244,23 @@ export function OrganizerTicketsTab({
   ) {
     const file = event.target.files?.[0];
     event.target.value = '';
-    if (!file) return;
-
-    const validationError = validateUploadImageFile(file);
-    if (validationError) {
-      toast.error(validationError);
-      return;
-    }
-
-    const preview = URL.createObjectURL(file);
-    setLocalSeatMapPreview(preview);
-    setUploadingSeatMap(true);
-
-    try {
-      const uploaded = await uploadsService.uploadImage(file);
-      const res = await ticketsService.updateSeatMap(eventId, {
-        seatMapUrl: uploaded.url,
-      });
-      setSeatMapUrl(res.seatMapUrl);
-      if (res.eventStatus) {
-        onEventStatusChange?.(res.eventStatus);
-      }
-      preloadImageThenClear(res.seatMapUrl, () => {
-        setLocalSeatMapPreview(null);
-      });
-      toast.success(res.message);
-    } catch (err) {
-      setLocalSeatMapPreview(null);
-      if (err instanceof SessionExpiredError) return;
-      toast.error(
-        err instanceof Error
-          ? err.message
-          : 'Không thể tải lên ảnh sơ đồ vùng',
-      );
-    } finally {
-      setUploadingSeatMap(false);
-    }
+    await uploadSeatMapFile(file, {
+      onUploaded: async (url) => {
+        const res = await ticketsService.updateSeatMap(eventId, {
+          seatMapUrl: url,
+        });
+        setSeatMapUrl(res.seatMapUrl);
+        if (res.eventStatus) {
+          onEventStatusChange?.(res.eventStatus);
+        }
+        toast.success(res.message);
+      },
+      errorMessage: 'Không thể tải lên ảnh sơ đồ vùng',
+    });
   }
 
   async function handleRemoveSeatMap() {
-    setUploadingSeatMap(true);
+    setRemovingSeatMap(true);
     try {
       const res = await ticketsService.updateSeatMap(eventId, {
         seatMapUrl: null,
@@ -318,7 +277,7 @@ export function OrganizerTicketsTab({
         err instanceof Error ? err.message : 'Không thể xóa ảnh sơ đồ vùng',
       );
     } finally {
-      setUploadingSeatMap(false);
+      setRemovingSeatMap(false);
     }
   }
 
@@ -332,18 +291,11 @@ export function OrganizerTicketsTab({
   }
 
   const displayedSeatMap = localSeatMapPreview || seatMapUrl;
-  const parsedPricePreview = Number(form.price);
-  const pricePreviewText =
-    form.price.trim() !== '' &&
-    Number.isFinite(parsedPricePreview) &&
-    parsedPricePreview >= 0
-      ? formatCurrencyVnd(parsedPricePreview)
-      : null;
+  const seatMapBusy = uploadingSeatMap || removingSeatMap;
 
   return (
     <>
       <div className="grid gap-6 lg:grid-cols-3 lg:items-start">
-        {/* Cột trái: Danh sách vùng vé */}
         <div className="min-w-0 space-y-4 lg:col-span-2">
           <Card>
             <CardHeader className="border-b">
@@ -368,122 +320,14 @@ export function OrganizerTicketsTab({
 
             <CardContent className="space-y-4">
               {formOpen ? (
-                <form
-                  noValidate
+                <TierInlineForm
+                  editingTier={editingTier}
+                  form={form}
+                  savingTier={savingTier}
+                  onChange={setForm}
+                  onClose={closeForm}
                   onSubmit={(e) => void handleSubmitTier(e)}
-                  className="space-y-4 rounded-xl border border-primary/25 bg-muted/20 p-4"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-sm font-semibold">
-                      {editingTier
-                        ? `Chỉnh sửa vùng: ${editingTier.name}`
-                        : 'Thêm vùng vé mới'}
-                    </h3>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
-                      disabled={savingTier}
-                      onClick={closeForm}
-                      aria-label="Đóng biểu mẫu"
-                    >
-                      <X className="size-4" />
-                    </Button>
-                  </div>
-
-                  <div className="grid gap-4 sm:grid-cols-3">
-                    <div className="space-y-1.5">
-                      <Label htmlFor="tier-name">
-                        Tên vùng <span className="text-destructive">*</span>
-                      </Label>
-                      <Input
-                        id="tier-name"
-                        value={form.name}
-                        onChange={(e) =>
-                          setForm((prev) => ({ ...prev, name: e.target.value }))
-                        }
-                        placeholder="VD: Vùng ghế VIP"
-                        maxLength={100}
-                        disabled={savingTier}
-                      />
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <Label htmlFor="tier-price">
-                          Giá vé (VND){' '}
-                          <span className="text-destructive">*</span>
-                        </Label>
-                        {pricePreviewText ? (
-                          <span className="text-xs font-medium text-primary">
-                            {pricePreviewText}
-                          </span>
-                        ) : null}
-                      </div>
-                      <Input
-                        id="tier-price"
-                        type="number"
-                        min={0}
-                        step="any"
-                        value={form.price}
-                        onChange={(e) =>
-                          setForm((prev) => ({
-                            ...prev,
-                            price: e.target.value,
-                          }))
-                        }
-                        placeholder="200000"
-                        disabled={savingTier}
-                      />
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <Label htmlFor="tier-quantity">
-                        Số lượng chỗ <span className="text-destructive">*</span>
-                      </Label>
-                      <Input
-                        id="tier-quantity"
-                        type="number"
-                        min={Math.max(1, editingTier?.soldQuantity ?? 1)}
-                        step={1}
-                        value={form.totalQuantity}
-                        onChange={(e) =>
-                          setForm((prev) => ({
-                            ...prev,
-                            totalQuantity: e.target.value,
-                          }))
-                        }
-                        placeholder="100"
-                        disabled={savingTier}
-                      />
-                      {editingTier && editingTier.soldQuantity > 0 ? (
-                        <p className="text-[11px] text-muted-foreground">
-                          Đã bán {editingTier.soldQuantity} vé
-                        </p>
-                      ) : null}
-                    </div>
-                  </div>
-
-                  <div className="flex flex-wrap items-center justify-end gap-2">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      disabled={savingTier}
-                      onClick={closeForm}
-                    >
-                      Hủy
-                    </Button>
-                    <Button type="submit" size="sm" disabled={savingTier}>
-                      {savingTier ? (
-                        <Loader2 className="size-4 animate-spin" />
-                      ) : (
-                        <Save className="size-4" />
-                      )}
-                      {editingTier ? 'Lưu thay đổi' : 'Tạo vùng vé'}
-                    </Button>
-                  </div>
-                </form>
+                />
               ) : null}
 
               {ticketTiers.length === 0 ? (
@@ -573,15 +417,14 @@ export function OrganizerTicketsTab({
           </Card>
         </div>
 
-        {/* Cột phải: Ảnh sơ đồ vùng */}
         <div className="space-y-4">
           <SeatMapCard
             imageUrl={displayedSeatMap}
             title="Ảnh sơ đồ vùng"
             editable={!isCompleted}
-            uploading={uploadingSeatMap}
+            uploading={seatMapBusy}
             uploadingText="Đang cập nhật sơ đồ..."
-            disabled={uploadingSeatMap}
+            disabled={seatMapBusy}
             emptyText="Sự kiện chưa có ảnh sơ đồ vùng"
             footerNote="Ảnh sơ đồ giúp khách hàng dễ hình dung vị trí từng vùng vé trước khi đặt mua."
             onFileSelect={(e) => void handleSeatMapFileChange(e)}
@@ -590,50 +433,12 @@ export function OrganizerTicketsTab({
         </div>
       </div>
 
-      <Dialog
-        open={deleteTarget !== null}
-        onOpenChange={(open) => {
-          if (!open && !deletingTier) {
-            setDeleteTarget(null);
-          }
-        }}
-      >
-        <DialogContent showCloseButton={!deletingTier}>
-          <DialogHeader>
-            <DialogTitle>Xác nhận xóa vùng vé</DialogTitle>
-            <DialogDescription>
-              Bạn có chắc muốn xóa vùng vé{' '}
-              <span className="font-medium text-foreground">
-                {deleteTarget?.name}
-              </span>
-              ? Hành động này không thể hoàn tác.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={deletingTier}
-              onClick={() => setDeleteTarget(null)}
-            >
-              Hủy
-            </Button>
-            <Button
-              type="button"
-              variant="destructive"
-              disabled={deletingTier}
-              onClick={() => void handleConfirmDelete()}
-            >
-              {deletingTier ? (
-                <Loader2 className="size-4 animate-spin" />
-              ) : (
-                <Trash2 className="size-4" />
-              )}
-              Xóa vùng vé
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <DeleteTierDialog
+        target={deleteTarget}
+        deleting={deletingTier}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={() => void handleConfirmDelete()}
+      />
     </>
   );
 }

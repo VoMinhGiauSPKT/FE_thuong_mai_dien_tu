@@ -5,16 +5,14 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import * as React from 'react';
 import { toast } from 'sonner';
+import {
+  VoucherBasicInfoSection,
+  VoucherDiscountLimitsSection,
+  type SimpleEventOption,
+} from '@/components/shared/voucher-form-sections';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
 import { SessionExpiredError } from '@/lib/api';
 import {
@@ -31,10 +29,7 @@ import type {
   VoucherVisibility,
 } from '@/types/voucher';
 
-export interface SimpleEventOption {
-  id: number;
-  title: string;
-}
+export type { SimpleEventOption };
 
 interface VoucherFormProps {
   mode: 'ORGANIZER' | 'PLATFORM';
@@ -107,19 +102,19 @@ export function VoucherForm({
   );
   const [submitting, setSubmitting] = React.useState(false);
 
-  const selectedOrganizerEvent = React.useMemo(() => {
-    if (mode !== 'ORGANIZER' || eventId === 'ALL') return null;
-    return organizerEvents.find((ev) => String(ev.id) === eventId) ?? null;
-  }, [mode, eventId, organizerEvents]);
-
   const minPaidPriceHint = React.useMemo(() => {
     if (mode !== 'ORGANIZER') return null;
-    if (selectedOrganizerEvent) return selectedOrganizerEvent.minPaidPrice;
+    if (eventId !== 'ALL') {
+      return (
+        organizerEvents.find((ev) => String(ev.id) === eventId)?.minPaidPrice ??
+        null
+      );
+    }
     const prices = organizerEvents
       .map((ev) => ev.minPaidPrice)
       .filter((p): p is number => p !== null && p > 0);
     return prices.length > 0 ? Math.min(...prices) : null;
-  }, [mode, selectedOrganizerEvent, organizerEvents]);
+  }, [mode, eventId, organizerEvents]);
 
   const maxAllowedFixed =
     minPaidPriceHint !== null
@@ -134,22 +129,6 @@ export function VoucherForm({
     (discountType === 'FIXED_AMOUNT'
       ? parsedDiscountValue
       : parsedMaxDiscount) * parsedUsageLimit;
-
-  const selectedEventLabel = React.useMemo(() => {
-    if (eventId === 'ALL') {
-      return mode === 'ORGANIZER'
-        ? 'Tất cả sự kiện của tôi'
-        : 'Tất cả sự kiện trên sàn';
-    }
-    const list = mode === 'ORGANIZER' ? organizerEvents : platformEvents;
-    return list.find((ev) => String(ev.id) === eventId)?.title ?? 'Chọn sự kiện';
-  }, [eventId, mode, organizerEvents, platformEvents]);
-
-  const selectedCategoryLabel =
-    categoryId === 'ALL'
-      ? 'Tất cả danh mục'
-      : (categories.find((c) => String(c.id) === categoryId)?.name ??
-        'Chọn danh mục');
 
   const willNeedApproval =
     mode === 'ORGANIZER' &&
@@ -247,9 +226,9 @@ export function VoucherForm({
 
     setSubmitting(true);
     try {
-      if (isEditing && editingVoucher) {
-        const res =
-          mode === 'ORGANIZER'
+      const res =
+        isEditing && editingVoucher
+          ? mode === 'ORGANIZER'
             ? await vouchersService.updateOrganizerVoucher(
                 editingVoucher.id,
                 payload,
@@ -257,25 +236,17 @@ export function VoucherForm({
             : await vouchersService.updatePlatformVoucher(
                 editingVoucher.id,
                 payload,
-              );
-        toast.success(res.message);
-        router.push(
-          mode === 'ORGANIZER'
-            ? `/organizer/vouchers/${res.voucher.id}`
-            : `/admin/vouchers/${res.voucher.id}`,
-        );
-      } else {
-        const res =
-          mode === 'ORGANIZER'
+              )
+          : mode === 'ORGANIZER'
             ? await vouchersService.createOrganizerVoucher(payload)
             : await vouchersService.createPlatformVoucher(payload);
-        toast.success(res.message);
-        router.push(
-          mode === 'ORGANIZER'
-            ? `/organizer/vouchers/${res.voucher.id}`
-            : `/admin/vouchers/${res.voucher.id}`,
-        );
-      }
+
+      toast.success(res.message);
+      router.push(
+        mode === 'ORGANIZER'
+          ? `/organizer/vouchers/${res.voucher.id}`
+          : `/admin/vouchers/${res.voucher.id}`,
+      );
     } catch (err) {
       if (err instanceof SessionExpiredError) return;
       toast.error(err instanceof Error ? err.message : 'Không thể lưu voucher');
@@ -316,233 +287,42 @@ export function VoucherForm({
         noValidate
         className="space-y-6 rounded-xl border border-border bg-card p-6"
       >
-        <div className="space-y-4">
-          <h2 className="text-sm font-semibold text-foreground">
-            Thông tin cơ bản
-          </h2>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="voucher-code">
-                Mã / Tiền tố <span className="text-destructive">*</span>
-              </Label>
-              <Input
-                id="voucher-code"
-                value={code}
-                disabled={isCoreLocked}
-                onChange={(e) => setCode(e.target.value.toUpperCase())}
-                placeholder="EARLY20"
-                className="font-mono uppercase"
-                required
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="voucher-name">
-                Tên chương trình <span className="text-destructive">*</span>
-              </Label>
-              <Input
-                id="voucher-name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Ưu đãi mua sớm 20%"
-                required
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <Label>Chế độ hiển thị</Label>
-              <Select
-                value={visibility}
-                onValueChange={(val) =>
-                  setVisibility((val as VoucherVisibility) ?? 'PUBLIC')
-                }
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue>
-                    {visibility === 'PUBLIC' ? 'Công khai' : 'Riêng tư'}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="PUBLIC">Công khai</SelectItem>
-                  <SelectItem value="PRIVATE">Riêng tư</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="space-y-1.5">
-              <Label>Phạm vi sự kiện</Label>
-              <Select
-                value={eventId}
-                disabled={isCoreLocked}
-                onValueChange={(val) => setEventId(val ?? 'ALL')}
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue>{selectedEventLabel}</SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="ALL">
-                    {mode === 'ORGANIZER'
-                      ? 'Tất cả sự kiện của tôi'
-                      : 'Tất cả sự kiện trên sàn'}
-                  </SelectItem>
-                  {(mode === 'ORGANIZER'
-                    ? organizerEvents
-                    : platformEvents
-                  ).map((ev) => (
-                    <SelectItem key={ev.id} value={String(ev.id)}>
-                      {ev.title}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            {mode === 'PLATFORM' ? (
-              <div className="space-y-1.5 sm:col-span-2">
-                <Label>Phạm vi danh mục</Label>
-                <Select
-                  value={categoryId}
-                  disabled={isCoreLocked}
-                  onValueChange={(val) => setCategoryId(val ?? 'ALL')}
-                >
-                  <SelectTrigger className="w-full">
-                    <SelectValue>{selectedCategoryLabel}</SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="ALL">Tất cả danh mục</SelectItem>
-                    {categories.map((cat) => (
-                      <SelectItem key={cat.id} value={String(cat.id)}>
-                        {cat.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            ) : null}
-          </div>
-        </div>
+        <VoucherBasicInfoSection
+          mode={mode}
+          isCoreLocked={isCoreLocked}
+          code={code}
+          name={name}
+          visibility={visibility}
+          eventId={eventId}
+          categoryId={categoryId}
+          organizerEvents={organizerEvents}
+          platformEvents={platformEvents}
+          categories={categories}
+          onCodeChange={setCode}
+          onNameChange={setName}
+          onVisibilityChange={setVisibility}
+          onEventIdChange={setEventId}
+          onCategoryIdChange={setCategoryId}
+        />
 
         <Separator />
 
-        <div className="space-y-4">
-          <h2 className="text-sm font-semibold text-foreground">
-            Giá trị ưu đãi &amp; giới hạn
-          </h2>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label>
-                Loại giảm giá <span className="text-destructive">*</span>
-              </Label>
-              <Select
-                value={discountType}
-                disabled={isCoreLocked}
-                onValueChange={(val) =>
-                  setDiscountType((val as VoucherDiscountType) ?? 'PERCENT')
-                }
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue>
-                    {discountType === 'PERCENT'
-                      ? 'Theo phần trăm (%)'
-                      : 'Số tiền cố định (VND)'}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="PERCENT">Theo phần trăm (%)</SelectItem>
-                  <SelectItem value="FIXED_AMOUNT">
-                    Số tiền cố định (VND)
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="voucher-value">
-                {discountType === 'PERCENT'
-                  ? `Tỷ lệ giảm (%)${mode === 'ORGANIZER' ? ` — tối đa ${MAX_ORGANIZER_DISCOUNT_PERCENT}%` : ''}`
-                  : 'Số tiền giảm (VND)'}{' '}
-                <span className="text-destructive">*</span>
-              </Label>
-              <Input
-                id="voucher-value"
-                type="number"
-                min={1}
-                max={
-                  discountType === 'PERCENT'
-                    ? mode === 'ORGANIZER'
-                      ? MAX_ORGANIZER_DISCOUNT_PERCENT
-                      : 100
-                    : undefined
-                }
-                step={discountType === 'PERCENT' ? 1 : 1000}
-                value={discountValue}
-                disabled={isCoreLocked}
-                onChange={(e) => setDiscountValue(e.target.value)}
-                required
-              />
-              {mode === 'ORGANIZER' &&
-              discountType === 'FIXED_AMOUNT' &&
-              maxAllowedFixed !== null ? (
-                <p className="text-xs text-muted-foreground">
-                  Tối đa {formatCurrencyVnd(maxAllowedFixed)} (50% vé thấp nhất).
-                </p>
-              ) : null}
-            </div>
-
-            {discountType === 'PERCENT' ? (
-              <div className="space-y-1.5">
-                <Label htmlFor="voucher-max-discount">
-                  Mức giảm tối đa (VND){' '}
-                  <span className="text-destructive">*</span>
-                </Label>
-                <Input
-                  id="voucher-max-discount"
-                  type="number"
-                  min={1000}
-                  step={1000}
-                  value={maxDiscountAmount}
-                  disabled={isCoreLocked}
-                  onChange={(e) => setMaxDiscountAmount(e.target.value)}
-                  required
-                />
-              </div>
-            ) : null}
-
-            <div className="space-y-1.5">
-              <Label htmlFor="voucher-min-order">Đơn tối thiểu (VND)</Label>
-              <Input
-                id="voucher-min-order"
-                type="number"
-                min={0}
-                step={1000}
-                value={minOrderAmount}
-                onChange={(e) => setMinOrderAmount(e.target.value)}
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="voucher-usage-limit">
-                Số lượng mã phát hành{' '}
-                <span className="text-destructive">*</span>
-              </Label>
-              <Input
-                id="voucher-usage-limit"
-                type="number"
-                min={editingVoucher?.usedCount || 1}
-                max={MAX_CODES_PER_VOUCHER}
-                value={usageLimit}
-                onChange={(e) => setUsageLimit(e.target.value)}
-                required
-              />
-              <p className="text-xs text-muted-foreground">
-                1 mã = 1 tài khoản dùng. Nhập 1 giữ nguyên mã, nhập nhiều hơn sẽ
-                tự sinh mã riêng.
-              </p>
-            </div>
-          </div>
-        </div>
+        <VoucherDiscountLimitsSection
+          mode={mode}
+          isCoreLocked={isCoreLocked}
+          minUsageLimit={editingVoucher?.usedCount || 1}
+          maxAllowedFixed={maxAllowedFixed}
+          discountType={discountType}
+          discountValue={discountValue}
+          maxDiscountAmount={maxDiscountAmount}
+          minOrderAmount={minOrderAmount}
+          usageLimit={usageLimit}
+          onDiscountTypeChange={setDiscountType}
+          onDiscountValueChange={setDiscountValue}
+          onMaxDiscountAmountChange={setMaxDiscountAmount}
+          onMinOrderAmountChange={setMinOrderAmount}
+          onUsageLimitChange={setUsageLimit}
+        />
 
         <Separator />
 

@@ -3,7 +3,6 @@
 import {
   BarChart3,
   Calendar,
-  MessageSquareWarning,
   TicketPercent,
   Users,
 } from 'lucide-react';
@@ -34,11 +33,6 @@ export const ORGANIZER_NAV_ITEMS: readonly WorkspaceNavItem[] = [
     href: '/organizer/staff',
     label: 'Nhân viên',
     icon: Users,
-  },
-  {
-    href: '/organizer/complaints',
-    label: 'Khiếu nại',
-    icon: MessageSquareWarning,
   },
 ];
 

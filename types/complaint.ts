@@ -3,8 +3,6 @@ import type { EventStatus } from '@/types/event';
 
 export type ComplaintStatus = 'PENDING' | 'PROCESSING' | 'RESOLVED';
 
-export type ComplaintTarget = 'ORGANIZER' | 'ADMIN';
-
 export interface UsedTicketTierSummary {
   id: number;
   name: string;
@@ -47,15 +45,12 @@ export interface ComplaintEventSummary {
 export interface CustomerComplaint {
   id: number;
   eventId: number;
-  target: ComplaintTarget;
   title: string;
   content: string;
   imageUrl: string | null;
   attendedTiers: AttendedTierSnapshot[];
   attendedTierNames: string[];
   status: ComplaintStatus;
-  organizerReply: string | null;
-  organizerRepliedAt: string | null;
   adminReply: string | null;
   adminRepliedAt: string | null;
   handledAt: string | null;
@@ -73,10 +68,8 @@ export interface CustomerComplaintEventItem {
   usedTicketsCount: number;
   lastCheckedInAt: string | null;
   usedTiers: UsedTicketTierSummary[];
-  hasOrganizerComplaint: boolean;
-  organizerComplaint: CustomerComplaint | null;
-  hasAdminComplaint: boolean;
-  adminComplaint: CustomerComplaint | null;
+  hasComplaint: boolean;
+  complaint: CustomerComplaint | null;
 }
 
 export interface GetCustomerComplaintsParams extends PaginationParams {
@@ -86,7 +79,6 @@ export interface GetCustomerComplaintsParams extends PaginationParams {
 
 export interface CreateComplaintPayload {
   eventId: number;
-  target: ComplaintTarget;
   title: string;
   content: string;
   selectedTierIds?: number[];
@@ -100,34 +92,6 @@ export interface UpdateComplaintPayload {
   imageUrl?: string | null;
 }
 
-export interface OrganizerComplaint {
-  id: number;
-  eventId: number;
-  target: ComplaintTarget;
-  title: string;
-  content: string;
-  imageUrl: string | null;
-  attendedTiers: AttendedTierSnapshot[];
-  attendedTierNames: string[];
-  status: ComplaintStatus;
-  organizerReply: string | null;
-  organizerRepliedAt: string | null;
-  handledAt: string | null;
-  createdAt: string;
-  updatedAt: string;
-  complainer?: {
-    id: number;
-    fullName: string;
-  };
-  event?: ComplaintEventSummary;
-}
-
-export type OrganizerComplaintHandlingFilter = 'pending' | 'resolved';
-
-export interface OrganizerReplyComplaintPayload {
-  reply: string;
-}
-
 export interface ComplaintSummary {
   totalComplaints: number;
   pendingCount: number;
@@ -135,18 +99,9 @@ export interface ComplaintSummary {
   resolvedCount: number;
 }
 
-export type OrganizerComplaintsResponse = PaginatedResponse<OrganizerComplaint>;
-
-export interface GetOrganizerComplaintsParams extends PaginationParams {
-  search?: string;
-  categoryId?: number;
-  handlingStatus?: OrganizerComplaintHandlingFilter;
-}
-
 export interface AdminComplaint {
   id: number;
   eventId: number;
-  target: ComplaintTarget;
   title: string;
   content: string;
   imageUrl: string | null;

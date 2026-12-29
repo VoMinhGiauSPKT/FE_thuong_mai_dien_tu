@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Ticket } from 'lucide-react';
 import Link from 'next/link';
 import * as React from 'react';
 import { toast } from 'sonner';
@@ -242,10 +242,11 @@ export function PublicEventDetail({ slug }: { slug: string }) {
                 </Card>
               </div>
 
-              {/* Cột phải: Thời gian, Địa điểm & Bản đồ */}
+              {/* Cột phải: Thời gian, Địa điểm, Hotline & Bản đồ */}
               <div className="space-y-4">
                 <EventScheduleLocationCards
                   event={event}
+                  supportHotline={event.supportHotline}
                   mapCardTitle="Bản đồ địa điểm"
                   mapLinkLabel="Chỉ đường"
                   emptyMapText="Chưa có tọa độ bản đồ."
@@ -254,13 +255,21 @@ export function PublicEventDetail({ slug }: { slug: string }) {
                 {!isSalesClosed ? (
                   <Button
                     type="button"
+                    size="lg"
                     onClick={() => setActiveTab('tickets')}
-                    className="w-full"
+                    className="h-12 w-full gap-2 text-base font-semibold shadow-sm"
                   >
+                    <Ticket className="size-5" />
                     Chọn vùng vé &amp; Đặt vé
                   </Button>
                 ) : (
-                  <Button type="button" variant="secondary" disabled className="w-full">
+                  <Button
+                    type="button"
+                    size="lg"
+                    variant="secondary"
+                    disabled
+                    className="h-12 w-full text-sm font-medium"
+                  >
                     {saleStatus === 'ONGOING'
                       ? 'Sự kiện đang diễn ra — Ngừng bán vé'
                       : 'Sự kiện đã kết thúc'}

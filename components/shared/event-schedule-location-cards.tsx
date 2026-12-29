@@ -1,6 +1,6 @@
 'use client';
 
-import { CalendarClock, ExternalLink, MapPin } from 'lucide-react';
+import { CalendarClock, ExternalLink, MapPin, Phone } from 'lucide-react';
 import { EventLocationMap } from '@/components/maps/event-location-map';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -11,7 +11,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
-import { formatDateTime } from '@/lib/format';
+import { formatDateTime, toTelHref } from '@/lib/format';
 import type { EventItem } from '@/types/event';
 
 interface EventScheduleLocationCardsProps {
@@ -25,6 +25,7 @@ interface EventScheduleLocationCardsProps {
     | 'latitude'
     | 'longitude'
   >;
+  supportHotline?: string | null;
   mapCardTitle?: string;
   mapLinkLabel?: string;
   emptyMapText?: string;
@@ -32,10 +33,12 @@ interface EventScheduleLocationCardsProps {
 
 export function EventScheduleLocationCards({
   event,
+  supportHotline,
   mapCardTitle = 'Vị trí trên bản đồ',
   mapLinkLabel = 'Mở Google Maps',
   emptyMapText = 'Sự kiện chưa gắn tọa độ bản đồ',
 }: EventScheduleLocationCardsProps) {
+  const supportHotlineHref = toTelHref(supportHotline);
   const hasCoordinates =
     event.latitude !== null &&
     event.latitude !== undefined &&
@@ -75,6 +78,25 @@ export function EventScheduleLocationCards({
               </Badge>
             </div>
           </div>
+
+          {supportHotline && supportHotlineHref ? (
+            <>
+              <Separator />
+
+              <div className="flex flex-wrap items-center gap-2">
+                <Phone className="size-4 shrink-0 text-primary" />
+                <span className="text-xs text-muted-foreground">
+                  Hotline hỗ trợ:
+                </span>
+                <a
+                  href={supportHotlineHref}
+                  className="font-semibold text-primary hover:underline"
+                >
+                  {supportHotline}
+                </a>
+              </div>
+            </>
+          ) : null}
         </CardContent>
       </Card>
 

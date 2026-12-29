@@ -50,6 +50,8 @@ export interface MyTicketItem {
     venueName: string;
     address: string;
     city: string;
+    organizerName?: string | null;
+    supportHotline?: string | null;
   };
   ticketTier?: {
     id: number;

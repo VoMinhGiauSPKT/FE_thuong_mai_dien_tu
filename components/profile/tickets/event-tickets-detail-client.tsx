@@ -6,6 +6,8 @@ import {
   ChevronLeft,
   ChevronRight,
   MapPin,
+  Phone,
+  PhoneCall,
   QrCode,
   RotateCcw,
   Ticket,
@@ -27,7 +29,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { SessionExpiredError } from '@/lib/api';
 import { QR_DIALOG_SIZE, TICKET_STATUS_DISPLAY } from '@/lib/constants';
-import { formatDateTime } from '@/lib/format';
+import { formatDateTime, toTelHref } from '@/lib/format';
 import { ticketsService } from '@/services/tickets.service';
 import type { MyTicketItem, TicketStatus } from '@/types/ticket';
 
@@ -180,11 +182,14 @@ export function EventTicketsDetailClient({ eventId }: { eventId: number }) {
 
   const validCount = tickets.filter((t) => t.status === 'VALID').length;
   const usedCount = tickets.filter((t) => t.status === 'USED').length;
+  const supportHotline = eventInfo?.supportHotline ?? null;
+  const supportHotlineHref = toTelHref(supportHotline);
+  const organizerName = eventInfo?.organizerName ?? null;
 
   return (
     <>
       <div className="space-y-5">
-        <div className="space-y-2">
+        <div className="space-y-3">
           <Link
             href="/profile/tickets"
             className={buttonVariants({
@@ -217,6 +222,40 @@ export function EventTicketsDetailClient({ eventId }: { eventId: number }) {
             </div>
             <Badge variant="secondary">{tickets.length} vé</Badge>
           </div>
+
+          {supportHotline && supportHotlineHref ? (
+            <div className="flex flex-col gap-3 rounded-xl border border-primary/30 bg-primary/5 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+              <div className="flex min-w-0 items-center gap-3.5">
+                <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-xs">
+                  <PhoneCall className="size-5" />
+                </div>
+                <div className="min-w-0 space-y-0.5">
+                  <p className="truncate text-xs font-medium text-muted-foreground sm:text-sm">
+                    Hotline hỗ trợ Ban tổ chức
+                    {organizerName ? ` · ${organizerName}` : ''}
+                  </p>
+                  <a
+                    href={supportHotlineHref}
+                    className="inline-block text-lg font-bold tracking-wide text-primary hover:underline sm:text-xl"
+                  >
+                    {supportHotline}
+                  </a>
+                </div>
+              </div>
+
+              <a
+                href={supportHotlineHref}
+                className={buttonVariants({
+                  variant: 'default',
+                  size: 'default',
+                  className: 'w-full shrink-0 sm:w-auto',
+                })}
+              >
+                <Phone className="size-4" />
+                Gọi ngay
+              </a>
+            </div>
+          ) : null}
         </div>
 
         <Tabs

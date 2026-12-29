@@ -8,17 +8,12 @@ import type {
   GetSecurityLogsParams,
   OrganizerDashboardOverview,
   SecurityLogItem,
-  SystemHealthMetrics,
 } from '@/types/dashboard';
 
 export const dashboardService = {
   getAdminOverview(params: GetAdminDashboardParams = { days: 7 }) {
     const qs = buildQueryString(params);
     return apiFetch<AdminDashboardOverview>(`/admin/dashboard/overview${qs}`);
-  },
-
-  getSystemHealth() {
-    return apiFetch<SystemHealthMetrics>('/admin/dashboard/system-health');
   },
 
   getSecurityLogs(params: GetSecurityLogsParams = {}) {

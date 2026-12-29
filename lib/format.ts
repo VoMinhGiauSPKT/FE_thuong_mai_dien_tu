@@ -43,17 +43,20 @@ export function formatCompactVnd(value: number): string {
   return String(value);
 }
 
-export function formatUptime(seconds: number): string {
-  const h = Math.floor(seconds / 3600);
-  const m = Math.floor((seconds % 3600) / 60);
-  if (h > 0) return `${h}h ${m}m`;
-  return `${m}m ${seconds % 60}s`;
-}
-
 export function toLocalDateTimeInputValue(isoString?: string | null): string {
   if (!isoString) return '';
   const date = new Date(isoString);
   if (Number.isNaN(date.getTime())) return '';
   const tzOffsetMs = date.getTimezoneOffset() * 60 * 1000;
   return new Date(date.getTime() - tzOffsetMs).toISOString().slice(0, 16);
+}
+
+export function toTelHref(phone?: string | null): string | null {
+  if (!phone) return null;
+  const normalized = phone.trim().replace(/[^\d+]/g, '');
+  if (!normalized) return null;
+  const canonical = normalized.startsWith('+')
+    ? `+${normalized.slice(1).replace(/\+/g, '')}`
+    : normalized.replace(/\+/g, '');
+  return canonical.length >= 6 ? `tel:${canonical}` : null;
 }

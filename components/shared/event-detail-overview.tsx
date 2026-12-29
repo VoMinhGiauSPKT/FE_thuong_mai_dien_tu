@@ -122,7 +122,10 @@ export function EventDetailOverview({
             <div className="space-y-4">
               {organizerCard}
 
-              <EventScheduleLocationCards event={event} />
+              <EventScheduleLocationCards
+                event={event}
+                supportHotline={event.hotline}
+              />
 
               {event.rejectionReason ? (
                 <Card className="border-rose-200 bg-rose-50/50">

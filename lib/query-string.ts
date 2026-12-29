@@ -1,4 +1,4 @@
-export type QueryParamValue =
+type QueryParamValue =
   | string
   | number
   | boolean

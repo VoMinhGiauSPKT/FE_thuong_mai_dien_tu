@@ -14,10 +14,12 @@ import type {
   VoucherVisibility,
 } from '@/types/voucher';
 
-export const MAX_LONG_TEXT_WORDS = 5000;
+const MAX_LONG_TEXT_WORDS = 5000;
 export const MAX_ORGANIZATION_BIO_WORDS = MAX_LONG_TEXT_WORDS;
 export const MAX_EVENT_DESCRIPTION_WORDS = MAX_LONG_TEXT_WORDS;
 export const MAX_CATEGORY_DESCRIPTION_WORDS = MAX_LONG_TEXT_WORDS;
+export const MAX_HOTLINE_LENGTH = 20;
+export const HOTLINE_REGEX = /^(?=(?:\D*\d){6})[0-9+\-\s().]{6,20}$/;
 export const SEARCH_DEBOUNCE_MS = 300;
 export const DEFAULT_PAGE_SIZE = 10;
 export const ADMIN_LOGS_PAGE_SIZE = 15;
@@ -169,16 +171,6 @@ export const TICKET_STATUS_DISPLAY: Record<
   },
 };
 
-export const POPULAR_CITIES = [
-  'TP. Hồ Chí Minh',
-  'Hà Nội',
-  'Đà Nẵng',
-  'Cần Thơ',
-  'Hải Phòng',
-  'Huế',
-  'Đà Lạt',
-] as const;
-
 export const SECURITY_EVENT_LABELS: Record<SecurityEventType, string> = {
   LOGIN_FAILED: 'Đăng nhập thất bại',
   ORDER_CANCELLED: 'Hủy đơn hàng',
@@ -217,7 +209,6 @@ export const SECURITY_LOG_EVENT_TYPE_OPTIONS: readonly {
 
 export const MAX_ORGANIZER_DISCOUNT_PERCENT = 50;
 export const MAX_CODES_PER_VOUCHER = 1000;
-export const MIN_VIETQR_AMOUNT = 2000;
 
 export const VOUCHER_CODE_STATUS_DISPLAY: Record<
   VoucherCodeStatus,

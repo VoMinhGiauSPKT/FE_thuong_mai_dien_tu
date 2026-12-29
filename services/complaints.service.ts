@@ -10,10 +10,6 @@ import type {
   CustomerComplaintEventItem,
   GetAdminComplaintsParams,
   GetCustomerComplaintsParams,
-  GetOrganizerComplaintsParams,
-  OrganizerComplaint,
-  OrganizerComplaintsResponse,
-  OrganizerReplyComplaintPayload,
   UpdateComplaintPayload,
 } from '@/types/complaint';
 import type { UploadImageResponse } from '@/types/upload';
@@ -65,24 +61,6 @@ export const complaintsService = {
     return apiFetch<{ message: string }>(`/complaints/${complaintId}`, {
       method: 'DELETE',
     });
-  },
-
-  getOrganizerComplaints(params: GetOrganizerComplaintsParams = {}) {
-    const qs = buildQueryString(params);
-    return apiFetch<OrganizerComplaintsResponse>(`/organizer/complaints${qs}`);
-  },
-
-  replyOrganizerComplaint(
-    complaintId: number,
-    payload: OrganizerReplyComplaintPayload,
-  ) {
-    return apiFetch<{ message: string; complaint: OrganizerComplaint }>(
-      `/organizer/complaints/${complaintId}/reply`,
-      {
-        method: 'PATCH',
-        body: JSON.stringify(payload),
-      },
-    );
   },
 
   getAdminComplaints(params: GetAdminComplaintsParams = {}) {

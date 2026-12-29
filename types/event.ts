@@ -37,6 +37,8 @@ export interface EventItem {
   venueName: string;
   address: string;
   city: string;
+  hotline?: string | null;
+  supportHotline?: string | null;
   latitude: number | null;
   longitude: number | null;
   startTime: string;
@@ -58,6 +60,7 @@ export interface CreateEventPayload {
   venueName: string;
   address: string;
   city: string;
+  hotline?: string | null;
   latitude?: number | null;
   longitude?: number | null;
   startTime: string;

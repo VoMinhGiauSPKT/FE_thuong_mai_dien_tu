@@ -1,5 +1,5 @@
 import { RoleGuard } from '@/components/guards/role-guard';
-import { MyTicketsClient } from '@/components/profile/my-tickets-client';
+import { MyTicketsClient } from '@/components/profile/tickets/my-tickets-client';
 
 export default function ProfileTicketsPage() {
   return (

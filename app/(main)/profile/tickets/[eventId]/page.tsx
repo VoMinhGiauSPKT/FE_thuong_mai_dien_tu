@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
 import { RoleGuard } from '@/components/guards/role-guard';
-import { EventTicketsDetailClient } from '@/components/profile/event-tickets-detail-client';
+import { EventTicketsDetailClient } from '@/components/profile/tickets/event-tickets-detail-client';
 import { Skeleton } from '@/components/ui/skeleton';
 
 async function EventTicketsDetailLoader({

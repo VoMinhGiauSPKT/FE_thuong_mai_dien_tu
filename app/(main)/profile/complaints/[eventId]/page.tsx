@@ -2,32 +2,19 @@ import { Suspense } from 'react';
 import { RoleGuard } from '@/components/guards/role-guard';
 import { CustomerComplaintWorkspace } from '@/components/profile/complaints/customer-complaint-workspace';
 import { Skeleton } from '@/components/ui/skeleton';
-import type { ComplaintTarget } from '@/types/complaint';
 
 async function CustomerComplaintDetailLoader({
   params,
-  searchParams,
 }: {
   params: Promise<{ eventId: string }>;
-  searchParams?: Promise<{ target?: string }>;
 }) {
   const { eventId } = await params;
-  const resolvedSearch = searchParams ? await searchParams : undefined;
   const parsedId = Number(eventId);
-  const initialTarget: ComplaintTarget =
-    resolvedSearch?.target?.toUpperCase() === 'ADMIN' ? 'ADMIN' : 'ORGANIZER';
-  return (
-    <CustomerComplaintWorkspace
-      key={`${parsedId}-${initialTarget}`}
-      eventId={parsedId}
-      initialTarget={initialTarget}
-    />
-  );
+  return <CustomerComplaintWorkspace key={parsedId} eventId={parsedId} />;
 }
 
 export default function ProfileComplaintDetailPage(props: {
   params: Promise<{ eventId: string }>;
-  searchParams?: Promise<{ target?: string }>;
 }) {
   return (
     <RoleGuard allowedRoles={['CUSTOMER', 'ORGANIZER']}>
@@ -40,10 +27,7 @@ export default function ProfileComplaintDetailPage(props: {
           </div>
         }
       >
-        <CustomerComplaintDetailLoader
-          params={props.params}
-          searchParams={props.searchParams}
-        />
+        <CustomerComplaintDetailLoader params={props.params} />
       </Suspense>
     </RoleGuard>
   );
