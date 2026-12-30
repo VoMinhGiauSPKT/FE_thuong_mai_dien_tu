@@ -95,5 +95,4 @@ export interface OrderPaymentInfo {
   accountName: string;
   transferContent: string;
   qrUrl: string;
-  enableMockPayment: boolean;
 }

@@ -6,7 +6,6 @@ import {
   Check,
   CheckCircle2,
   Copy,
-  CreditCard,
   Loader2,
   MapPin,
   Ticket,
@@ -75,7 +74,6 @@ export function CheckoutClient({ orderCode }: { orderCode: string }) {
   );
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
-  const [paying, setPaying] = React.useState(false);
   const [cancelling, setCancelling] = React.useState(false);
   const [copiedKey, setCopiedKey] = React.useState<string | null>(null);
 
@@ -150,25 +148,8 @@ export function CheckoutClient({ orderCode }: { orderCode: string }) {
     }
   }
 
-  async function handlePayMock() {
-    if (!order || order.status !== 'PENDING' || paying || cancelling) return;
-    setPaying(true);
-    try {
-      const res = await ordersService.payMockOrder(order.orderCode);
-      setOrder(res.order);
-      toast.success(res.message);
-    } catch (err) {
-      if (err instanceof SessionExpiredError) return;
-      toast.error(
-        err instanceof Error ? err.message : 'Không thể thanh toán đơn hàng',
-      );
-    } finally {
-      setPaying(false);
-    }
-  }
-
   async function handleCancel() {
-    if (!order || order.status !== 'PENDING' || paying || cancelling) return;
+    if (!order || order.status !== 'PENDING' || cancelling) return;
     setCancelling(true);
     try {
       const res = await ordersService.cancelOrder(order.orderCode);
@@ -222,7 +203,6 @@ export function CheckoutClient({ orderCode }: { orderCode: string }) {
   const statusMeta = ORDER_STATUS_DISPLAY[order.status];
   const isPending = order.status === 'PENDING';
   const isPaid = order.status === 'PAID';
-  const isBusy = paying || cancelling;
 
   if (isPaid) {
     return (
@@ -425,11 +405,11 @@ export function CheckoutClient({ orderCode }: { orderCode: string }) {
             </div>
 
             {isPending ? (
-              <div className="space-y-2 pt-1">
+              <div className="pt-1">
                 <Button
                   type="button"
                   variant="outline"
-                  disabled={isBusy}
+                  disabled={cancelling}
                   onClick={() => void handleCancel()}
                   className="w-full text-destructive hover:bg-destructive/10 hover:text-destructive"
                 >
@@ -440,24 +420,6 @@ export function CheckoutClient({ orderCode }: { orderCode: string }) {
                   )}
                   Hủy đơn
                 </Button>
-
-                {paymentInfo?.enableMockPayment ? (
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    disabled={isBusy}
-                    onClick={() => void handlePayMock()}
-                    className="w-full"
-                  >
-                    {paying ? (
-                      <Loader2 className="size-3.5 animate-spin" />
-                    ) : (
-                      <CreditCard className="size-3.5" />
-                    )}
-                    Thanh toán giả lập (Test)
-                  </Button>
-                ) : null}
               </div>
             ) : null}
           </CardContent>

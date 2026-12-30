@@ -17,15 +17,6 @@ export const ordersService = {
     });
   },
 
-  payMockOrder(orderCode: string) {
-    return apiFetch<{ message: string; order: Order }>(
-      `/orders/${encodeURIComponent(orderCode)}/pay-mock`,
-      {
-        method: 'POST',
-      },
-    );
-  },
-
   cancelOrder(orderCode: string) {
     return apiFetch<{ message: string; order: Order }>(
       `/orders/${encodeURIComponent(orderCode)}/cancel`,
