@@ -4,6 +4,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import * as React from 'react';
 import { toast } from 'sonner';
 import { EventCard } from '@/components/events/event-card';
+import { EventDateFilter } from '@/components/events/event-date-filter';
 import { FadeInUp } from '@/components/shared/fade-in-up';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -18,17 +19,25 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   DEFAULT_PUBLIC_EVENTS_PAGE_SIZE,
+  PUBLIC_EVENT_PHASE_OPTIONS,
   SEARCH_DEBOUNCE_MS,
 } from '@/lib/constants';
 import { categoriesService } from '@/services/categories.service';
 import { eventsService } from '@/services/events.service';
 import type { Category } from '@/types/category';
-import type { EventItem } from '@/types/event';
+import type { EventItem, PublicEventPhase } from '@/types/event';
 
 interface PublicEventsBrowserProps {
   lockedCategorySlug?: string;
   syncWithUrl?: boolean;
   pageSize?: number;
+}
+
+function parsePhase(value: string | null): PublicEventPhase | '' {
+  if (value === 'UPCOMING' || value === 'ONGOING' || value === 'ENDED') {
+    return value;
+  }
+  return '';
 }
 
 export function PublicEventsBrowser({
@@ -42,7 +51,9 @@ export function PublicEventsBrowser({
 
   const urlQ = syncWithUrl ? searchParams.get('q') ?? '' : '';
   const urlCategory = syncWithUrl ? searchParams.get('category') ?? '' : '';
-  const urlCity = syncWithUrl ? searchParams.get('city') ?? '' : '';
+  const urlPhase = syncWithUrl ? parsePhase(searchParams.get('phase')) : '';
+  const urlFrom = syncWithUrl ? searchParams.get('from') ?? '' : '';
+  const urlTo = syncWithUrl ? searchParams.get('to') ?? '' : '';
   const urlPageRaw = syncWithUrl ? Number(searchParams.get('page') ?? '1') : 1;
   const urlPage =
     Number.isInteger(urlPageRaw) && urlPageRaw > 0 ? urlPageRaw : 1;
@@ -52,20 +63,23 @@ export function PublicEventsBrowser({
   const [categorySlug, setCategorySlug] = React.useState(
     lockedCategorySlug ?? urlCategory,
   );
-  const [city, setCity] = React.useState(urlCity);
-  const [debouncedCity, setDebouncedCity] = React.useState(urlCity);
+  const [phase, setPhase] = React.useState<PublicEventPhase | ''>(urlPhase);
+  const [fromDate, setFromDate] = React.useState(urlFrom);
+  const [toDate, setToDate] = React.useState(urlTo);
   const [page, setPage] = React.useState(urlPage);
 
   const buildUrlKey = (
     qVal: string,
     catVal: string,
-    cityVal: string,
+    phaseVal: string,
+    fromVal: string,
+    toVal: string,
     pageVal: number,
-  ) => `${qVal}|${catVal}|${cityVal}|${pageVal}`;
+  ) => `${qVal}|${catVal}|${phaseVal}|${fromVal}|${toVal}|${pageVal}`;
 
   // Sync draft state only when external navigation changes URL search params
   const urlSyncKey = syncWithUrl
-    ? buildUrlKey(urlQ, urlCategory, urlCity, urlPage)
+    ? buildUrlKey(urlQ, urlCategory, urlPhase, urlFrom, urlTo, urlPage)
     : '';
   const [lastPushedUrlKey, setLastPushedUrlKey] = React.useState<string | null>(
     null,
@@ -79,8 +93,9 @@ export function PublicEventsBrowser({
       setKeyword(urlQ);
       setDebouncedKeyword(urlQ);
       setCategorySlug(lockedCategorySlug ?? urlCategory);
-      setCity(urlCity);
-      setDebouncedCity(urlCity);
+      setPhase(urlPhase);
+      setFromDate(urlFrom);
+      setToDate(urlTo);
       setPage(urlPage);
     }
   }
@@ -96,23 +111,36 @@ export function PublicEventsBrowser({
   const [loading, setLoading] = React.useState(true);
 
   const updateUrlParams = React.useCallback(
-    (next: { q?: string; category?: string; city?: string; page?: number }) => {
+    (next: {
+      q?: string;
+      category?: string;
+      phase?: string;
+      from?: string;
+      to?: string;
+      page?: number;
+    }) => {
       if (!syncWithUrl) return;
       const normalizedQ = next.q?.trim() ?? '';
       const normalizedCat = !lockedCategorySlug ? (next.category ?? '') : '';
-      const normalizedCity = next.city?.trim() ?? '';
+      const normalizedPhase = next.phase ?? '';
+      const normalizedFrom = next.from ?? '';
+      const normalizedTo = next.to ?? '';
       const normalizedPage = next.page && next.page > 1 ? next.page : 1;
 
       const params = new URLSearchParams();
       if (normalizedQ) params.set('q', normalizedQ);
       if (normalizedCat) params.set('category', normalizedCat);
-      if (normalizedCity) params.set('city', normalizedCity);
+      if (normalizedPhase) params.set('phase', normalizedPhase);
+      if (normalizedFrom) params.set('from', normalizedFrom);
+      if (normalizedTo) params.set('to', normalizedTo);
       if (normalizedPage > 1) params.set('page', String(normalizedPage));
 
       const nextUrlKey = buildUrlKey(
         normalizedQ,
         normalizedCat,
-        normalizedCity,
+        normalizedPhase,
+        normalizedFrom,
+        normalizedTo,
         normalizedPage,
       );
       setLastPushedUrlKey(nextUrlKey);
@@ -126,28 +154,32 @@ export function PublicEventsBrowser({
   React.useEffect(() => {
     const timer = window.setTimeout(() => {
       const nextQ = keyword.trim();
-      const nextCity = city.trim();
       setDebouncedKeyword(nextQ);
-      setDebouncedCity(nextCity);
 
       if (syncWithUrl) {
         const currentUrlKey = buildUrlKey(
           urlQ,
           lockedCategorySlug ? '' : urlCategory,
-          urlCity,
+          urlPhase,
+          urlFrom,
+          urlTo,
           urlPage,
         );
         const targetUrlKey = buildUrlKey(
           nextQ,
           lockedCategorySlug ? '' : categorySlug,
-          nextCity,
+          phase,
+          fromDate,
+          toDate,
           page,
         );
         if (currentUrlKey !== targetUrlKey) {
           updateUrlParams({
             q: nextQ,
             category: lockedCategorySlug ?? categorySlug,
-            city: nextCity,
+            phase,
+            from: fromDate,
+            to: toDate,
             page,
           });
         }
@@ -156,14 +188,18 @@ export function PublicEventsBrowser({
     return () => window.clearTimeout(timer);
   }, [
     keyword,
-    city,
     categorySlug,
+    phase,
+    fromDate,
+    toDate,
     lockedCategorySlug,
     page,
     syncWithUrl,
     urlQ,
     urlCategory,
-    urlCity,
+    urlPhase,
+    urlFrom,
+    urlTo,
     urlPage,
     updateUrlParams,
   ]);
@@ -206,7 +242,9 @@ export function PublicEventsBrowser({
         const res = await eventsService.getPublicEvents({
           q: debouncedKeyword || undefined,
           category: effectiveCategory,
-          city: debouncedCity || undefined,
+          phase: phase || 'ALL',
+          from: fromDate || undefined,
+          to: toDate || undefined,
           page,
           perPage: pageSize,
         });
@@ -238,7 +276,9 @@ export function PublicEventsBrowser({
     lockedCategorySlug,
     categorySlug,
     debouncedKeyword,
-    debouncedCity,
+    phase,
+    fromDate,
+    toDate,
     page,
     pageSize,
   ]);
@@ -247,18 +287,26 @@ export function PublicEventsBrowser({
   const selectedCategoryLabel =
     categories.find((cat) => cat.slug === categorySlug)?.name ??
     'Tất cả danh mục';
+  const selectedPhaseLabel =
+    PUBLIC_EVENT_PHASE_OPTIONS.find((opt) => opt.value === (phase || 'ALL'))
+      ?.label ?? 'Tất cả trạng thái';
   const hasFilters = Boolean(
-    keyword.trim() || city.trim() || (!lockedCategorySlug && categorySlug),
+    keyword.trim() ||
+      (!lockedCategorySlug && categorySlug) ||
+      phase ||
+      fromDate ||
+      toDate,
   );
 
   function handleReset() {
     setKeyword('');
     setDebouncedKeyword('');
-    setCity('');
-    setDebouncedCity('');
     if (!lockedCategorySlug) {
       setCategorySlug('');
     }
+    setPhase('');
+    setFromDate('');
+    setToDate('');
     setPage(1);
     updateUrlParams({});
   }
@@ -268,15 +316,15 @@ export function PublicEventsBrowser({
       {/* Thanh lọc */}
       <FadeInUp delayMs={50}>
         <Card className="py-3">
-          <CardContent className="flex flex-col gap-3 px-4 md:flex-row md:items-center">
+          <CardContent className="flex flex-col gap-3 px-4 md:flex-row md:flex-wrap md:items-center">
             <Input
               value={keyword}
               onChange={(e) => {
                 setKeyword(e.target.value);
                 setPage(1);
               }}
-              placeholder="Tìm tên sự kiện, địa điểm..."
-              className="flex-1"
+              placeholder="Tìm tên sự kiện, địa điểm, thành phố..."
+              className="min-w-52 flex-1"
             />
 
             {!lockedCategorySlug ? (
@@ -289,12 +337,14 @@ export function PublicEventsBrowser({
                   updateUrlParams({
                     q: keyword.trim(),
                     category: nextCat,
-                    city: city.trim(),
+                    phase,
+                    from: fromDate,
+                    to: toDate,
                     page: 1,
                   });
                 }}
               >
-                <SelectTrigger className="w-full md:w-52">
+                <SelectTrigger className="w-full md:w-44">
                   <SelectValue>{selectedCategoryLabel}</SelectValue>
                 </SelectTrigger>
                 <SelectContent>
@@ -308,14 +358,51 @@ export function PublicEventsBrowser({
               </Select>
             ) : null}
 
-            <Input
-              value={city}
-              onChange={(e) => {
-                setCity(e.target.value);
+            <Select
+              value={phase || 'ALL'}
+              onValueChange={(value) => {
+                const nextPhase =
+                  !value || value === 'ALL' ? '' : parsePhase(value);
+                setPhase(nextPhase);
                 setPage(1);
+                updateUrlParams({
+                  q: keyword.trim(),
+                  category: activeCategoryValue,
+                  phase: nextPhase,
+                  from: fromDate,
+                  to: toDate,
+                  page: 1,
+                });
               }}
-              placeholder="Thành phố..."
-              className="w-full md:w-48"
+            >
+              <SelectTrigger className="w-full md:w-44">
+                <SelectValue>{selectedPhaseLabel}</SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                {PUBLIC_EVENT_PHASE_OPTIONS.map((opt) => (
+                  <SelectItem key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            <EventDateFilter
+              from={fromDate}
+              to={toDate}
+              onChange={(next) => {
+                setFromDate(next.from);
+                setToDate(next.to);
+                setPage(1);
+                updateUrlParams({
+                  q: keyword.trim(),
+                  category: activeCategoryValue,
+                  phase,
+                  from: next.from,
+                  to: next.to,
+                  page: 1,
+                });
+              }}
             />
 
             {hasFilters ? (
@@ -397,7 +484,9 @@ export function PublicEventsBrowser({
                     updateUrlParams({
                       q: keyword.trim(),
                       category: activeCategoryValue,
-                      city: city.trim(),
+                      phase,
+                      from: fromDate,
+                      to: toDate,
                       page: nextPage,
                     });
                   }}
@@ -415,7 +504,9 @@ export function PublicEventsBrowser({
                     updateUrlParams({
                       q: keyword.trim(),
                       category: activeCategoryValue,
-                      city: city.trim(),
+                      phase,
+                      from: fromDate,
+                      to: toDate,
                       page: nextPage,
                     });
                   }}

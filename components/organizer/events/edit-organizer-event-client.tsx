@@ -92,11 +92,13 @@ export function EditOrganizerEventClient({ eventId }: { eventId: number }) {
     );
   }
 
-  if (event.status === 'COMPLETED') {
+  if (event.status === 'PUBLISHED' || event.status === 'COMPLETED') {
     return (
       <div className="mx-auto w-full max-w-lg rounded-xl border border-border bg-card p-6 text-center">
         <p className="text-sm font-medium text-foreground">
-          Sự kiện đã kết thúc, không thể chỉnh sửa
+          {event.status === 'PUBLISHED'
+            ? 'Sự kiện đã được phê duyệt, không thể chỉnh sửa'
+            : 'Sự kiện đã kết thúc, không thể chỉnh sửa'}
         </p>
         <p className="mt-1 text-xs text-muted-foreground">
           Bạn vẫn có thể xem thông tin sự kiện ở trang chi tiết.

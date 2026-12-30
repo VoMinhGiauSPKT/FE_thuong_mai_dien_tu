@@ -45,20 +45,20 @@ function HeroSlideCard({ event }: { event: EventItem }) {
   return (
     <Link
       href={`/events/${event.slug}`}
-      className="group relative block aspect-video w-full overflow-hidden rounded-xl border border-primary/15 bg-[#1E1038]"
+      className="group relative block aspect-video w-full overflow-hidden rounded-xl border border-[#0088FF]/20 bg-[#0B2447] md:aspect-[21/9] lg:max-h-[460px]"
     >
       <FallbackImage
         src={event.bannerUrl}
         alt={event.title}
         className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
       />
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1E1038]/90 via-[#1E1038]/25 to-transparent" />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B2447]/80 via-[#0B2447]/20 to-transparent" />
 
       {event.category && visual ? (
         <Badge
           variant="outline"
           className={cn(
-            'absolute top-3 left-3 border px-2.5 py-0.5 text-[11px] font-medium backdrop-blur-xs',
+            'absolute top-3 left-3 border px-2.5 py-0.5 text-[11px] font-medium backdrop-blur-xs sm:top-4 sm:left-4',
             visual.badgeClass,
           )}
         >
@@ -66,11 +66,11 @@ function HeroSlideCard({ event }: { event: EventItem }) {
         </Badge>
       ) : null}
 
-      <div className="absolute inset-x-0 bottom-0 space-y-1 p-4 text-white sm:p-5">
-        <h2 className="line-clamp-2 text-base leading-snug font-bold tracking-tight sm:text-lg">
+      <div className="absolute inset-x-0 bottom-0 space-y-1 p-4 text-white sm:space-y-1.5 sm:p-6 lg:p-8">
+        <h2 className="line-clamp-2 max-w-3xl text-lg leading-snug font-bold tracking-tight sm:text-2xl lg:text-3xl">
           {event.title}
         </h2>
-        <p className="truncate text-xs text-purple-100/90">
+        <p className="truncate text-xs text-[#CBD5E1] sm:text-sm">
           {formatShortDate(event.startTime)} • {event.city}
         </p>
       </div>
@@ -81,11 +81,9 @@ function HeroSlideCard({ event }: { event: EventItem }) {
 function HeroBannerTrack({
   events,
   delayMs,
-  showDesktopArrows = true,
 }: {
   events: EventItem[];
   delayMs: number;
-  showDesktopArrows?: boolean;
 }) {
   const [api, setApi] = React.useState<CarouselApi>();
   const [selectedIndex, setSelectedIndex] = React.useState(0);
@@ -131,10 +129,10 @@ function HeroBannerTrack({
           ))}
         </CarouselContent>
 
-        {hasMultiple && showDesktopArrows ? (
+        {hasMultiple ? (
           <>
-            <CarouselPrevious className="left-3 hidden size-9 border-white/25 bg-[#1E1038]/55 text-white backdrop-blur-xs hover:bg-[#1E1038]/80 hover:text-white md:inline-flex" />
-            <CarouselNext className="right-3 hidden size-9 border-white/25 bg-[#1E1038]/55 text-white backdrop-blur-xs hover:bg-[#1E1038]/80 hover:text-white md:inline-flex" />
+            <CarouselPrevious className="left-2 size-8 border-white/25 bg-[#0B2447]/55 text-white backdrop-blur-xs hover:bg-[#0B2447]/80 hover:text-white sm:left-3 sm:size-10" />
+            <CarouselNext className="right-2 size-8 border-white/25 bg-[#0B2447]/55 text-white backdrop-blur-xs hover:bg-[#0B2447]/80 hover:text-white sm:right-3 sm:size-10" />
           </>
         ) : null}
       </Carousel>
@@ -168,30 +166,28 @@ export function HomeHeroBanners({
 }: HomeHeroBannersProps) {
   if (loading) {
     return (
-      <section className="grid gap-4 md:grid-cols-2">
-        <Skeleton className="aspect-video w-full rounded-xl" />
-        <Skeleton className="hidden aspect-video w-full rounded-xl md:block" />
+      <section>
+        <Skeleton className="aspect-video w-full rounded-xl md:aspect-[21/9] lg:max-h-[460px]" />
       </section>
     );
   }
 
   if (events.length === 0) {
     return (
-      <Card className="border-primary/20 bg-gradient-to-br from-[#2E1065] via-[#4C1D95] to-[#6D28D9] px-6 py-10 text-white sm:px-10 sm:py-12">
+      <Card className="border-[#0088FF]/30 bg-gradient-to-br from-[#0B2E63] via-[#0B4A99] to-[#0088FF] px-6 py-10 text-white sm:px-10 sm:py-12">
         <div className="max-w-xl space-y-3">
           <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
             Khám phá sự kiện và đặt vé nhanh
           </h1>
-          <p className="text-sm text-purple-100/90">
+          <p className="text-sm text-[#CBD5E1]">
             Âm nhạc, workshop, hội thảo và check-in QR tiện lợi.
           </p>
           <div className="flex flex-wrap gap-2.5 pt-2">
             <Link
               href="/events"
               className={buttonVariants({
-                variant: 'secondary',
                 size: 'lg',
-                className: 'bg-white text-primary hover:bg-purple-50',
+                className: 'bg-cta text-cta-foreground hover:bg-cta-hover',
               })}
             >
               Khám phá sự kiện
@@ -215,34 +211,11 @@ export function HomeHeroBanners({
     );
   }
 
-  if (events.length === 1) {
-    return (
-      <section>
-        <div className="mx-auto max-w-4xl">
-          <HeroSlideCard event={events[0]} />
-        </div>
-      </section>
-    );
-  }
-
-  const featuredSlice = events.slice(0, 8);
-  const leftTrack = featuredSlice.filter((_, idx) => idx % 2 === 0);
-  const rightTrack = featuredSlice.filter((_, idx) => idx % 2 === 1);
+  const featuredSlice = events.slice(0, 5);
 
   return (
     <section aria-label="Sự kiện nổi bật">
-      <div className="md:hidden">
-        <HeroBannerTrack
-          events={featuredSlice}
-          delayMs={4500}
-          showDesktopArrows={false}
-        />
-      </div>
-
-      <div className="hidden gap-4 md:grid md:grid-cols-2 lg:gap-5">
-        <HeroBannerTrack events={leftTrack} delayMs={5000} />
-        <HeroBannerTrack events={rightTrack} delayMs={5800} />
-      </div>
+      <HeroBannerTrack events={featuredSlice} delayMs={5000} />
     </section>
   );
 }

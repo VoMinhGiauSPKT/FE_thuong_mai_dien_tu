@@ -76,7 +76,8 @@ export function NavbarMobile({
             className={buttonVariants({
               variant: 'secondary',
               size: 'sm',
-              className: 'h-9 bg-white px-3 text-primary hover:bg-purple-50',
+              className:
+                'h-9 bg-cta px-3 text-cta-foreground hover:bg-cta-hover',
             })}
           >
             Đăng nhập

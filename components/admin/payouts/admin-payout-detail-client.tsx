@@ -197,18 +197,25 @@ export function AdminPayoutDetailClient({ eventId }: { eventId: number }) {
 
         {completedPayout ? (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5 text-xs text-emerald-900">
-            <p>
-              Đã giải ngân{' '}
-              <strong>{formatCurrencyVnd(completedPayout.amount)}</strong> · Mã
-              GD:{' '}
-              <strong className="font-mono">
-                {completedPayout.transferRef}
-              </strong>{' '}
-              · Ngày chuyển: {formatDateTime(completedPayout.paidAt)}
-              {completedPayout.payer
-                ? ` · Xác nhận bởi ${completedPayout.payer.fullName}`
-                : ''}
-            </p>
+            <div className="space-y-1">
+              <p>
+                Đã giải ngân{' '}
+                <strong>{formatCurrencyVnd(completedPayout.amount)}</strong> · Mã
+                GD:{' '}
+                <strong className="font-mono">
+                  {completedPayout.transferRef}
+                </strong>{' '}
+                · Ngày chuyển: {formatDateTime(completedPayout.paidAt)}
+                {completedPayout.payer
+                  ? ` · Xác nhận bởi ${completedPayout.payer.fullName}`
+                  : ''}
+              </p>
+              {completedPayout.note ? (
+                <p className="text-emerald-800">
+                  Ghi chú: {completedPayout.note}
+                </p>
+              ) : null}
+            </div>
             {completedPayout.proofImageUrl ? (
               <a
                 href={completedPayout.proofImageUrl}

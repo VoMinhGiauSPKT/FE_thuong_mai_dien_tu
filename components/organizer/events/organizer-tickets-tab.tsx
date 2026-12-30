@@ -43,7 +43,8 @@ export function OrganizerTicketsTab({
   eventStatus,
   onEventStatusChange,
 }: OrganizerTicketsTabProps) {
-  const isCompleted = eventStatus === 'COMPLETED';
+  const isLocked =
+    eventStatus === 'PUBLISHED' || eventStatus === 'COMPLETED';
 
   const [loading, setLoading] = React.useState(true);
   const [seatMapUrl, setSeatMapUrl] = React.useState<string | null>(null);
@@ -303,7 +304,7 @@ export function OrganizerTicketsTab({
                 <CardTitle>Danh sách vùng vé</CardTitle>
                 <Badge variant="secondary">{ticketTiers.length} vùng</Badge>
               </div>
-              {!isCompleted ? (
+              {!isLocked ? (
                 <CardAction>
                   <Button
                     type="button"
@@ -378,7 +379,7 @@ export function OrganizerTicketsTab({
                           </p>
                         </div>
 
-                        {!isCompleted ? (
+                        {!isLocked ? (
                           <div className="flex shrink-0 items-center gap-2">
                             <Button
                               type="button"
@@ -421,7 +422,7 @@ export function OrganizerTicketsTab({
           <SeatMapCard
             imageUrl={displayedSeatMap}
             title="Ảnh sơ đồ vùng"
-            editable={!isCompleted}
+            editable={!isLocked}
             uploading={seatMapBusy}
             uploadingText="Đang cập nhật sơ đồ..."
             disabled={seatMapBusy}

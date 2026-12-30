@@ -57,6 +57,24 @@ export function ComplaintDetailSection({
     }
   }
 
+  if (!complaint && item.canSubmitComplaint === false) {
+    return (
+      <Card>
+        <CardHeader className="border-b border-border/60">
+          <CardTitle className="text-base">
+            Đã đóng tiếp nhận khiếu nại
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="pt-4">
+          <p className="text-sm text-muted-foreground">
+            {item.complaintBlockReason ??
+              'Sự kiện đã hết thời hạn gửi khiếu nại hoặc đã hoàn tất giải ngân.'}
+          </p>
+        </CardContent>
+      </Card>
+    );
+  }
+
   if (!complaint || isEditing) {
     return (
       <ComplaintFormPanel

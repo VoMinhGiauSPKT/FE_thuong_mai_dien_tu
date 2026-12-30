@@ -2,7 +2,6 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { BrandLogo } from '@/components/shared/brand-logo';
 import { FallbackImage } from '@/components/shared/fallback-image';
-import { DEFAULT_PLACEHOLDER_IMAGE } from '@/lib/image';
 
 export function AuthSplitShell({ children }: { children: ReactNode }) {
   return (
@@ -23,11 +22,19 @@ export function AuthSplitShell({ children }: { children: ReactNode }) {
           <div className="w-full max-w-xs">{children}</div>
         </div>
       </div>
-      <div className="relative hidden bg-muted lg:block">
+      <div className="relative hidden items-center justify-center overflow-hidden bg-[#0a1b39] lg:flex">
+        {/* Nền mờ tự nhiên lấp phần viền dư trên mọi màn hình rộng/hẹp */}
         <FallbackImage
-          src={DEFAULT_PLACEHOLDER_IMAGE}
-          alt="DGT Events"
-          className="absolute inset-0 h-full w-full object-cover dark:brightness-[0.2] dark:grayscale"
+          src="/auth-banner.jpg?v=2"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-50 blur-2xl"
+        />
+        {/* Ảnh chính hiển thị đủ 100% logo, tiêu đề và minh họa */}
+        <FallbackImage
+          src="/auth-banner.jpg?v=2"
+          alt="DGT Events - Kết nối, Khám phá, Trải nghiệm sự kiện & workshop"
+          className="relative z-10 h-full max-h-svh w-full object-contain object-center"
         />
       </div>
     </div>

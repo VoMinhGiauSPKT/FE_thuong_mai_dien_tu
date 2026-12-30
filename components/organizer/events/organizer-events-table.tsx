@@ -166,7 +166,8 @@ export function OrganizerEventsTable({
                 Xem chi tiết
               </DropdownMenuItem>
 
-              {item.status !== 'COMPLETED' ? (
+              {item.status === 'PENDING_APPROVAL' ||
+              item.status === 'REJECTED' ? (
                 <DropdownMenuItem
                   onClick={() =>
                     router.push(`/organizer/events/${item.id}/edit`)

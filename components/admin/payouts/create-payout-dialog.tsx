@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import { SessionExpiredError } from '@/lib/api';
 import { formatCurrencyVnd } from '@/lib/format';
 import { validateUploadImageFile } from '@/lib/upload';
@@ -43,6 +44,7 @@ export function CreatePayoutDialog({
   const fileInputRef = React.useRef<HTMLInputElement | null>(null);
   const [transferRef, setTransferRef] = React.useState('');
   const [proofImageUrl, setProofImageUrl] = React.useState<string | null>(null);
+  const [note, setNote] = React.useState('');
   const [uploading, setUploading] = React.useState(false);
   const [submitting, setSubmitting] = React.useState(false);
 
@@ -92,6 +94,7 @@ export function CreatePayoutDialog({
       const res = await payoutsService.createPayout(item.eventId, {
         transferRef: trimmedRef,
         proofImageUrl,
+        note: note.trim() || undefined,
       });
       toast.success(res.message);
       onSuccess();
@@ -211,6 +214,19 @@ export function CreatePayoutDialog({
                   )}
                 </button>
               )}
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="payout-note">Ghi chú (tùy chọn)</Label>
+              <Textarea
+                id="payout-note"
+                placeholder="Số tài khoản nhận, nội dung chuyển khoản..."
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                rows={3}
+                maxLength={1000}
+                disabled={isBusy}
+              />
             </div>
 
             <DialogFooter>

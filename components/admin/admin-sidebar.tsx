@@ -6,7 +6,6 @@ import {
   Calendar,
   FolderKanban,
   MessageSquareWarning,
-  ScrollText,
   TicketPercent,
   Users,
   Wallet,
@@ -61,11 +60,6 @@ export const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
     href: '/admin/complaints',
     label: 'Khiếu nại',
     icon: MessageSquareWarning,
-  },
-  {
-    href: '/admin/logs',
-    label: 'Nhật ký',
-    icon: ScrollText,
   },
 ];
 

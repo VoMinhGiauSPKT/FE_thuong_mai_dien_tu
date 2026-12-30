@@ -61,6 +61,7 @@ export interface EventPayoutRecord {
   platformFeeSnapshot: number;
   transferRef: string;
   proofImageUrl: string | null;
+  note: string | null;
   status: EventPayoutStatus;
   paidBy: number;
   paidAt: string;
@@ -106,4 +107,5 @@ export interface GetAdminPayoutsParams extends PaginationParams {
 export interface CreatePayoutPayload {
   transferRef: string;
   proofImageUrl: string;
+  note?: string;
 }

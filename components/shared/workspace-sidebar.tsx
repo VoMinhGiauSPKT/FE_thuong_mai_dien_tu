@@ -63,6 +63,7 @@ interface WorkspaceSidebarProps {
   sidebarClassName?: string;
   brandIcon?: ReactNode;
   hideFooter?: boolean;
+  sticky?: boolean;
 }
 
 export function WorkspaceSidebar({
@@ -75,10 +76,11 @@ export function WorkspaceSidebar({
   sidebarClassName,
   brandIcon,
   hideFooter = false,
+  sticky = false,
 }: WorkspaceSidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
-  const { isMobile, setOpenMobile } = useSidebar();
+  const { isMobile, state, setOpenMobile } = useSidebar();
 
   const user = useAuthStore((state) => state.user);
   const isLoading = useAuthStore((state) => state.isLoading);
@@ -104,8 +106,8 @@ export function WorkspaceSidebar({
     }
   };
 
-  return (
-    <Sidebar variant="floating" className={sidebarClassName}>
+  const sidebarInner = (
+    <>
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
@@ -191,6 +193,34 @@ export function WorkspaceSidebar({
           </Button>
         </SidebarFooter>
       ) : null}
+    </>
+  );
+
+  if (sticky && !isMobile) {
+    return (
+      <aside
+        data-slot="sidebar"
+        data-state={state}
+        className={`hidden shrink-0 self-start transition-[width,padding,opacity] duration-200 ease-linear md:block ${
+          state === 'collapsed'
+            ? 'w-0 overflow-hidden p-0 opacity-0'
+            : 'sticky top-16 h-[calc(100svh-4rem)] w-(--sidebar-width) p-2'
+        }`}
+      >
+        <div
+          data-sidebar="sidebar"
+          data-slot="sidebar-inner"
+          className="flex size-full flex-col rounded-lg bg-sidebar text-sidebar-foreground shadow-sm ring-1 ring-sidebar-border"
+        >
+          {sidebarInner}
+        </div>
+      </aside>
+    );
+  }
+
+  return (
+    <Sidebar variant="floating" className={sidebarClassName}>
+      {sidebarInner}
     </Sidebar>
   );
 }

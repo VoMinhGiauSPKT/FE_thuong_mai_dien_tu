@@ -4,7 +4,11 @@ import type {
   SecurityEventType,
   SecurityLogSeverity,
 } from '@/types/dashboard';
-import type { AdminEventTabKey, EventStatus } from '@/types/event';
+import type {
+  AdminEventTabKey,
+  EventStatus,
+  PublicEventPhase,
+} from '@/types/event';
 import type { OrderStatus } from '@/types/order';
 import type { TicketStatus } from '@/types/ticket';
 import type {
@@ -24,6 +28,16 @@ export const SEARCH_DEBOUNCE_MS = 300;
 export const DEFAULT_PAGE_SIZE = 10;
 export const ADMIN_LOGS_PAGE_SIZE = 15;
 export const DEFAULT_PUBLIC_EVENTS_PAGE_SIZE = 9;
+
+export const PUBLIC_EVENT_PHASE_OPTIONS: readonly {
+  value: 'ALL' | PublicEventPhase;
+  label: string;
+}[] = [
+  { value: 'ALL', label: 'Tất cả trạng thái' },
+  { value: 'UPCOMING', label: 'Chưa diễn ra' },
+  { value: 'ONGOING', label: 'Đang diễn ra' },
+  { value: 'ENDED', label: 'Đã kết thúc' },
+];
 export const MAX_UPLOAD_IMAGE_BYTES = 5 * 1024 * 1024;
 export const ALLOWED_UPLOAD_IMAGE_TYPES = new Set([
   'image/jpeg',
@@ -43,7 +57,7 @@ export const ROLE_DISPLAY: Record<
   },
   ORGANIZER: {
     label: 'Nhà tổ chức',
-    className: 'border-violet-200 bg-violet-50 text-violet-700',
+    className: 'border-orange-200 bg-orange-50 text-orange-700',
   },
   STAFF: {
     label: 'Nhân viên',

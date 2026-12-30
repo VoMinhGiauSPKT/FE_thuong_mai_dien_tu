@@ -5,10 +5,6 @@ import * as React from 'react';
 import { EventCard } from '@/components/events/event-card';
 import { HomeCategoryStrip } from '@/components/events/home/home-category-strip';
 import { HomeHeroBanners } from '@/components/events/home/home-hero-banners';
-import {
-  HomeOrganizersSection,
-  type OrganizerHighlight,
-} from '@/components/events/home/home-organizers-section';
 import { HomePartnerCta } from '@/components/events/home/home-partner-cta';
 import { HomePastMarquee } from '@/components/events/home/home-past-marquee';
 import {
@@ -142,32 +138,6 @@ export function HomeShowcase() {
       .slice(0, 4);
   }, [categories, upcomingEvents]);
 
-  const organizers = React.useMemo<OrganizerHighlight[]>(() => {
-    const map = new Map<number, OrganizerHighlight>();
-    for (const evt of upcomingEvents) {
-      const org = evt.organizer;
-      if (!org?.organizationName) continue;
-      const current = map.get(org.id);
-      if (current) {
-        current.eventCount += 1;
-        if (!current.coverUrl && evt.bannerUrl) {
-          current.coverUrl = evt.bannerUrl;
-        }
-      } else {
-        map.set(org.id, {
-          id: org.id,
-          name: org.organizationName,
-          eventCount: 1,
-          coverUrl: evt.bannerUrl,
-        });
-      }
-    }
-
-    return Array.from(map.values())
-      .sort((a, b) => b.eventCount - a.eventCount)
-      .slice(0, 8);
-  }, [upcomingEvents]);
-
   const activeCategory = React.useMemo(
     () => categories.find((cat) => cat.slug === activeCategorySlug) ?? null,
     [categories, activeCategorySlug],
@@ -202,7 +172,7 @@ export function HomeShowcase() {
         <h1 className="sr-only">
           DGT Events - Đặt vé sự kiện, Workshop &amp; Hội thảo
         </h1>
-        {/* 1. Hero Dual Banner (Desktop 50/50) / Single Swipe Banner (Mobile) */}
+        {/* 1. Hero Single Banner Carousel (Top 5 nổi bật) */}
         <FadeInUp>
           <HomeHeroBanners
             events={heroEvents}
@@ -370,11 +340,6 @@ export function HomeShowcase() {
                 </section>
               </FadeInUp>
             ))}
-
-            {/* 4d. Nhà tổ chức trên DGT Events */}
-            <FadeInUp>
-              <HomeOrganizersSection organizers={organizers} />
-            </FadeInUp>
           </>
         )}
       </div>

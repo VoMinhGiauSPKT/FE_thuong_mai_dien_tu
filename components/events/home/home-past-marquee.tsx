@@ -50,7 +50,7 @@ function MarqueeRow({
                 alt={event.title}
                 className="h-full w-full object-cover transition-transform duration-500 group-hover/card:scale-105"
               />
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#1E1038]/85 via-[#1E1038]/30 to-transparent p-2.5 opacity-0 transition-opacity duration-200 group-hover/card:opacity-100">
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#0B2447]/80 via-[#0B2447]/25 to-transparent p-2.5 opacity-0 transition-opacity duration-200 group-hover/card:opacity-100">
                 <p className="line-clamp-1 text-xs font-medium text-white">
                   {event.title}
                 </p>

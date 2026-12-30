@@ -21,6 +21,8 @@ export type EventPhase =
   | 'ENDED'
   | 'PAYOUT_READY';
 
+export type PublicEventPhase = 'UPCOMING' | 'ONGOING' | 'ENDED';
+
 export interface EventCategorySummary {
   id: number;
   name: string;
@@ -104,4 +106,7 @@ export interface GetPublicEventsParams extends PaginationParams {
   q?: string;
   category?: string;
   city?: string;
+  phase?: 'ALL' | PublicEventPhase;
+  from?: string;
+  to?: string;
 }

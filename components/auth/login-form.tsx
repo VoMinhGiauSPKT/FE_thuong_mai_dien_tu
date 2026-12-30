@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { cn } from 'cn';
 import { toast } from 'sonner';
 
+import { PasswordInput } from '@/components/shared/password-input';
 import { Button } from '@/components/ui/button';
 import {
   Field,
@@ -62,9 +63,8 @@ export function LoginForm({
         </Field>
         <Field>
           <FieldLabel htmlFor="password">Mật khẩu</FieldLabel>
-          <Input
+          <PasswordInput
             id="password"
-            type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required

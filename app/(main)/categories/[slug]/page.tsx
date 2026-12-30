@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
+import { cacheLife } from 'next/cache';
 import { notFound } from 'next/navigation';
+import { connection } from 'next/server';
 import { Suspense } from 'react';
 import { CategoryEventsClient } from '@/components/events/category-events-client';
 import { RoleGuard } from '@/components/guards/role-guard';
@@ -13,6 +15,12 @@ import {
 import type { PaginatedResponse } from '@/types/api';
 import type { Category } from '@/types/category';
 import type { EventItem } from '@/types/event';
+
+async function getCurrentMonthLabel(): Promise<string> {
+  'use cache';
+  cacheLife('days');
+  return formatVietnameseDate(new Date());
+}
 
 export async function generateMetadata({
   params,
@@ -38,7 +46,7 @@ export async function generateMetadata({
 
   const baseUrl = getSiteBaseUrl();
   const canonicalUrl = `${baseUrl}/categories/${encodeURIComponent(slug)}`;
-  const monthLabel = formatVietnameseDate(new Date());
+  const monthLabel = await getCurrentMonthLabel();
   const title = `Sự kiện ${categoryName} nổi bật nhất trong ${monthLabel}`;
   const description = `Khám phá danh sách sự kiện ${categoryName} hấp dẫn tại DGT Events. Đặt vé online nhanh chóng, thanh toán VietQR tự động và nhận vé QR tức thì.`;
 
@@ -77,6 +85,11 @@ export async function generateMetadata({
   };
 }
 
+async function ConnectionMarker() {
+  await connection();
+  return null;
+}
+
 async function CategoryDetailLoader({
   params,
 }: {
@@ -90,21 +103,26 @@ export default function CategoryDetailPage(props: {
   params: Promise<{ slug: string }>;
 }) {
   return (
-    <RoleGuard allowedRoles={['CUSTOMER', 'ORGANIZER']} allowGuest>
-      <Suspense
-        fallback={
-          <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6">
-            <Skeleton className="h-24 w-full rounded-xl" />
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              <Skeleton className="h-64 rounded-xl" />
-              <Skeleton className="h-64 rounded-xl" />
-              <Skeleton className="h-64 rounded-xl" />
-            </div>
-          </div>
-        }
-      >
-        <CategoryDetailLoader params={props.params} />
+    <>
+      <Suspense fallback={null}>
+        <ConnectionMarker />
       </Suspense>
-    </RoleGuard>
+      <RoleGuard allowedRoles={['CUSTOMER', 'ORGANIZER']} allowGuest>
+        <Suspense
+          fallback={
+            <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6">
+              <Skeleton className="h-24 w-full rounded-xl" />
+              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                <Skeleton className="h-64 rounded-xl" />
+                <Skeleton className="h-64 rounded-xl" />
+                <Skeleton className="h-64 rounded-xl" />
+              </div>
+            </div>
+          }
+        >
+          <CategoryDetailLoader params={props.params} />
+        </Suspense>
+      </RoleGuard>
+    </>
   );
 }

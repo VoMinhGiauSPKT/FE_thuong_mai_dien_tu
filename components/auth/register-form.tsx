@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { cn } from 'cn';
 import { toast } from 'sonner';
 
+import { PasswordInput } from '@/components/shared/password-input';
 import { Button } from '@/components/ui/button';
 import {
   Field,
@@ -28,9 +29,15 @@ export function RegisterForm({
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+
+    if (password !== confirmPassword) {
+      toast.error('Mật khẩu xác nhận không khớp');
+      return;
+    }
 
     try {
       await register({
@@ -90,13 +97,23 @@ export function RegisterForm({
         </Field>
         <Field>
           <FieldLabel htmlFor="password">Mật khẩu</FieldLabel>
-          <Input
+          <PasswordInput
             id="password"
-            type="password"
             placeholder="Tối thiểu 6 ký tự"
             minLength={6}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
+            required
+          />
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="confirmPassword">Xác nhận mật khẩu</FieldLabel>
+          <PasswordInput
+            id="confirmPassword"
+            placeholder="Nhập lại mật khẩu"
+            minLength={6}
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
             required
           />
         </Field>

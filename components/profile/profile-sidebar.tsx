@@ -51,7 +51,7 @@ export function ProfileSidebar() {
       brandSubtitle="Trung tâm cá nhân"
       groupLabel="Danh mục"
       navItems={PROFILE_NAV_ITEMS}
-      sidebarClassName="top-16 h-[calc(100svh-4rem)]"
+      sticky
       hideFooter
       brandIcon={
         <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">

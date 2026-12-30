@@ -38,7 +38,7 @@ export function PublicTicketSelector({
   saleStatus = 'OPEN',
 }: PublicTicketSelectorProps) {
   const router = useRouter();
-  const isSalesClosed = saleStatus !== 'OPEN';
+  const isSalesClosed = saleStatus === 'ENDED';
   const [quantities, setQuantities] = React.useState<Record<number, number>>(
     {},
   );
@@ -130,7 +130,7 @@ export function PublicTicketSelector({
                   variant="outline"
                   className="border-amber-200 bg-amber-50 text-amber-700"
                 >
-                  Đang diễn ra • Ngừng bán vé
+                  Đang diễn ra
                 </Badge>
               ) : saleStatus === 'ENDED' ? (
                 <Badge variant="secondary">Sự kiện đã kết thúc</Badge>
@@ -143,9 +143,7 @@ export function PublicTicketSelector({
           <CardContent className="space-y-4">
             {isSalesClosed ? (
               <div className="rounded-lg border border-border bg-secondary/70 px-4 py-3 text-sm text-foreground">
-                {saleStatus === 'ONGOING'
-                  ? 'Sự kiện đang diễn ra, không thể mua thêm vé.'
-                  : 'Sự kiện đã kết thúc, không thể mua vé.'}
+                Sự kiện đã kết thúc, không thể mua vé.
               </div>
             ) : null}
 
@@ -335,13 +333,11 @@ export function PublicTicketSelector({
               {creatingOrder ? (
                 <Loader2 className="size-4 animate-spin" />
               ) : null}
-              {saleStatus === 'ONGOING'
-                ? 'Đã ngừng bán vé'
-                : saleStatus === 'ENDED'
-                  ? 'Sự kiện đã kết thúc'
-                  : effectiveVoucher?.isFreeOrder
-                    ? 'Nhận vé miễn phí'
-                    : 'Tiếp tục thanh toán'}
+              {saleStatus === 'ENDED'
+                ? 'Sự kiện đã kết thúc'
+                : effectiveVoucher?.isFreeOrder
+                  ? 'Nhận vé miễn phí'
+                  : 'Tiếp tục thanh toán'}
             </Button>
           </CardContent>
         </Card>

@@ -1,124 +1,136 @@
-'use client';
-
+import { Mail, MapPin, Phone } from 'lucide-react';
 import Link from 'next/link';
 import { BrandLogo } from '@/components/shared/brand-logo';
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from '@/components/ui/accordion';
+import { Separator } from '@/components/ui/separator';
 
-interface FooterGroup {
-  id: string;
-  title: string;
-  links: readonly { href: string; label: string }[];
-}
+const CATEGORY_LINKS = [
+  { href: '/events?category=am-nhac', label: 'Âm nhạc' },
+  { href: '/events?category=san-khau', label: 'Sân khấu' },
+  { href: '/events?category=workshop', label: 'Workshop' },
+  { href: '/events?category=hoi-thao', label: 'Hội thảo' },
+  { href: '/events?category=the-thao', label: 'Thể thao' },
+  { href: '/events?category=giai-tri', label: 'Giải trí' },
+] as const;
 
-const FOOTER_GROUPS: readonly FooterGroup[] = [
-  {
-    id: 'explore',
-    title: 'Khám phá',
-    links: [
-      { href: '/', label: 'Trang chủ' },
-      { href: '/events', label: 'Tất cả sự kiện' },
-      { href: '/events?sort=createdAt.desc', label: 'Mới mở bán' },
-    ],
-  },
-  {
-    id: 'organizer',
-    title: 'Nhà tổ chức',
-    links: [
-      { href: '/profile/partner', label: 'Đăng ký đối tác' },
-      { href: '/organizer', label: 'Kênh tổ chức' },
-      { href: '/staff/check-in', label: 'Cổng soát vé' },
-    ],
-  },
-  {
-    id: 'account',
-    title: 'Tài khoản',
-    links: [
-      { href: '/profile', label: 'Hồ sơ' },
-      { href: '/profile/tickets', label: 'Vé của tôi' },
-      { href: '/profile/orders', label: 'Đơn hàng' },
-    ],
-  },
-];
+const CUSTOMER_LINKS = [
+  { href: '#', label: 'Hướng dẫn mua vé' },
+  { href: '#', label: 'Câu hỏi thường gặp' },
+  { href: '#', label: 'Chính sách hoàn hủy vé' },
+  { href: '#', label: 'Chính sách bảo mật' },
+  { href: '#', label: 'Điều khoản sử dụng' },
+] as const;
 
 export function Footer() {
   return (
-    <footer className="border-t border-purple-900/40 bg-[#2E1065] text-purple-100">
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 md:py-12">
-        <div className="grid gap-8 md:grid-cols-12">
-          <div className="space-y-3 md:col-span-4">
+    <footer className="border-t border-[#1D4E89] bg-[#0B2447] text-[#CBD5E1]">
+      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:py-14">
+        <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4">
+          {/* Cột 1 - Thương hiệu & Liên hệ */}
+          <div className="space-y-4">
             <Link
               href="/"
-              className="inline-flex items-center gap-2.5 font-bold tracking-tight text-white"
+              className="inline-flex items-center gap-2.5 font-bold tracking-tight text-white transition-opacity hover:opacity-90"
             >
-              <span className="flex items-center justify-center rounded-lg bg-white px-2 py-1">
-                <BrandLogo className="h-9" />
+              <span className="flex items-center justify-center rounded-lg bg-white px-1.5 py-1">
+                <BrandLogo className="h-7" />
               </span>
               <span className="text-lg">
-                DGT <span className="text-purple-200">Events</span>
+                DGT <span className="text-[#38BDF8]">Events</span>
               </span>
             </Link>
-            <p className="max-w-xs text-sm text-purple-200/85">
-              Đặt vé sự kiện trực tuyến &amp; check-in QR.
+
+            <p className="text-sm leading-relaxed text-[#CBD5E1]/85">
+              Nền tảng đặt vé sự kiện trực tuyến.
             </p>
+
+            <ul className="space-y-2.5 text-sm">
+              <li>
+                <a
+                  href="tel:0932865702"
+                  className="inline-flex items-center gap-2 transition-colors hover:text-white"
+                >
+                  <Phone className="size-4 shrink-0 text-[#38BDF8]/80" />
+                  <span>0932 865 702</span>
+                </a>
+              </li>
+              <li>
+                <a
+                  href="mailto:minhgiauvo13@gmail.com"
+                  className="inline-flex items-center gap-2 transition-colors hover:text-white"
+                >
+                  <Mail className="size-4 shrink-0 text-[#38BDF8]/80" />
+                  <span>minhgiauvo13@gmail.com</span>
+                </a>
+              </li>
+              <li className="flex items-start gap-2">
+                <MapPin className="mt-0.5 size-4 shrink-0 text-[#38BDF8]/80" />
+                <span>Số 1 Võ Văn Ngân, TP. Thủ Đức, TP.HCM</span>
+              </li>
+            </ul>
           </div>
 
-          <div className="hidden gap-8 md:col-span-8 md:grid md:grid-cols-3">
-            {FOOTER_GROUPS.map((group) => (
-              <div key={group.id} className="space-y-3">
-                <h3 className="text-xs font-semibold tracking-wider text-white uppercase">
-                  {group.title}
-                </h3>
-                <ul className="space-y-2.5">
-                  {group.links.map((item) => (
-                    <li key={item.href + item.label}>
-                      <Link
-                        href={item.href}
-                        className="text-sm text-purple-200/85 transition-colors hover:text-white"
-                      >
-                        {item.label}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-
-          <div className="md:hidden">
-            <Accordion multiple className="divide-y divide-white/15">
-              {FOOTER_GROUPS.map((group) => (
-                <AccordionItem key={group.id} value={group.id}>
-                  <AccordionTrigger className="py-3 text-sm font-semibold text-white hover:no-underline">
-                    {group.title}
-                  </AccordionTrigger>
-                  <AccordionContent className="pb-3">
-                    <ul className="space-y-2">
-                      {group.links.map((item) => (
-                        <li key={item.href + item.label}>
-                          <Link
-                            href={item.href}
-                            className="block py-1 text-sm text-purple-200/85 no-underline hover:text-white"
-                          >
-                            {item.label}
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
-                  </AccordionContent>
-                </AccordionItem>
+          {/* Cột 2 - Danh mục sự kiện */}
+          <div className="space-y-4">
+            <h3 className="text-sm font-semibold text-white">
+              Danh mục sự kiện
+            </h3>
+            <ul className="space-y-2.5 text-sm">
+              {CATEGORY_LINKS.map((item) => (
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    className="transition-colors hover:text-white"
+                  >
+                    {item.label}
+                  </Link>
+                </li>
               ))}
-            </Accordion>
+            </ul>
+          </div>
+
+          {/* Cột 3 - Dành cho khách hàng */}
+          <div className="space-y-4">
+            <h3 className="text-sm font-semibold text-white">
+              Dành cho khách hàng
+            </h3>
+            <ul className="space-y-2.5 text-sm">
+              {CUSTOMER_LINKS.map((item) => (
+                <li key={item.label}>
+                  <Link
+                    href={item.href}
+                    className="transition-colors hover:text-white"
+                  >
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* Cột 4 - Ban tổ chức */}
+          <div className="space-y-4">
+            <h3 className="text-sm font-semibold text-white">Ban tổ chức</h3>
+            <ul className="space-y-2.5 text-sm">
+              <li>
+                <Link
+                  href="/organizer"
+                  className="transition-colors hover:text-white"
+                >
+                  Đăng ký mở bán sự kiện
+                </Link>
+              </li>
+            </ul>
           </div>
         </div>
 
-        <div className="mt-8 flex flex-col items-center justify-between gap-2 border-t border-white/15 pt-6 text-xs text-purple-200/75 sm:flex-row">
-          <p>© 2026 DGT Events.</p>
-          <p>Đặt vé sự kiện &amp; Workshop</p>
+        <Separator className="my-8 bg-[#1D4E89]" />
+
+        {/* Tầng 2 - Bottom bar */}
+        <div className="text-xs text-[#CBD5E1]/70">
+          <p>
+            © 2026 DGT Events. Sản phẩm phục vụ mục đích học tập &amp; đồ án môn
+            học.
+          </p>
         </div>
       </div>
     </footer>

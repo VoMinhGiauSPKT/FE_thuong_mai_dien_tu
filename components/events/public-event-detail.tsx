@@ -135,7 +135,7 @@ export function PublicEventDetail({ slug }: { slug: string }) {
   }
 
   const saleStatus = getEventSaleStatus(event);
-  const isSalesClosed = saleStatus !== 'OPEN';
+  const isSalesClosed = saleStatus === 'ENDED';
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-8 sm:px-6">
@@ -176,7 +176,7 @@ export function PublicEventDetail({ slug }: { slug: string }) {
                 variant="outline"
                 className="border-amber-200 bg-amber-50 text-amber-700"
               >
-                Đang diễn ra • Ngừng bán vé
+                Đang diễn ra
               </Badge>
             ) : saleStatus === 'ENDED' ? (
               <Badge variant="outline">Đã kết thúc</Badge>
@@ -270,9 +270,7 @@ export function PublicEventDetail({ slug }: { slug: string }) {
                     disabled
                     className="h-12 w-full text-sm font-medium"
                   >
-                    {saleStatus === 'ONGOING'
-                      ? 'Sự kiện đang diễn ra — Ngừng bán vé'
-                      : 'Sự kiện đã kết thúc'}
+                    Sự kiện đã kết thúc
                   </Button>
                 )}
               </div>

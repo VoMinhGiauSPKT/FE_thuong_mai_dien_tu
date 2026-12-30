@@ -197,7 +197,17 @@ function CustomerComplaintsTable({ categories }: { categories: Category[] }) {
                                 pendingLabel="Đã khiếu nại"
                               />
                             ) : (
-                              <Badge variant="secondary">Chưa khiếu nại</Badge>
+                              <Badge
+                                variant={
+                                  item.canSubmitComplaint === false
+                                    ? 'outline'
+                                    : 'secondary'
+                                }
+                              >
+                                {item.canSubmitComplaint === false
+                                  ? 'Đã đóng khiếu nại'
+                                  : 'Chưa khiếu nại'}
+                              </Badge>
                             )}
                           </div>
 
@@ -228,12 +238,17 @@ function CustomerComplaintsTable({ categories }: { categories: Category[] }) {
                         <Link
                           href={`/profile/complaints/${item.eventId}`}
                           className={buttonVariants({
-                            variant: hasComplaint ? 'outline' : 'default',
+                            variant:
+                              hasComplaint || item.canSubmitComplaint === false
+                                ? 'outline'
+                                : 'default',
                             size: 'sm',
                             className: 'w-full sm:w-auto',
                           })}
                         >
-                          {hasComplaint ? 'Xem chi tiết' : 'Gửi khiếu nại'}
+                          {hasComplaint || item.canSubmitComplaint === false
+                            ? 'Xem chi tiết'
+                            : 'Gửi khiếu nại'}
                           <ArrowRight className="size-4" />
                         </Link>
                       </div>

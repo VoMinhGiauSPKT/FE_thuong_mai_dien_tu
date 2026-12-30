@@ -4,7 +4,7 @@ export interface CategoryVisual {
 
 const CATEGORY_PRESETS: Record<string, CategoryVisual> = {
   workshop: {
-    badgeClass: 'border-[#DDD6FE] bg-[#F5F3FF]/95 text-[#7C3AED]',
+    badgeClass: 'border-[#BAE6FD] bg-[#F0F9FF]/95 text-[#0284C7]',
   },
   music: {
     badgeClass: 'border-[#FECDD3] bg-[#FFF1F2]/95 text-[#F43F5E]',

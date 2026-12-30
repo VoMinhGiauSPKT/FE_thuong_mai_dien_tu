@@ -130,7 +130,8 @@ export function OrganizerEventDetailClient({ eventId }: { eventId: number }) {
             </Link>
           ) : null}
 
-          {event.status !== 'COMPLETED' ? (
+          {event.status === 'PENDING_APPROVAL' ||
+          event.status === 'REJECTED' ? (
             <Link
               href={`/organizer/events/${event.id}/edit`}
               className={buttonVariants({ variant: 'default', size: 'sm' })}

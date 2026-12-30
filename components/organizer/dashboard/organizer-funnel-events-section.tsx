@@ -48,13 +48,13 @@ export function OrganizerFunnelEventsSection({
 }) {
   const funnelData = React.useMemo(
     () => [
-      { stage: 'Lượt xem', value: funnel.totalViews, fill: '#4F46E5' },
+      { stage: 'Lượt xem', value: funnel.totalViews, fill: '#38BDF8' },
       {
         stage: 'Tạo đơn',
         value: funnel.totalOrdersCreated,
-        fill: '#3B82F6',
+        fill: '#0088FF',
       },
-      { stage: 'Thanh toán', value: funnel.paidOrdersCount, fill: '#059669' },
+      { stage: 'Thanh toán', value: funnel.paidOrdersCount, fill: '#10B981' },
     ],
     [funnel],
   );

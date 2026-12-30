@@ -77,18 +77,18 @@ export function AdminGeoMapInner({
 
       const circle = L.circleMarker([item.latitude, item.longitude], {
         radius,
-        color: isSelected ? '#C2410C' : '#4F46E5',
+        color: isSelected ? '#C94A10' : '#0088FF',
         weight: isSelected ? 3 : 2,
-        fillColor: isSelected ? '#EA580C' : '#6366F1',
+        fillColor: isSelected ? '#FF7A3D' : '#38BDF8',
         fillOpacity: isSelected ? 0.82 : 0.55,
       });
 
       const tooltipHtml = `
         <div style="min-width:170px;font-size:12px;line-height:1.45">
-          <div style="font-weight:700;color:#0F172A;margin-bottom:4px">${escapeHtml(item.city)}</div>
+          <div style="font-weight:700;color:#0B172E;margin-bottom:4px">${escapeHtml(item.city)}</div>
           <div style="display:flex;justify-content:space-between;gap:12px">
             <span style="color:#64748B">Doanh thu:</span>
-            <strong style="color:#EA580C">${escapeHtml(formatCurrencyVnd(item.revenue))}</strong>
+            <strong style="color:#E65C1C">${escapeHtml(formatCurrencyVnd(item.revenue))}</strong>
           </div>
           <div style="display:flex;justify-content:space-between;gap:12px">
             <span style="color:#64748B">Đơn thành công:</span>
@@ -102,7 +102,7 @@ export function AdminGeoMapInner({
             <span style="color:#64748B">Vé đã bán:</span>
             <strong>${item.ticketsSold}</strong>
           </div>
-          <div style="margin-top:4px;font-size:11px;color:#4F46E5">Bấm để lọc chéo theo thành phố</div>
+          <div style="margin-top:4px;font-size:11px;color:#0088FF">Bấm để lọc chéo theo thành phố</div>
         </div>
       `;
 

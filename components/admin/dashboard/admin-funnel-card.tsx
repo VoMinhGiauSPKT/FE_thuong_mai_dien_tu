@@ -48,7 +48,7 @@ export function AdminFunnelCard({
     const { totalViews, totalOrdersCreated, paidOrdersCount, totalCheckedIn } =
       funnel;
     return [
-      { stage: 'Lượt xem', value: totalViews, rate: 100, fill: '#4F46E5' },
+      { stage: 'Lượt xem', value: totalViews, rate: 100, fill: '#38BDF8' },
       {
         stage: 'Tạo đơn',
         value: totalOrdersCreated,
@@ -56,7 +56,7 @@ export function AdminFunnelCard({
           totalViews > 0
             ? Number(((totalOrdersCreated / totalViews) * 100).toFixed(1))
             : 0,
-        fill: '#3B82F6',
+        fill: '#0088FF',
       },
       {
         stage: 'Thanh toán',
@@ -65,7 +65,7 @@ export function AdminFunnelCard({
           totalOrdersCreated > 0
             ? Number(((paidOrdersCount / totalOrdersCreated) * 100).toFixed(1))
             : 0,
-        fill: '#059669',
+        fill: '#10B981',
       },
       {
         stage: 'Đã Check-in',
@@ -74,7 +74,7 @@ export function AdminFunnelCard({
           totalTicketsSold > 0
             ? Number(((totalCheckedIn / totalTicketsSold) * 100).toFixed(1))
             : 0,
-        fill: '#EA580C',
+        fill: '#FF7A3D',
       },
     ];
   }, [funnel, totalTicketsSold]);

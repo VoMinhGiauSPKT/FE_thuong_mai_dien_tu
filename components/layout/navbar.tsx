@@ -55,7 +55,7 @@ export function Navbar() {
   const isOrganizer = user?.role === 'ORGANIZER';
 
   return (
-    <header className="sticky top-0 z-40 border-b border-white/10 bg-primary text-primary-foreground shadow-xs">
+    <header className="sticky top-0 z-40 border-b border-[#1D63BD] bg-[#0B4A99] text-white shadow-xs">
       <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 md:h-16">
         {/* Bên trái: Logo */}
         <Link
@@ -66,7 +66,7 @@ export function Navbar() {
             <BrandLogo priority className="h-8 md:h-9" />
           </span>
           <span className="text-base md:text-lg">
-            DGT <span className="text-purple-200">Events</span>
+            DGT <span className="text-[#38BDF8]">Events</span>
           </span>
         </Link>
 
@@ -74,7 +74,7 @@ export function Navbar() {
         <NavbarLiveSearch
           query={searchQuery}
           onQueryChange={setSearchQuery}
-          className="hidden max-w-md flex-1 md:block [&_input]:border-white/20 [&_input]:bg-white/15 [&_input]:text-white [&_input]:placeholder:text-purple-100/80 [&_input]:focus-visible:border-white/40 [&_input]:focus-visible:bg-white [&_input]:focus-visible:text-foreground [&_input]:focus-visible:placeholder:text-muted-foreground [&_svg]:text-purple-100"
+          className="hidden max-w-md flex-1 md:block [&_form>svg]:text-sky-100 [&_form>svg]:transition-colors [&_form:focus-within>svg]:text-primary [&_input]:border-white/25 [&_input]:bg-white/15 [&_input]:text-white [&_input]:placeholder:text-sky-100/85 [&_input]:focus-visible:border-[#38BDF8] [&_input]:focus-visible:bg-white [&_input]:focus-visible:text-foreground [&_input]:focus-visible:placeholder:text-muted-foreground"
         />
 
         {/* Bên phải: Cụm Điều hướng | Cụm Tài khoản (iPad/Desktop) */}
@@ -87,7 +87,8 @@ export function Navbar() {
                 className={buttonVariants({
                   variant: 'ghost',
                   size: 'sm',
-                  className: 'text-purple-100 hover:bg-white/15 hover:text-white',
+                  className:
+                    'text-sky-100 hover:bg-white/15 hover:text-white',
                 })}
               >
                 {item.label}
@@ -99,9 +100,9 @@ export function Navbar() {
             <Link
               href="/organizer"
               className={buttonVariants({
-                variant: 'secondary',
                 size: 'sm',
-                className: 'bg-white text-primary hover:bg-purple-50',
+                className:
+                  'bg-cta text-cta-foreground hover:bg-cta-hover',
               })}
             >
               Giao diện tổ chức
@@ -124,7 +125,7 @@ export function Navbar() {
                       <span className="max-w-36 truncate font-medium">
                         {user.fullName}
                       </span>
-                      <ChevronDown className="size-4 text-purple-100" />
+                      <ChevronDown className="size-4 text-sky-100" />
                     </Button>
                   }
                 />
@@ -182,9 +183,8 @@ export function Navbar() {
                 <Link
                   href="/register"
                   className={buttonVariants({
-                    variant: 'secondary',
                     size: 'sm',
-                    className: 'bg-white text-primary hover:bg-purple-50',
+                    className: 'bg-cta text-cta-foreground hover:bg-cta-hover',
                   })}
                 >
                   Đăng ký

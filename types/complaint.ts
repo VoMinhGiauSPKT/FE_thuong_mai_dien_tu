@@ -70,6 +70,9 @@ export interface CustomerComplaintEventItem {
   usedTiers: UsedTicketTierSummary[];
   hasComplaint: boolean;
   complaint: CustomerComplaint | null;
+  canSubmitComplaint?: boolean;
+  complaintDeadline?: string | null;
+  complaintBlockReason?: string | null;
 }
 
 export interface GetCustomerComplaintsParams extends PaginationParams {
