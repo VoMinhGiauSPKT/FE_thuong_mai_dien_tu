@@ -58,6 +58,9 @@ export const metadata: Metadata = {
     description: defaultDescription,
     images: [SEO_DEFAULTS.imageUrl],
   },
+  verification: {
+    google: "qH8LO6ffdwmvR6N9buR0buV58IBfdIXJ0cHeplIbaRw",
+  },
   alternates: {
     canonical: baseUrl,
   },
