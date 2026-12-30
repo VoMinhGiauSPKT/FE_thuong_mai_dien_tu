@@ -9,6 +9,7 @@ import {
   ScrollText,
   TicketPercent,
   Users,
+  Wallet,
 } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import {
@@ -37,8 +38,13 @@ export const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
     icon: Calendar,
   },
   {
+    href: '/admin/payouts',
+    label: 'Giải ngân',
+    icon: Wallet,
+  },
+  {
     href: '/admin/users',
-    label: 'Quản lý Người dùng',
+    label: 'Người Dùng',
     icon: Users,
   },
   {
@@ -83,7 +89,9 @@ export function AdminHeader() {
 
   const detailLabel = pathname.startsWith('/admin/complaints/')
     ? activeComplaintLabel || 'Chi tiết khiếu nại'
-    : null;
+    : pathname.startsWith('/admin/payouts/')
+      ? 'Chi tiết giải ngân'
+      : null;
 
   return (
     <WorkspaceHeader

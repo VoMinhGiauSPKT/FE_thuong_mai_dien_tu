@@ -2,13 +2,13 @@
 
 import { ArrowUpRight, Filter, X } from 'lucide-react';
 import Link from 'next/link';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import * as React from 'react';
 import { toast } from 'sonner';
 import { OrganizerDashboardKpiCards } from '@/components/organizer/dashboard/organizer-dashboard-kpi-cards';
 import { OrganizerFunnelEventsSection } from '@/components/organizer/dashboard/organizer-funnel-events-section';
 import { OrganizerRevenueCheckinCharts } from '@/components/organizer/dashboard/organizer-revenue-checkin-charts';
-import { OrganizerTierCharts } from '@/components/organizer/dashboard/organizer-tier-charts';
-import { DashboardDaysToggle } from '@/components/shared/dashboard-days-toggle';
+import { DashboardDatePicker } from '@/components/shared/dashboard-date-picker';
 import { buttonVariants } from '@/components/ui/button';
 import {
   Select,
@@ -19,18 +19,69 @@ import {
 } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { SessionExpiredError } from '@/lib/api';
+import {
+  getPresetDateRange,
+  isValidPreset,
+  parseDateKey,
+} from '@/lib/dashboard-date';
 import { dashboardService } from '@/services/dashboard.service';
 import type {
-  DashboardDays,
+  DatePreset,
   OrganizerDashboardOverview,
 } from '@/types/dashboard';
 
 export function OrganizerDashboardClient() {
-  const [days, setDays] = React.useState<DashboardDays>(30);
-  const [selectedEventId, setSelectedEventId] = React.useState<string>('ALL');
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  const urlPreset = searchParams.get('preset');
+  const urlFrom = searchParams.get('from');
+  const urlTo = searchParams.get('to');
+  const urlEventId = searchParams.get('eventId');
+  const selectedEventId = urlEventId && /^\d+$/.test(urlEventId) ? urlEventId : 'ALL';
+
+  const hasValidCustomRange = Boolean(
+    parseDateKey(urlFrom) && parseDateKey(urlTo),
+  );
+  const preset: DatePreset = isValidPreset(urlPreset)
+    ? urlPreset
+    : hasValidCustomRange
+      ? 'custom'
+      : '30d';
+
+  const defaultRange = React.useMemo(
+    () => getPresetDateRange(preset === 'custom' ? '30d' : preset),
+    [preset],
+  );
+  const from =
+    preset === 'custom' && hasValidCustomRange && urlFrom
+      ? urlFrom
+      : defaultRange.from;
+  const to =
+    preset === 'custom' && hasValidCustomRange && urlTo
+      ? urlTo
+      : defaultRange.to;
+
   const [overview, setOverview] =
     React.useState<OrganizerDashboardOverview | null>(null);
   const [loading, setLoading] = React.useState(true);
+
+  const updateUrlParams = React.useCallback(
+    (updates: Record<string, string | null>) => {
+      const next = new URLSearchParams(searchParams.toString());
+      for (const [key, value] of Object.entries(updates)) {
+        if (!value || value === 'ALL') {
+          next.delete(key);
+        } else {
+          next.set(key, value);
+        }
+      }
+      const qs = next.toString();
+      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    },
+    [pathname, router, searchParams],
+  );
 
   React.useEffect(() => {
     let ignore = false;
@@ -39,7 +90,8 @@ export function OrganizerDashboardClient() {
       setLoading(true);
       try {
         const data = await dashboardService.getOrganizerOverview({
-          days,
+          from,
+          to,
           eventId:
             selectedEventId === 'ALL' ? undefined : Number(selectedEventId),
         });
@@ -60,7 +112,7 @@ export function OrganizerDashboardClient() {
     return () => {
       ignore = true;
     };
-  }, [days, selectedEventId]);
+  }, [from, to, selectedEventId]);
 
   const eventsList = overview?.eventsList ?? overview?.eventsTable ?? [];
   const selectedEventLabel =
@@ -71,21 +123,44 @@ export function OrganizerDashboardClient() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">
             Tổng quan Doanh thu
           </h1>
           <p className="text-xs text-muted-foreground">
-            Theo dõi doanh thu, tỷ lệ lấp đầy hạng vé và tiến độ check-in theo
-            thời gian thực.
+            Theo dõi doanh thu, tiến độ check-in và phễu chuyển đổi sự kiện của
+            bạn.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <DashboardDatePicker
+            preset={preset}
+            from={from}
+            to={to}
+            onSelectPreset={(nextPreset) => {
+              const range = getPresetDateRange(nextPreset);
+              updateUrlParams({
+                preset: nextPreset,
+                from: range.from,
+                to: range.to,
+              });
+            }}
+            onApplyCustomRange={(nextFrom, nextTo) => {
+              updateUrlParams({
+                preset: 'custom',
+                from: nextFrom,
+                to: nextTo,
+              });
+            }}
+          />
+
           <Select
             value={selectedEventId}
-            onValueChange={(val) => setSelectedEventId(val ?? 'ALL')}
+            onValueChange={(val) =>
+              updateUrlParams({ eventId: !val || val === 'ALL' ? null : val })
+            }
           >
             <SelectTrigger className="h-9 w-56 bg-card">
               <SelectValue>{selectedEventLabel}</SelectValue>
@@ -99,8 +174,6 @@ export function OrganizerDashboardClient() {
               ))}
             </SelectContent>
           </Select>
-
-          <DashboardDaysToggle value={days} onChange={setDays} />
         </div>
       </div>
 
@@ -124,7 +197,7 @@ export function OrganizerDashboardClient() {
             </Link>
             <button
               type="button"
-              onClick={() => setSelectedEventId('ALL')}
+              onClick={() => updateUrlParams({ eventId: null })}
               className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground"
             >
               Gỡ lọc
@@ -134,7 +207,7 @@ export function OrganizerDashboardClient() {
         </div>
       ) : null}
 
-      {loading || !overview ? (
+      {!overview && loading ? (
         <div className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <Skeleton className="h-28 rounded-xl" />
@@ -142,32 +215,37 @@ export function OrganizerDashboardClient() {
             <Skeleton className="h-28 rounded-xl" />
             <Skeleton className="h-28 rounded-xl" />
           </div>
-          <Skeleton className="h-80 rounded-xl" />
+          <Skeleton className="h-96 rounded-xl" />
+          <Skeleton className="h-64 rounded-xl" />
+          <Skeleton className="h-64 rounded-xl" />
         </div>
-      ) : (
-        <>
+      ) : overview ? (
+        <div
+          className={`space-y-5 transition-opacity ${loading ? 'opacity-65' : 'opacity-100'}`}
+        >
           <OrganizerDashboardKpiCards
-            days={overview.days}
             kpis={overview.kpis}
+            comparison={overview.comparison}
           />
 
           <OrganizerRevenueCheckinCharts
             revenueChart={overview.revenueChart}
+            bucketUnit={overview.dateRange.bucketUnit}
             kpis={overview.kpis}
           />
-
-          <OrganizerTierCharts tierBreakdown={overview.tierBreakdown} />
 
           <OrganizerFunnelEventsSection
             funnel={overview.funnel}
             eventsTable={overview.eventsTable}
             selectedEventId={selectedEventId}
             onToggleEvent={(evId) =>
-              setSelectedEventId((prev) => (prev === evId ? 'ALL' : evId))
+              updateUrlParams({
+                eventId: selectedEventId === evId ? null : evId,
+              })
             }
           />
-        </>
-      )}
+        </div>
+      ) : null}
     </div>
   );
 }

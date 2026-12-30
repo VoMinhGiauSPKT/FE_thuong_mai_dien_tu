@@ -7,7 +7,19 @@ export type EventStatus =
   | 'REJECTED'
   | 'COMPLETED';
 
-export type AdminEventTabStatus = 'PENDING_APPROVAL' | 'PUBLISHED' | 'REJECTED';
+export type AdminEventTabKey =
+  | 'PENDING_APPROVAL'
+  | 'ACTIVE'
+  | 'FINISHED'
+  | 'REJECTED';
+
+export type EventPhase =
+  | 'ACTIVE'
+  | 'FINISHED'
+  | 'UPCOMING'
+  | 'ONGOING'
+  | 'ENDED'
+  | 'PAYOUT_READY';
 
 export interface EventCategorySummary {
   id: number;
@@ -85,6 +97,7 @@ export interface GetAdminEventsParams extends PaginationParams {
   status?: EventStatus | EventStatus[];
   categoryId?: number;
   city?: string;
+  phase?: EventPhase;
 }
 
 export interface GetPublicEventsParams extends PaginationParams {

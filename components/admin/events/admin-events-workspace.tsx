@@ -1,28 +1,34 @@
 'use client';
 
-import { CheckCircle2, Clock3, XCircle } from 'lucide-react';
+import {
+  CheckCircle2,
+  Clock3,
+  History,
+  XCircle,
+} from 'lucide-react';
 import * as React from 'react';
 import { AdminEventsTable } from '@/components/admin/events/admin-events-table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ADMIN_EVENT_TABS } from '@/lib/constants';
-import type { AdminEventTabStatus } from '@/types/event';
+import type { AdminEventTabKey } from '@/types/event';
 
-const TAB_ICONS: Record<AdminEventTabStatus, typeof Clock3> = {
+const TAB_ICONS: Record<AdminEventTabKey, typeof Clock3> = {
   PENDING_APPROVAL: Clock3,
-  PUBLISHED: CheckCircle2,
+  ACTIVE: CheckCircle2,
+  FINISHED: History,
   REJECTED: XCircle,
 };
 
 export function AdminEventsWorkspace() {
   const [activeTab, setActiveTab] =
-    React.useState<AdminEventTabStatus>('PENDING_APPROVAL');
+    React.useState<AdminEventTabKey>('PENDING_APPROVAL');
 
   return (
     <div className="space-y-4">
       <div>
         <h1 className="text-xl font-semibold tracking-tight">Sự kiện</h1>
         <p className="text-sm text-muted-foreground">
-          Duyệt sự kiện mới gửi lên và quản lý danh sách sự kiện trên sàn.
+          Duyệt sự kiện mới gửi lên và theo dõi vòng đời sự kiện trên sàn.
         </p>
       </div>
 
@@ -31,7 +37,8 @@ export function AdminEventsWorkspace() {
         onValueChange={(value) => {
           if (
             value === 'PENDING_APPROVAL' ||
-            value === 'PUBLISHED' ||
+            value === 'ACTIVE' ||
+            value === 'FINISHED' ||
             value === 'REJECTED'
           ) {
             setActiveTab(value);
@@ -54,7 +61,7 @@ export function AdminEventsWorkspace() {
           <TabsContent key={tab.value} value={tab.value} className="mt-4">
             {activeTab === tab.value ? (
               <AdminEventsTable
-                status={tab.value}
+                tab={tab.value}
                 description={tab.description}
               />
             ) : null}

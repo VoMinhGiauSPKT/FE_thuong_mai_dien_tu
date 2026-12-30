@@ -3,8 +3,8 @@
 import { cn } from 'cn';
 import * as React from 'react';
 import {
-  Area,
-  AreaChart,
+  Bar,
+  BarChart,
   CartesianGrid,
   Cell,
   Label,
@@ -31,30 +31,33 @@ import {
 } from '@/components/ui/chart';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { DASHBOARD_CHART_COLORS } from '@/lib/constants';
+import { formatChartBucketLabel } from '@/lib/dashboard-date';
 import { formatCompactVnd, formatCurrencyVnd } from '@/lib/format';
 import type { AdminDashboardOverview } from '@/types/dashboard';
 
 const REVENUE_CHART_CONFIG = {
-  grossRevenue: { label: 'Tổng giá trị đơn (Gross)', color: 'var(--chart-4)' },
-  netRevenue: { label: 'Doanh thu thuần (GMV)', color: 'var(--chart-1)' },
-  platformFee: { label: 'Phí sàn (5%)', color: 'var(--chart-2)' },
+  netRevenue: { label: 'Doanh thu thuần', color: 'var(--chart-1)' },
+  platformFee: { label: 'Lợi nhuận (Phí sàn)', color: '#10b981' },
   ordersCount: { label: 'Số đơn hàng', color: 'var(--chart-3)' },
 } satisfies ChartConfig;
 
+type RevenueChartMode = 'revenue' | 'orders';
+
 export function AdminRevenueCategoryCharts({
   revenueChart,
+  bucketUnit,
   categoryBreakdown,
   selectedCategoryId,
   onToggleCategory,
 }: {
   revenueChart: AdminDashboardOverview['revenueChart'];
+  bucketUnit: 'day' | 'month';
   categoryBreakdown: AdminDashboardOverview['categoryBreakdown'];
   selectedCategoryId: number | null;
   onToggleCategory: (categoryId: number) => void;
 }) {
-  const [revenueMetricMode, setRevenueMetricMode] = React.useState<
-    'revenue' | 'orders'
-  >('revenue');
+  const [revenueMetricMode, setRevenueMetricMode] =
+    React.useState<RevenueChartMode>('revenue');
 
   const totalCategoryRevenue = React.useMemo(
     () => categoryBreakdown.reduce((sum, item) => sum + item.revenue, 0),
@@ -62,15 +65,17 @@ export function AdminRevenueCategoryCharts({
   );
 
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-      <Card className="lg:col-span-2">
+    <div className="space-y-5">
+      <Card>
         <CardHeader className="border-b">
           <CardTitle className="text-base">
-            Xu hướng Doanh thu &amp; Đơn hàng theo ngày
+            {bucketUnit === 'month'
+              ? 'Doanh thu & Đơn hàng theo tháng'
+              : 'Doanh thu & Đơn hàng theo ngày'}
           </CardTitle>
           <CardDescription>
-            Biểu đồ Time-series chuẩn shadcn — di chuột để xem Tooltip đa chiều
-            (Gross, Net, Phí sàn, Số đơn).
+            Di chuột vào cột để xem chi tiết doanh thu thuần, lợi nhuận và số
+            đơn.
           </CardDescription>
           <CardAction>
             <ToggleGroup
@@ -100,91 +105,62 @@ export function AdminRevenueCategoryCharts({
             </ToggleGroup>
           </CardAction>
         </CardHeader>
-        <CardContent className="pt-4">
-          <ChartContainer config={REVENUE_CHART_CONFIG} className="h-76 w-full">
-            <AreaChart data={revenueChart}>
-              <defs>
-                <linearGradient id="fillNetRevenue" x1="0" y1="0" x2="0" y2="1">
-                  <stop
-                    offset="5%"
-                    stopColor="var(--color-netRevenue)"
-                    stopOpacity={0.35}
-                  />
-                  <stop
-                    offset="95%"
-                    stopColor="var(--color-netRevenue)"
-                    stopOpacity={0.02}
-                  />
-                </linearGradient>
-                <linearGradient
-                  id="fillPlatformFee"
-                  x1="0"
-                  y1="0"
-                  x2="0"
-                  y2="1"
-                >
-                  <stop
-                    offset="5%"
-                    stopColor="var(--color-platformFee)"
-                    stopOpacity={0.35}
-                  />
-                  <stop
-                    offset="95%"
-                    stopColor="var(--color-platformFee)"
-                    stopOpacity={0.02}
-                  />
-                </linearGradient>
-                <linearGradient
-                  id="fillOrdersCount"
-                  x1="0"
-                  y1="0"
-                  x2="0"
-                  y2="1"
-                >
-                  <stop
-                    offset="5%"
-                    stopColor="var(--color-ordersCount)"
-                    stopOpacity={0.35}
-                  />
-                  <stop
-                    offset="95%"
-                    stopColor="var(--color-ordersCount)"
-                    stopOpacity={0.02}
-                  />
-                </linearGradient>
-              </defs>
-              <CartesianGrid vertical={false} />
+        <CardContent className="pt-4 pb-3">
+          <ChartContainer
+            config={REVENUE_CHART_CONFIG}
+            className="h-80 w-full aspect-auto"
+          >
+            <BarChart
+              data={revenueChart}
+              barGap={4}
+              barCategoryGap="16%"
+              margin={{ top: 12, right: 12, left: 0, bottom: 4 }}
+            >
+              <CartesianGrid vertical={false} strokeDasharray="3 3" />
               <XAxis
                 dataKey="date"
                 tickLine={false}
                 axisLine={false}
-                tickMargin={8}
-                tickFormatter={(v: string) => v.slice(5)}
+                tickMargin={10}
+                minTickGap={14}
+                tickFormatter={(v: string) =>
+                  formatChartBucketLabel(v, bucketUnit)
+                }
               />
               <YAxis
                 tickLine={false}
                 axisLine={false}
-                width={56}
+                width={54}
+                allowDecimals={revenueMetricMode !== 'orders'}
                 tickFormatter={(v: number) =>
-                  revenueMetricMode === 'revenue'
-                    ? formatCompactVnd(v)
-                    : String(v)
+                  revenueMetricMode === 'orders'
+                    ? String(v)
+                    : formatCompactVnd(v)
                 }
               />
               <ChartTooltip
+                cursor={{ fill: 'var(--muted)', opacity: 0.45 }}
                 content={
                   <ChartTooltipContent
                     labelFormatter={(label, payload) => {
                       const row = payload?.[0]?.payload as
                         | AdminDashboardOverview['revenueChart'][number]
                         | undefined;
+                      const formattedLabel = formatChartBucketLabel(
+                        String(label),
+                        bucketUnit,
+                      );
                       return (
                         <div className="space-y-0.5">
-                          <p className="font-semibold">Ngày {String(label)}</p>
+                          <p className="font-semibold">
+                            {bucketUnit === 'month' ? 'Tháng' : 'Ngày'}{' '}
+                            {formattedLabel}
+                          </p>
                           {row ? (
                             <p className="text-[11px] font-normal text-muted-foreground">
-                              {row.ordersCount} đơn • Gross{' '}
-                              {formatCurrencyVnd(row.grossRevenue)}
+                              {revenueMetricMode === 'orders'
+                                ? `Doanh thu thuần: ${formatCurrencyVnd(row.netRevenue)}`
+                                : `Tổng số đơn: ${row.ordersCount} đơn`}
                             </p>
                           ) : null}
                         </div>
@@ -213,39 +189,28 @@ export function AdminRevenueCategoryCharts({
 
               {revenueMetricMode === 'revenue' ? (
                 <>
-                  <Area
-                    type="monotone"
-                    dataKey="grossRevenue"
-                    stroke="var(--color-grossRevenue)"
-                    strokeDasharray="4 4"
-                    fill="transparent"
-                    strokeWidth={1.5}
-                  />
-                  <Area
-                    type="monotone"
+                  <Bar
                     dataKey="netRevenue"
-                    stroke="var(--color-netRevenue)"
-                    fill="url(#fillNetRevenue)"
-                    strokeWidth={2}
+                    fill="var(--color-netRevenue)"
+                    radius={[5, 5, 0, 0]}
+                    maxBarSize={36}
                   />
-                  <Area
-                    type="monotone"
+                  <Bar
                     dataKey="platformFee"
-                    stroke="var(--color-platformFee)"
-                    fill="url(#fillPlatformFee)"
-                    strokeWidth={2}
+                    fill="var(--color-platformFee)"
+                    radius={[5, 5, 0, 0]}
+                    maxBarSize={36}
                   />
                 </>
               ) : (
-                <Area
-                  type="monotone"
+                <Bar
                   dataKey="ordersCount"
-                  stroke="var(--color-ordersCount)"
-                  fill="url(#fillOrdersCount)"
-                  strokeWidth={2}
+                  fill="var(--color-ordersCount)"
+                  radius={[5, 5, 0, 0]}
+                  maxBarSize={44}
                 />
               )}
-            </AreaChart>
+            </BarChart>
           </ChartContainer>
         </CardContent>
       </Card>
@@ -254,17 +219,17 @@ export function AdminRevenueCategoryCharts({
         <CardHeader className="border-b">
           <CardTitle className="text-base">Cơ cấu theo Danh mục</CardTitle>
           <CardDescription>
-            Bấm vào lát cắt để lọc chéo toàn Dashboard.
+            Bấm vào lát cắt hoặc danh mục để lọc chéo toàn Dashboard.
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-3 pt-4">
+        <CardContent className="pt-4">
           {categoryBreakdown.length === 0 ? (
-            <p className="py-20 text-center text-xs text-muted-foreground">
+            <p className="py-16 text-center text-xs text-muted-foreground">
               Chưa có dữ liệu doanh thu theo danh mục.
             </p>
           ) : (
-            <>
-              <ChartContainer config={{}} className="mx-auto h-56 w-full">
+            <div className="grid grid-cols-1 items-center gap-6 md:grid-cols-[260px_1fr]">
+              <ChartContainer config={{}} className="mx-auto h-60 w-60">
                 <PieChart>
                   <ChartTooltip
                     content={
@@ -278,9 +243,9 @@ export function AdminRevenueCategoryCharts({
                           const pct =
                             totalCategoryRevenue > 0
                               ? (
-                                  (row.revenue / totalCategoryRevenue) *
-                                  100
-                                ).toFixed(1)
+                                (row.revenue / totalCategoryRevenue) *
+                                100
+                              ).toFixed(1)
                               : '0';
                           return (
                             <div className="space-y-1 text-xs">
@@ -309,8 +274,8 @@ export function AdminRevenueCategoryCharts({
                     data={categoryBreakdown}
                     dataKey="revenue"
                     nameKey="categoryName"
-                    innerRadius={56}
-                    outerRadius={88}
+                    innerRadius={62}
+                    outerRadius={96}
                     paddingAngle={2}
                     className="cursor-pointer"
                     onClick={(_data, index) => {
@@ -327,7 +292,7 @@ export function AdminRevenueCategoryCharts({
                           key={item.categoryId}
                           fill={
                             DASHBOARD_CHART_COLORS[
-                              idx % DASHBOARD_CHART_COLORS.length
+                            idx % DASHBOARD_CHART_COLORS.length
                             ]
                           }
                           fillOpacity={isDimmed ? 0.3 : 1}
@@ -376,43 +341,56 @@ export function AdminRevenueCategoryCharts({
                 </PieChart>
               </ChartContainer>
 
-              <div className="space-y-1.5">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {categoryBreakdown.map((item, idx) => {
                   const isSelected = selectedCategoryId === item.categoryId;
                   const pct =
                     totalCategoryRevenue > 0
-                      ? Math.round((item.revenue / totalCategoryRevenue) * 100)
-                      : 0;
+                      ? ((item.revenue / totalCategoryRevenue) * 100).toFixed(1)
+                      : '0.0';
                   return (
                     <button
                       key={item.categoryId}
                       type="button"
                       onClick={() => onToggleCategory(item.categoryId)}
                       className={cn(
-                        'flex w-full items-center justify-between rounded-md px-2 py-1 text-xs transition-colors hover:bg-muted',
-                        isSelected && 'bg-accent font-semibold text-primary',
+                        'flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2.5 text-left text-xs transition-colors hover:bg-muted/60',
+                        isSelected &&
+                        'border-primary/40 bg-accent text-primary',
                       )}
                     >
                       <span className="flex min-w-0 items-center gap-2">
                         <span
-                          className="size-2.5 shrink-0 rounded-xs"
+                          className="size-3 shrink-0 rounded-xs"
                           style={{
                             backgroundColor:
                               DASHBOARD_CHART_COLORS[
-                                idx % DASHBOARD_CHART_COLORS.length
+                              idx % DASHBOARD_CHART_COLORS.length
                               ],
                           }}
                         />
-                        <span className="truncate">{item.categoryName}</span>
+                        <span className="min-w-0">
+                          <span className="block truncate font-medium text-foreground">
+                            {item.categoryName}
+                          </span>
+                          <span className="text-[11px] text-muted-foreground">
+                            {item.ticketsSold} vé đã bán
+                          </span>
+                        </span>
                       </span>
-                      <span className="shrink-0 text-muted-foreground tabular-nums">
-                        {pct}% • {item.ticketsSold} vé
+                      <span className="shrink-0 text-right tabular-nums">
+                        <span className="block font-semibold text-foreground">
+                          {formatCurrencyVnd(item.revenue)}
+                        </span>
+                        <span className="text-[11px] text-muted-foreground">
+                          {pct}%
+                        </span>
                       </span>
                     </button>
                   );
                 })}
               </div>
-            </>
+            </div>
           )}
         </CardContent>
       </Card>

@@ -9,7 +9,9 @@ import {
   FolderKanban,
   Hash,
   RefreshCw,
+  Wallet,
 } from 'lucide-react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import * as React from 'react';
 import { toast } from 'sonner';
@@ -18,8 +20,8 @@ import { getDataTableActionsColumn } from '@/components/data-table/data-table-ac
 import { DataTableColumnHeader } from '@/components/data-table/data-table-column-header';
 import { DataTableSkeleton } from '@/components/data-table/data-table-skeleton';
 import { DataTableToolbar } from '@/components/data-table/data-table-toolbar';
-import { EventStatusBadge } from '@/components/shared/event-status-badge';
-import { Button } from '@/components/ui/button';
+import { EventPhaseBadge } from '@/components/shared/event-phase-badge';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { useServerTableFetch } from '@/hooks/use-server-table-fetch';
 import { SessionExpiredError } from '@/lib/api';
@@ -30,20 +32,41 @@ import { categoriesService } from '@/services/categories.service';
 import { eventsService } from '@/services/events.service';
 import type { Category } from '@/types/category';
 import type {
-  AdminEventTabStatus,
+  AdminEventTabKey,
   EventItem,
+  EventPhase,
+  EventStatus,
   GetAdminEventsParams,
 } from '@/types/event';
 
+function mapTabToQuery(tab: AdminEventTabKey): {
+  status: EventStatus | EventStatus[];
+  phase?: EventPhase;
+} {
+  switch (tab) {
+    case 'ACTIVE':
+      return { status: 'PUBLISHED', phase: 'ACTIVE' };
+    case 'FINISHED':
+      return { status: ['PUBLISHED', 'COMPLETED'], phase: 'FINISHED' };
+    case 'REJECTED':
+      return { status: 'REJECTED' };
+    case 'PENDING_APPROVAL':
+    default:
+      return { status: 'PENDING_APPROVAL' };
+  }
+}
+
 export function AdminEventsTable({
-  status,
+  tab,
   description,
 }: {
-  status: AdminEventTabStatus;
+  tab: AdminEventTabKey;
   description: string;
 }) {
   const router = useRouter();
   const [categories, setCategories] = React.useState<Category[]>([]);
+  const [nowMs, setNowMs] = React.useState(0);
+  const showPhaseColumn = tab === 'ACTIVE' || tab === 'FINISHED';
 
   React.useEffect(() => {
     let ignore = false;
@@ -148,26 +171,46 @@ export function AdminEventsTable({
         enableSorting: false,
       },
       {
-        accessorKey: 'startTime',
+        accessorKey: tab === 'FINISHED' ? 'endTime' : 'startTime',
         header: ({ column }) => <DataTableColumnHeader column={column} />,
         cell: ({ row }) => (
           <span className="text-sm text-muted-foreground">
-            {formatDateTime(row.original.startTime)}
+            {formatDateTime(
+              tab === 'FINISHED'
+                ? row.original.endTime
+                : row.original.startTime,
+            )}
           </span>
         ),
         meta: {
-          label: 'Thời gian bắt đầu',
+          label:
+            tab === 'FINISHED' ? 'Thời gian kết thúc' : 'Thời gian bắt đầu',
           icon: CalendarDays,
         },
       },
-      {
-        accessorKey: 'status',
-        header: ({ column }) => <DataTableColumnHeader column={column} />,
-        cell: ({ row }) => <EventStatusBadge status={row.original.status} />,
-        meta: {
-          label: 'Trạng thái',
-        },
-      },
+      ...(showPhaseColumn
+        ? [
+            {
+              id: 'phase',
+              accessorFn: (row: EventItem) => row.endTime,
+              header: ({ column }) => (
+                <DataTableColumnHeader column={column} />
+              ),
+              cell: ({ row }) =>
+                nowMs > 0 ? (
+                  <EventPhaseBadge
+                    startTime={row.original.startTime}
+                    endTime={row.original.endTime}
+                    nowMs={nowMs}
+                  />
+                ) : null,
+              meta: {
+                label: 'Giai đoạn',
+              },
+              enableSorting: false,
+            } satisfies ColumnDef<DataTableFeatures, EventItem>,
+          ]
+        : []),
       getDataTableActionsColumn({
         getAriaLabel: (row) => `Thao tác cho ${row.original.title}`,
         actions: ({ row }) => (
@@ -180,14 +223,14 @@ export function AdminEventsTable({
         ),
       }),
     ],
-    [categoryOptions, router],
+    [categoryOptions, nowMs, router, showPhaseColumn, tab],
   );
 
   const { table, total, initialLoading, fetching, refetch } =
     useServerTableFetch<EventItem, GetAdminEventsParams>({
       columns,
       config: {
-        id: `admin-events-${status.toLowerCase()}`,
+        id: `admin-events-${tab.toLowerCase()}`,
       },
       initialState: {
         columnPinning: {
@@ -206,23 +249,29 @@ export function AdminEventsTable({
           parsedCategoryId && Number.isInteger(parsedCategoryId)
             ? parsedCategoryId
             : undefined;
+        const mapped = mapTabToQuery(tab);
 
         return {
           queryParams: {
             page,
             perPage,
-            status,
+            status: mapped.status,
+            phase: mapped.phase,
             search,
             categoryId,
             sort,
           },
           textFilterKey: JSON.stringify({
-            status,
+            tab,
             search: search ?? '',
           }),
         };
       },
-      fetcher: (params) => eventsService.getAdminEvents(params),
+      fetcher: async (params) => {
+        const res = await eventsService.getAdminEvents(params);
+        setNowMs(Date.now());
+        return res;
+      },
       errorMessage: 'Không thể tải danh sách sự kiện',
     });
 
@@ -234,20 +283,39 @@ export function AdminEventsTable({
           {total !== null ? ` (${total} sự kiện)` : ''}
         </p>
 
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={initialLoading || fetching}
-          onClick={() => void refetch()}
-        >
-          <RefreshCw className={`size-4 ${fetching ? 'animate-spin' : ''}`} />
-          Làm mới
-        </Button>
+        <div className="flex items-center gap-2">
+          {tab === 'FINISHED' ? (
+            <Link
+              href="/admin/payouts"
+              className={buttonVariants({ variant: 'default', size: 'sm' })}
+            >
+              <Wallet className="size-4" />
+              Mở trang Giải ngân
+            </Link>
+          ) : null}
+
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={initialLoading || fetching}
+            onClick={() => {
+              setNowMs(Date.now());
+              void refetch();
+            }}
+          >
+            <RefreshCw className={`size-4 ${fetching ? 'animate-spin' : ''}`} />
+            Làm mới
+          </Button>
+        </div>
       </div>
 
       {initialLoading ? (
-        <DataTableSkeleton columnCount={7} rowCount={6} filterCount={2} />
+        <DataTableSkeleton
+          columnCount={showPhaseColumn ? 7 : 6}
+          rowCount={6}
+          filterCount={2}
+        />
       ) : (
         <div className={fetching ? 'opacity-70 transition-opacity' : undefined}>
           <DataTable table={table}>

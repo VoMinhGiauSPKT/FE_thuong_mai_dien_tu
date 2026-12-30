@@ -2,6 +2,15 @@ import type { PaginationParams } from '@/types/api';
 
 export type DashboardDays = 7 | 30 | 90;
 
+export type DatePreset =
+  | 'today'
+  | 'yesterday'
+  | '7d'
+  | '30d'
+  | 'this_month'
+  | 'this_year'
+  | 'custom';
+
 export type SecurityEventType =
   | 'LOGIN_FAILED'
   | 'ORDER_CANCELLED'
@@ -27,6 +36,8 @@ export interface SecurityLogItem {
 
 export interface GetAdminDashboardParams {
   days?: DashboardDays;
+  from?: string;
+  to?: string;
   categoryId?: number;
   city?: string;
 }
@@ -49,13 +60,20 @@ export interface GeoCityMetric {
 }
 
 export interface AdminDashboardOverview {
-  days: DashboardDays;
+  days: number;
+  dateRange: {
+    from: string;
+    to: string;
+    prevFrom: string;
+    prevTo: string;
+    bucketUnit: 'day' | 'month';
+  };
   appliedFilters: {
     categoryId: number | null;
     city: string | null;
   };
   filterOptions: {
-    categories: Array<{ id: number; name: string }>;
+    categories: Array<{ id: number; name: string; slug: string }>;
     cities: string[];
   };
   kpis: {
@@ -67,6 +85,12 @@ export interface AdminDashboardOverview {
     pendingEventsCount: number;
     totalTicketsSold: number;
     totalCheckedIn: number;
+  };
+  comparison: {
+    prevNetRevenue: number;
+    netRevenueChangePercent: number | null;
+    prevPlatformFee: number;
+    platformFeeChangePercent: number | null;
   };
   funnel: {
     totalViews: number;
@@ -138,8 +162,22 @@ export interface AdminDashboardOverview {
   };
 }
 
+export interface GetOrganizerDashboardParams {
+  days?: DashboardDays;
+  from?: string;
+  to?: string;
+  eventId?: number;
+}
+
 export interface OrganizerDashboardOverview {
-  days: DashboardDays;
+  days: number;
+  dateRange: {
+    from: string;
+    to: string;
+    prevFrom: string;
+    prevTo: string;
+    bucketUnit: 'day' | 'month';
+  };
   kpis: {
     netRevenue: number;
     platformFee: number;
@@ -148,6 +186,12 @@ export interface OrganizerDashboardOverview {
     totalTicketsSold: number;
     totalCheckedIn: number;
     checkInRate: number;
+  };
+  comparison: {
+    prevNetRevenue: number;
+    netRevenueChangePercent: number | null;
+    prevNetPayout: number;
+    netPayoutChangePercent: number | null;
   };
   funnel: {
     totalViews: number;

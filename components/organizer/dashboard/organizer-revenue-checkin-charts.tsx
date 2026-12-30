@@ -3,10 +3,9 @@
 import * as React from 'react';
 import {
   Bar,
+  BarChart,
   CartesianGrid,
-  ComposedChart,
   Label,
-  Line,
   PolarGrid,
   PolarRadiusAxis,
   RadialBar,
@@ -16,6 +15,7 @@ import {
 } from 'recharts';
 import {
   Card,
+  CardAction,
   CardContent,
   CardDescription,
   CardHeader,
@@ -29,10 +29,12 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from '@/components/ui/chart';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { formatChartBucketLabel } from '@/lib/dashboard-date';
 import { formatCompactVnd, formatCurrencyVnd } from '@/lib/format';
 import type { OrganizerDashboardOverview } from '@/types/dashboard';
 
-const COMBO_CHART_CONFIG = {
+const REVENUE_CHART_CONFIG = {
   revenue: { label: 'Doanh thu', color: 'var(--chart-1)' },
   ticketsSold: { label: 'Số vé bán', color: 'var(--chart-2)' },
 } satisfies ChartConfig;
@@ -43,11 +45,17 @@ const CHECKIN_RADIAL_CONFIG = {
 
 export function OrganizerRevenueCheckinCharts({
   revenueChart,
+  bucketUnit,
   kpis,
 }: {
   revenueChart: OrganizerDashboardOverview['revenueChart'];
+  bucketUnit: 'day' | 'month';
   kpis: OrganizerDashboardOverview['kpis'];
 }) {
+  const [metricMode, setMetricMode] = React.useState<'revenue' | 'tickets'>(
+    'revenue',
+  );
+
   const radialCheckInData = React.useMemo(
     () => [
       {
@@ -59,47 +67,109 @@ export function OrganizerRevenueCheckinCharts({
     [kpis.checkInRate],
   );
 
+  const remainingTickets = Math.max(
+    0,
+    kpis.totalTicketsSold - kpis.totalCheckedIn,
+  );
+
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-      <Card className="lg:col-span-2">
+    <div className="space-y-5">
+      <Card>
         <CardHeader className="border-b">
           <CardTitle className="text-base">
-            Doanh thu &amp; Số vé bán theo ngày
+            {bucketUnit === 'month'
+              ? 'Doanh thu & Số vé bán theo tháng'
+              : 'Doanh thu & Số vé bán theo ngày'}
           </CardTitle>
           <CardDescription>
-            Biểu đồ kết hợp 2 trục: Cột Doanh thu (VND) và Đường Số vé bán mỗi
-            ngày.
+            Di chuột vào cột để xem chi tiết doanh thu và số vé bán.
           </CardDescription>
+          <CardAction>
+            <ToggleGroup
+              variant="outline"
+              size="sm"
+              spacing={0}
+              value={[metricMode]}
+              onValueChange={(vals) => {
+                const latest = vals[vals.length - 1];
+                if (latest === 'revenue' || latest === 'tickets') {
+                  setMetricMode(latest);
+                }
+              }}
+            >
+              <ToggleGroupItem
+                value="revenue"
+                className="h-7 px-2.5 text-xs data-pressed:bg-primary data-pressed:text-primary-foreground"
+              >
+                Doanh thu
+              </ToggleGroupItem>
+              <ToggleGroupItem
+                value="tickets"
+                className="h-7 px-2.5 text-xs data-pressed:bg-primary data-pressed:text-primary-foreground"
+              >
+                Số vé
+              </ToggleGroupItem>
+            </ToggleGroup>
+          </CardAction>
         </CardHeader>
-        <CardContent className="pt-4">
-          <ChartContainer config={COMBO_CHART_CONFIG} className="h-72 w-full">
-            <ComposedChart data={revenueChart}>
-              <CartesianGrid vertical={false} />
+        <CardContent className="pt-4 pb-3">
+          <ChartContainer
+            config={REVENUE_CHART_CONFIG}
+            className="h-80 w-full aspect-auto"
+          >
+            <BarChart
+              data={revenueChart}
+              barCategoryGap="16%"
+              margin={{ top: 12, right: 12, left: 0, bottom: 4 }}
+            >
+              <CartesianGrid vertical={false} strokeDasharray="3 3" />
               <XAxis
                 dataKey="date"
                 tickLine={false}
                 axisLine={false}
-                tickMargin={8}
-                tickFormatter={(v: string) => v.slice(5)}
+                tickMargin={10}
+                minTickGap={14}
+                tickFormatter={(v: string) =>
+                  formatChartBucketLabel(v, bucketUnit)
+                }
               />
               <YAxis
-                yAxisId="left"
                 tickLine={false}
                 axisLine={false}
-                width={56}
-                tickFormatter={(v: number) => formatCompactVnd(v)}
-              />
-              <YAxis
-                yAxisId="right"
-                orientation="right"
-                tickLine={false}
-                axisLine={false}
-                width={36}
+                width={54}
+                allowDecimals={metricMode !== 'tickets'}
+                tickFormatter={(v: number) =>
+                  metricMode === 'tickets' ? String(v) : formatCompactVnd(v)
+                }
               />
               <ChartTooltip
+                cursor={{ fill: 'var(--muted)', opacity: 0.45 }}
                 content={
                   <ChartTooltipContent
-                    labelFormatter={(label) => `Ngày ${String(label)}`}
+                    labelFormatter={(label, payload) => {
+                      const row = payload?.[0]?.payload as
+                        | OrganizerDashboardOverview['revenueChart'][number]
+                        | undefined;
+                      const formattedLabel = formatChartBucketLabel(
+                        String(label),
+                        bucketUnit,
+                      );
+                      return (
+                        <div className="space-y-0.5">
+                          <p className="font-semibold">
+                            {bucketUnit === 'month' ? 'Tháng' : 'Ngày'}{' '}
+                            {formattedLabel}
+                          </p>
+                          {row ? (
+                            <p className="text-[11px] font-normal text-muted-foreground">
+                              {metricMode === 'tickets'
+                                ? `Doanh thu: ${formatCurrencyVnd(row.revenue)}`
+                                : `Số vé bán: ${row.ticketsSold} vé`}
+                            </p>
+                          ) : null}
+                        </div>
+                      );
+                    }}
                     formatter={(value, name) => {
                       const num = Number(value ?? 0);
                       const isRevenue = name === 'revenue';
@@ -121,20 +191,16 @@ export function OrganizerRevenueCheckinCharts({
               />
               <ChartLegend content={<ChartLegendContent />} />
               <Bar
-                yAxisId="left"
-                dataKey="revenue"
-                fill="var(--color-revenue)"
-                radius={[4, 4, 0, 0]}
+                dataKey={metricMode === 'revenue' ? 'revenue' : 'ticketsSold'}
+                fill={
+                  metricMode === 'revenue'
+                    ? 'var(--color-revenue)'
+                    : 'var(--color-ticketsSold)'
+                }
+                radius={[5, 5, 0, 0]}
+                maxBarSize={44}
               />
-              <Line
-                yAxisId="right"
-                type="monotone"
-                dataKey="ticketsSold"
-                stroke="var(--color-ticketsSold)"
-                strokeWidth={2.5}
-                dot={{ r: 3 }}
-              />
-            </ComposedChart>
+            </BarChart>
           </ChartContainer>
         </CardContent>
       </Card>
@@ -146,64 +212,87 @@ export function OrganizerRevenueCheckinCharts({
             Tỷ lệ khách đã check-in trên tổng số vé đã bán.
           </CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-col items-center justify-center pt-4">
-          <ChartContainer
-            config={CHECKIN_RADIAL_CONFIG}
-            className="mx-auto h-56 w-full max-w-56"
-          >
-            <RadialBarChart
-              data={radialCheckInData}
-              startAngle={90}
-              endAngle={90 - (360 * kpis.checkInRate) / 100}
-              innerRadius={64}
-              outerRadius={88}
+        <CardContent className="pt-4">
+          <div className="grid grid-cols-1 items-center gap-6 md:grid-cols-[240px_1fr]">
+            <ChartContainer
+              config={CHECKIN_RADIAL_CONFIG}
+              className="mx-auto h-52 w-52"
             >
-              <PolarGrid
-                gridType="circle"
-                radialLines={false}
-                stroke="none"
-                className="first:fill-muted last:fill-card"
-                polarRadius={[70, 56]}
-              />
-              <RadialBar dataKey="checkInRate" background cornerRadius={8} />
-              <PolarRadiusAxis
-                tick={false}
-                tickLine={false}
-                axisLine={false}
+              <RadialBarChart
+                data={radialCheckInData}
+                startAngle={90}
+                endAngle={90 - (360 * kpis.checkInRate) / 100}
+                innerRadius={64}
+                outerRadius={88}
               >
-                <Label
-                  content={({ viewBox }) => {
-                    if (viewBox && 'cx' in viewBox && 'cy' in viewBox) {
-                      return (
-                        <text
-                          x={viewBox.cx}
-                          y={viewBox.cy}
-                          textAnchor="middle"
-                          dominantBaseline="middle"
-                        >
-                          <tspan
+                <PolarGrid
+                  gridType="circle"
+                  radialLines={false}
+                  stroke="none"
+                  className="first:fill-muted last:fill-card"
+                  polarRadius={[70, 56]}
+                />
+                <RadialBar dataKey="checkInRate" background cornerRadius={8} />
+                <PolarRadiusAxis
+                  tick={false}
+                  tickLine={false}
+                  axisLine={false}
+                >
+                  <Label
+                    content={({ viewBox }) => {
+                      if (viewBox && 'cx' in viewBox && 'cy' in viewBox) {
+                        return (
+                          <text
                             x={viewBox.cx}
                             y={viewBox.cy}
-                            className="fill-foreground text-2xl font-bold"
+                            textAnchor="middle"
+                            dominantBaseline="middle"
                           >
-                            {kpis.checkInRate}%
-                          </tspan>
-                          <tspan
-                            x={viewBox.cx}
-                            y={(viewBox.cy ?? 0) + 20}
-                            className="fill-muted-foreground text-xs"
-                          >
-                            {kpis.totalCheckedIn}/{kpis.totalTicketsSold} vé
-                          </tspan>
-                        </text>
-                      );
-                    }
-                    return null;
-                  }}
-                />
-              </PolarRadiusAxis>
-            </RadialBarChart>
-          </ChartContainer>
+                            <tspan
+                              x={viewBox.cx}
+                              y={viewBox.cy}
+                              className="fill-foreground text-2xl font-bold"
+                            >
+                              {kpis.checkInRate}%
+                            </tspan>
+                            <tspan
+                              x={viewBox.cx}
+                              y={(viewBox.cy ?? 0) + 20}
+                              className="fill-muted-foreground text-xs"
+                            >
+                              {kpis.totalCheckedIn}/{kpis.totalTicketsSold} vé
+                            </tspan>
+                          </text>
+                        );
+                      }
+                      return null;
+                    }}
+                  />
+                </PolarRadiusAxis>
+              </RadialBarChart>
+            </ChartContainer>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="rounded-lg border border-border bg-muted/30 p-4">
+                <p className="text-xs text-muted-foreground">Tổng vé đã bán</p>
+                <p className="mt-1 text-2xl font-bold tabular-nums">
+                  {kpis.totalTicketsSold}
+                </p>
+              </div>
+              <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 p-4">
+                <p className="text-xs text-emerald-700">Đã check-in</p>
+                <p className="mt-1 text-2xl font-bold text-emerald-700 tabular-nums">
+                  {kpis.totalCheckedIn}
+                </p>
+              </div>
+              <div className="rounded-lg border border-border bg-muted/30 p-4">
+                <p className="text-xs text-muted-foreground">Chưa check-in</p>
+                <p className="mt-1 text-2xl font-bold tabular-nums">
+                  {remainingTickets}
+                </p>
+              </div>
+            </div>
+          </div>
         </CardContent>
       </Card>
     </div>

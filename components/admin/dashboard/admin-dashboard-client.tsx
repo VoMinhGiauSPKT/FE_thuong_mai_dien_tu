@@ -1,28 +1,83 @@
 'use client';
 
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import * as React from 'react';
 import { toast } from 'sonner';
-import { AdminDashboardFilters } from '@/components/admin/dashboard/admin-dashboard-filters';
 import { AdminDashboardKpiCards } from '@/components/admin/dashboard/admin-dashboard-kpi-cards';
-import { AdminDashboardTables } from '@/components/admin/dashboard/admin-dashboard-tables';
+import { AdminDashboardToolbar } from '@/components/admin/dashboard/admin-dashboard-toolbar';
 import { AdminFunnelCard } from '@/components/admin/dashboard/admin-funnel-card';
 import { AdminGeoMap } from '@/components/admin/dashboard/admin-geo-map';
 import { AdminRevenueCategoryCharts } from '@/components/admin/dashboard/admin-revenue-category-charts';
 import { Skeleton } from '@/components/ui/skeleton';
 import { SessionExpiredError } from '@/lib/api';
+import {
+  getPresetDateRange,
+  isValidPreset,
+  parseDateKey,
+} from '@/lib/dashboard-date';
 import { dashboardService } from '@/services/dashboard.service';
-import type { AdminDashboardOverview, DashboardDays } from '@/types/dashboard';
+import type { AdminDashboardOverview, DatePreset } from '@/types/dashboard';
 
 export function AdminDashboardClient() {
-  const [days, setDays] = React.useState<DashboardDays>(30);
-  const [selectedCategoryId, setSelectedCategoryId] = React.useState<
-    number | null
-  >(null);
-  const [selectedCity, setSelectedCity] = React.useState<string | null>(null);
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  const urlPreset = searchParams.get('preset');
+  const urlFrom = searchParams.get('from');
+  const urlTo = searchParams.get('to');
+  const selectedCategorySlug = searchParams.get('category') || null;
+  const selectedCity = searchParams.get('city') || null;
+
+  const hasValidCustomRange = Boolean(
+    parseDateKey(urlFrom) && parseDateKey(urlTo),
+  );
+  const preset: DatePreset = isValidPreset(urlPreset)
+    ? urlPreset
+    : hasValidCustomRange
+      ? 'custom'
+      : '30d';
+
+  const defaultRange = React.useMemo(
+    () => getPresetDateRange(preset === 'custom' ? '30d' : preset),
+    [preset],
+  );
+  const from =
+    preset === 'custom' && hasValidCustomRange && urlFrom
+      ? urlFrom
+      : defaultRange.from;
+  const to =
+    preset === 'custom' && hasValidCustomRange && urlTo
+      ? urlTo
+      : defaultRange.to;
+
   const [overview, setOverview] = React.useState<AdminDashboardOverview | null>(
     null,
   );
   const [loadingOverview, setLoadingOverview] = React.useState(true);
+
+  const selectedCategoryId = React.useMemo(() => {
+    if (!selectedCategorySlug || !overview) return undefined;
+    return overview.filterOptions.categories.find(
+      (c) => c.slug === selectedCategorySlug,
+    )?.id;
+  }, [selectedCategorySlug, overview]);
+
+  const updateUrlParams = React.useCallback(
+    (updates: Record<string, string | null>) => {
+      const next = new URLSearchParams(searchParams.toString());
+      for (const [key, value] of Object.entries(updates)) {
+        if (!value) {
+          next.delete(key);
+        } else {
+          next.set(key, value);
+        }
+      }
+      const qs = next.toString();
+      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    },
+    [pathname, router, searchParams],
+  );
 
   React.useEffect(() => {
     let ignore = false;
@@ -31,8 +86,9 @@ export function AdminDashboardClient() {
       setLoadingOverview(true);
       try {
         const data = await dashboardService.getAdminOverview({
-          days,
-          categoryId: selectedCategoryId ?? undefined,
+          from,
+          to,
+          categoryId: selectedCategoryId,
           city: selectedCity ?? undefined,
         });
         if (!ignore) setOverview(data);
@@ -52,73 +108,85 @@ export function AdminDashboardClient() {
     return () => {
       ignore = true;
     };
-  }, [days, selectedCategoryId, selectedCity]);
+  }, [from, to, selectedCategoryId, selectedCity]);
+
+  const categories = overview?.filterOptions.categories ?? [];
 
   return (
     <div className="space-y-5">
-      <AdminDashboardFilters
-        days={days}
-        onDaysChange={setDays}
-        categoryOptions={overview?.filterOptions?.categories ?? []}
-        selectedCategoryId={selectedCategoryId}
-        onSelectCategoryId={setSelectedCategoryId}
-        cityOptions={overview?.filterOptions?.cities ?? []}
+      <AdminDashboardToolbar
+        preset={preset}
+        from={from}
+        to={to}
+        onSelectPreset={(nextPreset) => {
+          const range = getPresetDateRange(nextPreset);
+          updateUrlParams({
+            preset: nextPreset,
+            from: range.from,
+            to: range.to,
+          });
+        }}
+        onApplyCustomRange={(nextFrom, nextTo) => {
+          updateUrlParams({
+            preset: 'custom',
+            from: nextFrom,
+            to: nextTo,
+          });
+        }}
+        categories={categories}
+        selectedCategorySlug={selectedCategorySlug}
+        onSelectCategorySlug={(slug) => updateUrlParams({ category: slug })}
         selectedCity={selectedCity}
-        onSelectCity={setSelectedCity}
+        onClearCity={() => updateUrlParams({ city: null })}
       />
 
-      <div className="space-y-5">
-        {loadingOverview || !overview ? (
-          <div className="space-y-4">
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <Skeleton className="h-28 rounded-xl" />
-              <Skeleton className="h-28 rounded-xl" />
-              <Skeleton className="h-28 rounded-xl" />
-              <Skeleton className="h-28 rounded-xl" />
-            </div>
-            <div className="grid gap-4 lg:grid-cols-3">
-              <Skeleton className="h-80 rounded-xl lg:col-span-2" />
-              <Skeleton className="h-80 rounded-xl" />
-            </div>
-            <Skeleton className="h-80 rounded-xl" />
+      {!overview && loadingOverview ? (
+        <div className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Skeleton className="h-28 rounded-xl" />
+            <Skeleton className="h-28 rounded-xl" />
           </div>
-        ) : (
-          <>
-            <AdminDashboardKpiCards
-              days={overview.days}
-              kpis={overview.kpis}
-            />
+          <Skeleton className="h-96 rounded-xl" />
+          <Skeleton className="h-72 rounded-xl" />
+          <Skeleton className="h-72 rounded-xl" />
+          <Skeleton className="h-96 rounded-xl" />
+        </div>
+      ) : overview ? (
+        <div
+          className={`space-y-5 transition-opacity ${loadingOverview ? 'opacity-65' : 'opacity-100'}`}
+        >
+          <AdminDashboardKpiCards
+            kpis={overview.kpis}
+            comparison={overview.comparison}
+          />
 
-            <AdminRevenueCategoryCharts
-              revenueChart={overview.revenueChart}
-              categoryBreakdown={overview.categoryBreakdown}
-              selectedCategoryId={selectedCategoryId}
-              onToggleCategory={(catId) =>
-                setSelectedCategoryId((prev) => (prev === catId ? null : catId))
-              }
-            />
+          <AdminRevenueCategoryCharts
+            revenueChart={overview.revenueChart}
+            bucketUnit={overview.dateRange.bucketUnit}
+            categoryBreakdown={overview.categoryBreakdown}
+            selectedCategoryId={selectedCategoryId ?? null}
+            onToggleCategory={(catId) => {
+              const target = categories.find((c) => c.id === catId);
+              if (!target) return;
+              updateUrlParams({
+                category:
+                  selectedCategorySlug === target.slug ? null : target.slug,
+              });
+            }}
+          />
 
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-              <AdminGeoMap
-                data={overview.geoBreakdown}
-                selectedCity={selectedCity}
-                onSelectCity={setSelectedCity}
-              />
+          <AdminFunnelCard
+            funnel={overview.funnel}
+            totalTicketsSold={overview.kpis.totalTicketsSold}
+          />
 
-              <AdminFunnelCard
-                funnel={overview.funnel}
-                totalTicketsSold={overview.kpis.totalTicketsSold}
-              />
-            </div>
-
-            <AdminDashboardTables
-              topEvents={overview.topEvents}
-              organizerSettlements={overview.organizerSettlements}
-              onCrossFilterCity={setSelectedCity}
-            />
-          </>
-        )}
-      </div>
+          <AdminGeoMap
+            data={overview.geoBreakdown}
+            selectedCity={selectedCity}
+            onSelectCity={(city) => updateUrlParams({ city })}
+          />
+        </div>
+      ) : null}
     </div>
   );
 }

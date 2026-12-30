@@ -50,6 +50,8 @@ export const ordersService = {
 
   getAdminOrders(params: GetOrdersParams & { eventId?: number } = {}) {
     const qs = buildQueryString(params);
-    return apiFetch<PaginatedResponse<Order>>(`/admin/orders${qs}`);
+    return apiFetch<
+      PaginatedResponse<Order> & { summary?: OrganizerEventOrdersSummary }
+    >(`/admin/orders${qs}`);
   },
 };

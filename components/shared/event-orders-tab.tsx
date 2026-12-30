@@ -2,10 +2,11 @@
 
 import {
   CircleDollarSign,
-  ReceiptText,
+  Percent,
   RotateCcw,
   Search,
   Ticket,
+  Wallet,
 } from 'lucide-react';
 import * as React from 'react';
 import { toast } from 'sonner';
@@ -46,9 +47,11 @@ type StatusFilter =
 export function EventOrdersTab({
   eventId,
   mode,
+  showSummary = true,
 }: {
   eventId: number;
   mode: 'organizer' | 'admin';
+  showSummary?: boolean;
 }) {
   const [orders, setOrders] = React.useState<Order[]>([]);
   const [summary, setSummary] =
@@ -102,7 +105,7 @@ export function EventOrdersTab({
           if (!ignore) {
             setOrders(res.data);
             setMeta(res.meta);
-            setSummary(null);
+            setSummary(res.summary ?? null);
           }
         }
       } catch (err) {
@@ -130,8 +133,8 @@ export function EventOrdersTab({
 
   return (
     <div className="space-y-4">
-      {summary ? (
-        <div className="grid gap-4 sm:grid-cols-3">
+      {showSummary && summary ? (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Card>
             <CardContent className="flex items-center gap-3 p-4">
               <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
@@ -139,7 +142,7 @@ export function EventOrdersTab({
               </div>
               <div>
                 <p className="text-xs text-muted-foreground">Tổng doanh thu</p>
-                <p className="text-lg font-bold text-foreground">
+                <p className="text-lg font-bold text-foreground tabular-nums">
                   {formatCurrencyVnd(summary.totalRevenue)}
                 </p>
               </div>
@@ -148,13 +151,31 @@ export function EventOrdersTab({
 
           <Card>
             <CardContent className="flex items-center gap-3 p-4">
-              <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
-                <Ticket className="size-5" />
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-700">
+                <Percent className="size-5" />
               </div>
               <div>
-                <p className="text-xs text-muted-foreground">Số vé đã bán</p>
-                <p className="text-lg font-bold text-foreground">
-                  {summary.totalTicketsSold}
+                <p className="text-xs text-muted-foreground">Phí sàn (5%)</p>
+                <p className="text-lg font-bold text-foreground tabular-nums">
+                  {formatCurrencyVnd(summary.platformFee)}
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardContent className="flex items-center gap-3 p-4">
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
+                <Wallet className="size-5" />
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">
+                  {mode === 'admin'
+                    ? 'Cần giải ngân (95%)'
+                    : 'Thực nhận dự kiến (95%)'}
+                </p>
+                <p className="text-lg font-bold text-emerald-700 tabular-nums">
+                  {formatCurrencyVnd(summary.organizerNetAmount)}
                 </p>
               </div>
             </CardContent>
@@ -163,14 +184,14 @@ export function EventOrdersTab({
           <Card>
             <CardContent className="flex items-center gap-3 p-4">
               <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-sky-50 text-sky-700">
-                <ReceiptText className="size-5" />
+                <Ticket className="size-5" />
               </div>
               <div>
                 <p className="text-xs text-muted-foreground">
-                  Đơn đã thanh toán
+                  Vé đã bán / Đơn PAID
                 </p>
-                <p className="text-lg font-bold text-foreground">
-                  {summary.paidOrdersCount}
+                <p className="text-lg font-bold text-foreground tabular-nums">
+                  {summary.totalTicketsSold} vé · {summary.paidOrdersCount} đơn
                 </p>
               </div>
             </CardContent>
@@ -192,7 +213,10 @@ export function EventOrdersTab({
               aria-label="Lọc trạng thái đơn hàng"
               className="flex flex-wrap items-center gap-1.5"
             >
-              {ORDER_FILTER_TABS.map((f) => (
+              {(mode === 'admin'
+                ? ORDER_FILTER_TABS.filter((f) => f.value !== 'PENDING')
+                : ORDER_FILTER_TABS
+              ).map((f) => (
                 <Button
                   key={f.value}
                   type="button"

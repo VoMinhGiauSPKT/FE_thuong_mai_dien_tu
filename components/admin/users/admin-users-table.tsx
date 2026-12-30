@@ -220,7 +220,7 @@ export function AdminUsersTable() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h1 className="text-xl font-semibold tracking-tight">
-            Quản lý Người dùng
+            Người Dùng
           </h1>
           <p className="text-sm text-muted-foreground">
             {total !== null

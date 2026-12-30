@@ -4,7 +4,7 @@ import type {
   SecurityEventType,
   SecurityLogSeverity,
 } from '@/types/dashboard';
-import type { AdminEventTabStatus, EventStatus } from '@/types/event';
+import type { AdminEventTabKey, EventStatus } from '@/types/event';
 import type { OrderStatus } from '@/types/order';
 import type { TicketStatus } from '@/types/ticket';
 import type {
@@ -78,7 +78,7 @@ export const EVENT_STATUS_DISPLAY: Record<
 };
 
 export const ADMIN_EVENT_TABS: readonly {
-  value: AdminEventTabStatus;
+  value: AdminEventTabKey;
   label: string;
   description: string;
 }[] = [
@@ -88,9 +88,15 @@ export const ADMIN_EVENT_TABS: readonly {
     description: 'Danh sách sự kiện mới gửi lên đang chờ Admin kiểm duyệt.',
   },
   {
-    value: 'PUBLISHED',
-    label: 'Đã đăng',
-    description: 'Danh sách sự kiện đã được phê duyệt và hiển thị công khai.',
+    value: 'ACTIVE',
+    label: 'Đang hoạt động',
+    description: 'Các sự kiện đã duyệt chưa bắt đầu hoặc đang diễn ra.',
+  },
+  {
+    value: 'FINISHED',
+    label: 'Đã kết thúc',
+    description:
+      'Các sự kiện đã qua thời gian kết thúc. Theo dõi giải ngân tại mục Giải ngân.',
   },
   {
     value: 'REJECTED',
@@ -136,6 +142,35 @@ export const PAYMENT_POLL_INTERVAL_MS = 3000;
 export const QR_SCANNER_ELEMENT_ID = 'qr-check-in-reader';
 export const QR_SCAN_COOLDOWN_MS = 2000;
 
+export const PAYOUT_DELAY_DAYS = 7;
+
+export const EVENT_PHASE_OPTIONS: readonly {
+  value: 'UPCOMING' | 'ONGOING' | 'ENDED' | 'PAYOUT_READY';
+  label: string;
+  className: string;
+}[] = [
+  {
+    value: 'UPCOMING',
+    label: 'Chưa bắt đầu',
+    className: 'border-sky-200 bg-sky-50 text-sky-700',
+  },
+  {
+    value: 'ONGOING',
+    label: 'Đang diễn ra',
+    className: 'border-emerald-200 bg-emerald-50 text-emerald-700',
+  },
+  {
+    value: 'ENDED',
+    label: 'Chưa đến hạn',
+    className: 'border-amber-200 bg-amber-50 text-amber-700',
+  },
+  {
+    value: 'PAYOUT_READY',
+    label: 'Sẵn sàng giải ngân',
+    className: 'border-primary/30 bg-accent text-primary',
+  },
+];
+
 export const DASHBOARD_DAYS_OPTIONS: readonly {
   value: 7 | 30 | 90;
   label: string;
@@ -143,6 +178,26 @@ export const DASHBOARD_DAYS_OPTIONS: readonly {
   { value: 7, label: '7 ngày qua' },
   { value: 30, label: '30 ngày qua' },
   { value: 90, label: '90 ngày qua' },
+];
+
+export const DASHBOARD_DATE_PRESETS: readonly {
+  value:
+    | 'today'
+    | 'yesterday'
+    | '7d'
+    | '30d'
+    | 'this_month'
+    | 'this_year'
+    | 'custom';
+  label: string;
+}[] = [
+  { value: 'today', label: 'Hôm nay' },
+  { value: 'yesterday', label: 'Hôm qua' },
+  { value: '7d', label: '7 ngày qua' },
+  { value: '30d', label: '30 ngày qua' },
+  { value: 'this_month', label: 'Tháng này' },
+  { value: 'this_year', label: 'Năm nay' },
+  { value: 'custom', label: 'Tùy chọn...' },
 ];
 
 export const DASHBOARD_CHART_COLORS = [

@@ -84,6 +84,8 @@ export interface OrganizerEventOrdersSummary {
   paidOrdersCount: number;
   totalTicketsSold: number;
   totalRevenue: number;
+  platformFee: number;
+  organizerNetAmount: number;
 }
 
 export interface OrderPaymentInfo {
