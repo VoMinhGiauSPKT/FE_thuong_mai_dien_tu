@@ -3,6 +3,7 @@ export const SEO_DEFAULTS = {
   imageUrl: '/anh-seo.jpg',
   imageWidth: 1200,
   imageHeight: 630,
+  imageType: 'image/jpeg',
   locale: 'vi_VN',
   phoneNumbers: '0932865702',
   emails: 'minhgiauvo13@gmail.com',

@@ -15,14 +15,16 @@ const beVietnamPro = Be_Vietnam_Pro({
 
 const baseUrl = getSiteBaseUrl();
 
+const defaultDescription =
+  "Đặt vé sự kiện, workshop và hội thảo dễ dàng tại DGT Events. Thanh toán VietQR tự động, nhận vé và check-in QR tức thì.";
+
 export const metadata: Metadata = {
   metadataBase: new URL(baseUrl),
   title: {
     template: "%s | DGT Events",
     default: "DGT Events - Đặt vé sự kiện & Workshop",
   },
-  description:
-    "Khám phá và đặt vé sự kiện, workshop, hội thảo hot nhất chỉ trong vài giây. Thanh toán VietQR tự động, nhận vé điện tử và check-in QR tức thì tại DGT Events.",
+  description: defaultDescription,
   keywords: [
     "đặt vé sự kiện",
     "vé workshop",
@@ -34,14 +36,14 @@ export const metadata: Metadata = {
   ],
   openGraph: {
     title: "DGT Events - Đặt vé sự kiện & Workshop",
-    description:
-      "Khám phá và đặt vé sự kiện, workshop, hội thảo hot nhất chỉ trong vài giây. Thanh toán VietQR tự động, nhận vé điện tử và check-in QR tức thì tại DGT Events.",
+    description: defaultDescription,
     url: baseUrl,
     siteName: SEO_DEFAULTS.siteName,
     images: {
       url: SEO_DEFAULTS.imageUrl,
       width: SEO_DEFAULTS.imageWidth,
       height: SEO_DEFAULTS.imageHeight,
+      type: SEO_DEFAULTS.imageType,
       alt: "DGT Events - Đặt vé sự kiện & Workshop",
     },
     locale: SEO_DEFAULTS.locale,
@@ -49,6 +51,12 @@ export const metadata: Metadata = {
     emails: SEO_DEFAULTS.emails,
     type: "website",
     countryName: SEO_DEFAULTS.countryName,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "DGT Events - Đặt vé sự kiện & Workshop",
+    description: defaultDescription,
+    images: [SEO_DEFAULTS.imageUrl],
   },
   alternates: {
     canonical: baseUrl,
