@@ -199,6 +199,9 @@ export function HomeShowcase() {
   return (
     <div className="space-y-8 overflow-x-clip pt-5 sm:space-y-10 sm:pt-7 lg:space-y-12">
       <div className="mx-auto max-w-7xl space-y-8 px-4 sm:space-y-10 sm:px-6 lg:space-y-12">
+        <h1 className="sr-only">
+          DGT Events - Đặt vé sự kiện, Workshop &amp; Hội thảo
+        </h1>
         {/* 1. Hero Dual Banner (Desktop 50/50) / Single Swipe Banner (Mobile) */}
         <FadeInUp>
           <HomeHeroBanners

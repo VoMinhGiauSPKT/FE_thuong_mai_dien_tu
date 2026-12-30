@@ -11,6 +11,8 @@ interface FallbackImageProps
 export function FallbackImage({
   src,
   alt = '',
+  loading = 'lazy',
+  decoding = 'async',
   onError,
   ...props
 }: FallbackImageProps) {
@@ -25,6 +27,8 @@ export function FallbackImage({
     <img
       src={finalSrc}
       alt={alt}
+      loading={loading}
+      decoding={decoding}
       onError={(e) => {
         setFailedSrc(resolvedSrc);
         onError?.(e);
