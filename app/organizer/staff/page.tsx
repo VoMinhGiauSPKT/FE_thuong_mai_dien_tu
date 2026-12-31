@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
-import { OrganizerStaffWorkspace } from '@/components/organizer/staff/organizer-staff-workspace';
 import { RoleGuard } from '@/components/guards/role-guard';
+import { OrganizerStaffWorkspace } from '@/components/organizer/staff/organizer-staff-workspace';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export default function OrganizerStaffPage() {

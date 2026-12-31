@@ -19,31 +19,10 @@ import {
 } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { SessionExpiredError } from '@/lib/api';
+import { PAYOUT_STATE_DISPLAY } from '@/lib/constants';
 import { formatCurrencyVnd, formatDateTime } from '@/lib/format';
 import { payoutsService } from '@/services/payouts.service';
 import type { EventPayoutHistoryResponse } from '@/types/payout';
-
-const PAYOUT_STATE_LABEL: Record<
-  EventPayoutHistoryResponse['summary']['payoutState'],
-  { label: string; className: string }
-> = {
-  NO_REVENUE: {
-    label: 'Chưa phát sinh doanh thu',
-    className: '',
-  },
-  NOT_DUE: {
-    label: 'Chưa đến hạn',
-    className: '',
-  },
-  DUE: {
-    label: 'Chờ giải ngân',
-    className: 'border-primary/30 bg-accent text-primary',
-  },
-  PAID: {
-    label: 'Đã giải ngân',
-    className: 'border-emerald-200 bg-emerald-50 text-emerald-700',
-  },
-};
 
 export function AdminPayoutDetailClient({ eventId }: { eventId: number }) {
   const isValidId = Number.isInteger(eventId) && eventId > 0;
@@ -122,7 +101,7 @@ export function AdminPayoutDetailClient({ eventId }: { eventId: number }) {
 
   const { event, summary, payouts } = data;
   const completedPayout = payouts.find((p) => p.status === 'COMPLETED') ?? null;
-  const stateMeta = PAYOUT_STATE_LABEL[summary.payoutState];
+  const stateMeta = PAYOUT_STATE_DISPLAY[summary.payoutState];
   const canPayout =
     summary.isDue &&
     summary.paidOutAmount <= 0 &&

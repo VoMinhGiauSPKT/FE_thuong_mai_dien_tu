@@ -25,27 +25,42 @@ import { ticketsService } from '@/services/tickets.service';
 import type { EventItem } from '@/types/event';
 import type { EventTicketsResponse } from '@/types/ticket';
 
-export function PublicEventDetail({ slug }: { slug: string }) {
+interface PublicEventDetailProps {
+  slug: string;
+  initialEvent?: EventItem | null;
+  initialTickets?: EventTicketsResponse | null;
+}
+
+export function PublicEventDetail({
+  slug,
+  initialEvent = null,
+  initialTickets = null,
+}: PublicEventDetailProps) {
   const [activeTab, setActiveTab] = React.useState<'description' | 'tickets'>(
     'description',
   );
-  const [event, setEvent] = React.useState<EventItem | null>(null);
-  const [ticketsData, setTicketsData] = React.useState<EventTicketsResponse>({
-    seatMapUrl: null,
-    ticketTiers: [],
-  });
-  const [loading, setLoading] = React.useState(true);
+  const [event, setEvent] = React.useState<EventItem | null>(initialEvent);
+  const [ticketsData, setTicketsData] = React.useState<EventTicketsResponse>(
+    initialTickets ?? {
+      seatMapUrl: initialEvent?.seatMapUrl ?? null,
+      ticketTiers: [],
+    },
+  );
+  const [loading, setLoading] = React.useState(!initialEvent);
   const [error, setError] = React.useState<string | null>(null);
 
   React.useEffect(() => {
+    // Đã có dữ liệu đầy đủ từ Server Component -> bỏ qua fetch lặp lần đầu
+    if (initialEvent && initialTickets) return;
+
     let ignore = false;
 
     async function loadDetail() {
-      setLoading(true);
-      setError(null);
       try {
         const [eventRes, ticketsRes] = await Promise.allSettled([
-          eventsService.getPublicEventBySlug(slug),
+          initialEvent
+            ? Promise.resolve(initialEvent)
+            : eventsService.getPublicEventBySlug(slug),
           ticketsService.getPublicEventTickets(slug),
         ]);
 
@@ -56,6 +71,7 @@ export function PublicEventDetail({ slug }: { slug: string }) {
         }
 
         setEvent(eventRes.value);
+        setError(null);
 
         if (ticketsRes.status === 'fulfilled') {
           setTicketsData(ticketsRes.value);
@@ -88,7 +104,22 @@ export function PublicEventDetail({ slug }: { slug: string }) {
     return () => {
       ignore = true;
     };
-  }, [slug]);
+  }, [slug, initialEvent, initialTickets]);
+
+  // Khi người dùng mở tab Đặt vé, làm mới nhẹ tồn kho vé thực tế ở nền
+  React.useEffect(() => {
+    if (activeTab !== 'tickets' || !event) return;
+    let ignore = false;
+    void ticketsService
+      .getPublicEventTickets(slug)
+      .then((fresh) => {
+        if (!ignore) setTicketsData(fresh);
+      })
+      .catch(() => undefined);
+    return () => {
+      ignore = true;
+    };
+  }, [activeTab, slug, event]);
 
   if (loading) {
     return (

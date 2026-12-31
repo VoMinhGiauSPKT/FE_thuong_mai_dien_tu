@@ -36,10 +36,10 @@ function formatShortDate(value: string): string {
 function HeroSlideCard({ event }: { event: EventItem }) {
   const visual = event.category
     ? getCategoryVisual(
-        event.category.slug,
-        event.category.name,
-        event.category.id,
-      )
+      event.category.slug,
+      event.category.name,
+      event.category.id,
+    )
     : null;
 
   return (
@@ -92,12 +92,12 @@ function HeroBannerTrack({
     () =>
       hasMultiple
         ? [
-            Autoplay({
-              delay: delayMs,
-              stopOnInteraction: false,
-              stopOnMouseEnter: true,
-            }),
-          ]
+          Autoplay({
+            delay: delayMs,
+            stopOnInteraction: false,
+            stopOnMouseEnter: true,
+          }),
+        ]
         : [],
     [hasMultiple, delayMs],
   );

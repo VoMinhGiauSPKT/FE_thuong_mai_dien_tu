@@ -10,6 +10,7 @@ import type {
   PublicEventPhase,
 } from '@/types/event';
 import type { OrderStatus } from '@/types/order';
+import type { EventPayoutState } from '@/types/payout';
 import type { TicketStatus } from '@/types/ticket';
 import type {
   VoucherCodeStatus,
@@ -183,15 +184,6 @@ export const EVENT_PHASE_OPTIONS: readonly {
     label: 'Sẵn sàng giải ngân',
     className: 'border-primary/30 bg-accent text-primary',
   },
-];
-
-export const DASHBOARD_DAYS_OPTIONS: readonly {
-  value: 7 | 30 | 90;
-  label: string;
-}[] = [
-  { value: 7, label: '7 ngày qua' },
-  { value: 30, label: '30 ngày qua' },
-  { value: 90, label: '90 ngày qua' },
 ];
 
 export const DASHBOARD_DATE_PRESETS: readonly {
@@ -381,6 +373,28 @@ export const COMPLAINT_STATUS_DISPLAY: Record<
   },
   RESOLVED: {
     label: 'Hoàn thành xử lý',
+    className: 'border-emerald-200 bg-emerald-50 text-emerald-700',
+  },
+};
+
+export const PAYOUT_STATE_DISPLAY: Record<
+  EventPayoutState,
+  { label: string; className: string }
+> = {
+  NO_REVENUE: {
+    label: 'Chưa phát sinh doanh thu',
+    className: '',
+  },
+  NOT_DUE: {
+    label: 'Chưa đến hạn',
+    className: '',
+  },
+  DUE: {
+    label: 'Chờ giải ngân',
+    className: 'border-primary/30 bg-accent text-primary',
+  },
+  PAID: {
+    label: 'Đã giải ngân',
     className: 'border-emerald-200 bg-emerald-50 text-emerald-700',
   },
 };

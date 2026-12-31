@@ -9,7 +9,7 @@ import type { UserRole } from '@/types/auth';
 interface RoleGuardProps {
   allowedRoles: UserRole[];
   allowGuest?: boolean;
-  children: ReactNode;
+  children?: ReactNode;
 }
 
 export function RoleGuard({
@@ -37,6 +37,43 @@ export function RoleGuard({
       router.replace(getHomeRouteByRole(user.role));
     }
   }, [isInitialized, user, allowGuest, allowedRoles, router]);
+
+  const isDisallowedAuthenticatedUser =
+    isInitialized && Boolean(user) && !allowedRoles.includes(user!.role);
+
+  if (children === undefined) {
+    if (allowGuest) {
+      if (isDisallowedAuthenticatedUser) {
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-background text-sm text-muted-foreground">
+            Đang chuyển hướng...
+          </div>
+        );
+      }
+      return null;
+    }
+
+    if (!isInitialized || !isAuthorized) {
+      return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-background text-sm text-muted-foreground">
+          Đang kiểm tra quyền truy cập...
+        </div>
+      );
+    }
+
+    return null;
+  }
+
+  if (allowGuest) {
+    if (isDisallowedAuthenticatedUser) {
+      return (
+        <div className="flex min-h-[50vh] items-center justify-center text-sm text-muted-foreground">
+          Đang chuyển hướng...
+        </div>
+      );
+    }
+    return <>{children}</>;
+  }
 
   if (!isInitialized || !isAuthorized) {
     return (

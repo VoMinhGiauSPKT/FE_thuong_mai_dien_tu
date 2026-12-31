@@ -62,7 +62,7 @@ export function Navbar() {
           href="/"
           className="flex shrink-0 items-center gap-2.5 font-bold tracking-tight text-white"
         >
-          <span className="flex items-center justify-center rounded-lg bg-white px-1.5 py-0.5 shadow-xs">
+          <span className="flex aspect-square items-center justify-center rounded-lg bg-white p-1 shadow-xs">
             <BrandLogo priority className="h-8 md:h-9" />
           </span>
           <span className="text-base md:text-lg">

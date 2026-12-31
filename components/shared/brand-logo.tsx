@@ -11,10 +11,10 @@ export function BrandLogo({ className, priority = false }: BrandLogoProps) {
     <Image
       src="/logo.png"
       alt="DGT Events"
-      width={718}
-      height={866}
+      width={512}
+      height={512}
       priority={priority}
-      className={cn('h-9 w-auto shrink-0 object-contain', className)}
+      className={cn('aspect-square h-9 w-auto shrink-0 object-contain', className)}
     />
   );
 }

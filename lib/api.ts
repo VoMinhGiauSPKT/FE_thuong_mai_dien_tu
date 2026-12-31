@@ -1,7 +1,12 @@
 import { getAccessToken } from './token';
 
-const API_URL =
-  process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
+export const API_BASE_URL = (
+  process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000'
+).replace(/\/+$/, '');
+
+export function getErrorMessage(err: unknown, fallback: string): string {
+  return err instanceof Error && err.message ? err.message : fallback;
+}
 
 export class SessionExpiredError extends Error {
   constructor(message = 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại') {
@@ -54,7 +59,7 @@ export async function apiFetch<T>(
     headers.set('Authorization', `Bearer ${token}`);
   }
 
-  const res = await fetch(`${API_URL}${path}`, {
+  const res = await fetch(`${API_BASE_URL}${path}`, {
     ...options,
     headers,
     credentials: 'include', // Cho phép gửi/nhận HttpOnly Cookie qua cổng 4000

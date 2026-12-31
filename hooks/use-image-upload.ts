@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { toast } from 'sonner';
-import { SessionExpiredError } from '@/lib/api';
+import { getErrorMessage, SessionExpiredError } from '@/lib/api';
 import { preloadImageThenClear, validateUploadImageFile } from '@/lib/upload';
 import { uploadsService } from '@/services/uploads.service';
 
@@ -18,6 +18,13 @@ export function useImageUpload(options: UseImageUploadOptions = {}) {
   } = options;
   const [localPreview, setLocalPreview] = React.useState<string | null>(null);
   const [uploading, setUploading] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!localPreview) return;
+    return () => {
+      URL.revokeObjectURL(localPreview);
+    };
+  }, [localPreview]);
 
   async function uploadFile(
     file: File | undefined,
@@ -53,9 +60,7 @@ export function useImageUpload(options: UseImageUploadOptions = {}) {
       setLocalPreview(null);
       if (err instanceof SessionExpiredError) return false;
       toast.error(
-        err instanceof Error
-          ? err.message
-          : (params.errorMessage ?? fallbackErrorMessage),
+        getErrorMessage(err, params.errorMessage ?? fallbackErrorMessage),
       );
       return false;
     } finally {

@@ -31,7 +31,7 @@ export function Footer() {
               href="/"
               className="inline-flex items-center gap-2.5 font-bold tracking-tight text-white transition-opacity hover:opacity-90"
             >
-              <span className="flex items-center justify-center rounded-lg bg-white px-1.5 py-1">
+              <span className="flex aspect-square items-center justify-center rounded-lg bg-white p-1">
                 <BrandLogo className="h-7" />
               </span>
               <span className="text-lg">

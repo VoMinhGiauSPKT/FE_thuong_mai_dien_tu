@@ -12,7 +12,12 @@ import {
   VOUCHER_STATUS_DISPLAY,
   VOUCHER_VISIBILITY_DISPLAY,
 } from '@/lib/constants';
-import { formatCurrencyVnd, formatDateTime } from '@/lib/format';
+import {
+  formatCurrencyVnd,
+  formatDateTime,
+  formatVoucherDiscountSummary,
+  formatVoucherScopeLabel,
+} from '@/lib/format';
 import type { Voucher } from '@/types/voucher';
 
 interface VoucherDetailOverviewProps {
@@ -47,13 +52,8 @@ export function VoucherDetailOverview({
   const issuerCfg = VOUCHER_ISSUER_DISPLAY[voucher.issuerType];
   const visCfg = VOUCHER_VISIBILITY_DISPLAY[voucher.visibility];
 
-  const scopeLabel = voucher.event
-    ? voucher.event.title
-    : voucher.category
-      ? `Danh mục: ${voucher.category.name}`
-      : voucher.issuerType === 'PLATFORM'
-        ? 'Toàn sàn'
-        : 'Tất cả sự kiện của nhà tổ chức';
+  const scopeLabel = formatVoucherScopeLabel(voucher);
+  const discount = formatVoucherDiscountSummary(voucher);
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-5">
@@ -103,9 +103,9 @@ export function VoucherDetailOverview({
             <InfoRow
               label="Mức giảm"
               value={
-                voucher.discountType === 'PERCENT'
-                  ? `Giảm ${voucher.discountValue}%${voucher.maxDiscountAmount ? ` (tối đa ${formatCurrencyVnd(voucher.maxDiscountAmount)})` : ''}`
-                  : `Giảm ${formatCurrencyVnd(voucher.discountValue)}`
+                discount.secondary
+                  ? `${discount.primary} (${discount.secondary})`
+                  : discount.primary
               }
             />
             <InfoRow

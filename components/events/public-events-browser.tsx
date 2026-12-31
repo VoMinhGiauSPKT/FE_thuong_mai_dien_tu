@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { EventCard } from '@/components/events/event-card';
 import { EventDateFilter } from '@/components/events/event-date-filter';
 import { FadeInUp } from '@/components/shared/fade-in-up';
+import { PaginationBar } from '@/components/shared/pagination-bar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -24,6 +25,7 @@ import {
 } from '@/lib/constants';
 import { categoriesService } from '@/services/categories.service';
 import { eventsService } from '@/services/events.service';
+import type { PaginatedResponse } from '@/types/api';
 import type { Category } from '@/types/category';
 import type { EventItem, PublicEventPhase } from '@/types/event';
 
@@ -31,6 +33,9 @@ interface PublicEventsBrowserProps {
   lockedCategorySlug?: string;
   syncWithUrl?: boolean;
   pageSize?: number;
+  initialCategories?: Category[];
+  initialEvents?: EventItem[];
+  initialMeta?: PaginatedResponse<EventItem>['meta'];
 }
 
 function parsePhase(value: string | null): PublicEventPhase | '' {
@@ -44,6 +49,9 @@ export function PublicEventsBrowser({
   lockedCategorySlug,
   syncWithUrl = false,
   pageSize = DEFAULT_PUBLIC_EVENTS_PAGE_SIZE,
+  initialCategories,
+  initialEvents,
+  initialMeta,
 }: PublicEventsBrowserProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -100,15 +108,33 @@ export function PublicEventsBrowser({
     }
   }
 
-  const [categories, setCategories] = React.useState<Category[]>([]);
-  const [events, setEvents] = React.useState<EventItem[]>([]);
-  const [meta, setMeta] = React.useState({
-    total: 0,
-    page: 1,
-    perPage: pageSize,
-    pageCount: 1,
-  });
-  const [loading, setLoading] = React.useState(true);
+  const isDefaultInitialQuery =
+    !urlQ &&
+    (lockedCategorySlug ? true : !urlCategory) &&
+    !urlPhase &&
+    !urlFrom &&
+    !urlTo &&
+    urlPage === 1;
+  const hasServerInitialEvents = Boolean(initialEvents) && isDefaultInitialQuery;
+  const skipNextEventsFetchRef = React.useRef(hasServerInitialEvents);
+
+  const [categories, setCategories] = React.useState<Category[]>(
+    initialCategories ?? [],
+  );
+  const [events, setEvents] = React.useState<EventItem[]>(
+    hasServerInitialEvents ? (initialEvents ?? []) : [],
+  );
+  const [meta, setMeta] = React.useState(
+    hasServerInitialEvents && initialMeta
+      ? initialMeta
+      : {
+          total: 0,
+          page: 1,
+          perPage: pageSize,
+          pageCount: 1,
+        },
+  );
+  const [loading, setLoading] = React.useState(!hasServerInitialEvents);
 
   const updateUrlParams = React.useCallback(
     (next: {
@@ -205,7 +231,7 @@ export function PublicEventsBrowser({
   ]);
 
   React.useEffect(() => {
-    if (lockedCategorySlug) return;
+    if (lockedCategorySlug || initialCategories) return;
     let ignore = false;
 
     async function loadCategories() {
@@ -230,9 +256,14 @@ export function PublicEventsBrowser({
     return () => {
       ignore = true;
     };
-  }, [lockedCategorySlug]);
+  }, [lockedCategorySlug, initialCategories]);
 
   React.useEffect(() => {
+    if (skipNextEventsFetchRef.current) {
+      skipNextEventsFetchRef.current = false;
+      return;
+    }
+
     let ignore = false;
     const effectiveCategory = lockedCategorySlug ?? (categorySlug || undefined);
 
@@ -466,56 +497,24 @@ export function PublicEventsBrowser({
             ))}
           </div>
 
-          {meta.pageCount > 1 ? (
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
-              <p className="text-xs text-muted-foreground">
-                Trang {meta.page} / {meta.pageCount} ({meta.total} sự kiện)
-              </p>
-
-              <div className="flex items-center gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={meta.page <= 1}
-                  onClick={() => {
-                    const nextPage = Math.max(1, meta.page - 1);
-                    setPage(nextPage);
-                    updateUrlParams({
-                      q: keyword.trim(),
-                      category: activeCategoryValue,
-                      phase,
-                      from: fromDate,
-                      to: toDate,
-                      page: nextPage,
-                    });
-                  }}
-                >
-                  Trang trước
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={meta.page >= meta.pageCount}
-                  onClick={() => {
-                    const nextPage = Math.min(meta.pageCount, meta.page + 1);
-                    setPage(nextPage);
-                    updateUrlParams({
-                      q: keyword.trim(),
-                      category: activeCategoryValue,
-                      phase,
-                      from: fromDate,
-                      to: toDate,
-                      page: nextPage,
-                    });
-                  }}
-                >
-                  Trang sau
-                </Button>
-              </div>
-            </div>
-          ) : null}
+          <PaginationBar
+            page={meta.page}
+            pageCount={meta.pageCount}
+            total={meta.total}
+            itemLabel="sự kiện"
+            showTotal
+            onPageChange={(nextPage) => {
+              setPage(nextPage);
+              updateUrlParams({
+                q: keyword.trim(),
+                category: activeCategoryValue,
+                phase,
+                from: fromDate,
+                to: toDate,
+                page: nextPage,
+              });
+            }}
+          />
         </FadeInUp>
       )}
     </div>

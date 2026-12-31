@@ -3,23 +3,21 @@
 import {
   ArrowLeft,
   CalendarClock,
-  Check,
-  CheckCircle2,
-  Copy,
   Loader2,
   MapPin,
-  Ticket,
   XCircle,
 } from 'lucide-react';
 import Link from 'next/link';
 import * as React from 'react';
 import { toast } from 'sonner';
+import { OrderPaidSuccessCard } from '@/components/orders/order-paid-success-card';
+import { VietQrPaymentCard } from '@/components/orders/vietqr-payment-card';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
-import { SessionExpiredError } from '@/lib/api';
+import { getErrorMessage, SessionExpiredError } from '@/lib/api';
 import {
   ORDER_STATUS_DISPLAY,
   PAYMENT_POLL_INTERVAL_MS,
@@ -27,45 +25,6 @@ import {
 import { formatCurrencyVnd, formatDateTime } from '@/lib/format';
 import { ordersService } from '@/services/orders.service';
 import type { Order, OrderPaymentInfo } from '@/types/order';
-
-function CopyRow({
-  label,
-  value,
-  displayValue,
-  copiedKey,
-  onCopy,
-}: {
-  label: string;
-  value: string;
-  displayValue?: string;
-  copiedKey: string | null;
-  onCopy: (key: string, text: string) => void;
-}) {
-  const isCopied = copiedKey === label;
-  return (
-    <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/20 px-3 py-2 text-sm">
-      <div className="min-w-0">
-        <p className="text-[11px] text-muted-foreground">{label}</p>
-        <p className="truncate font-mono text-xs font-semibold text-foreground sm:text-sm">
-          {displayValue ?? value}
-        </p>
-      </div>
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon-sm"
-        aria-label={`Sao chép ${label}`}
-        onClick={() => onCopy(label, value)}
-      >
-        {isCopied ? (
-          <Check className="size-4 text-emerald-600" />
-        ) : (
-          <Copy className="size-4" />
-        )}
-      </Button>
-    </div>
-  );
-}
 
 export function CheckoutClient({ orderCode }: { orderCode: string }) {
   const [order, setOrder] = React.useState<Order | null>(null);
@@ -75,7 +34,6 @@ export function CheckoutClient({ orderCode }: { orderCode: string }) {
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [cancelling, setCancelling] = React.useState(false);
-  const [copiedKey, setCopiedKey] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     let ignore = false;
@@ -94,10 +52,7 @@ export function CheckoutClient({ orderCode }: { orderCode: string }) {
         }
       } catch (err) {
         if (ignore || err instanceof SessionExpiredError) return;
-        const msg =
-          err instanceof Error
-            ? err.message
-            : 'Không thể tải thông tin đơn hàng';
+        const msg = getErrorMessage(err, 'Không thể tải thông tin đơn hàng');
         setError(msg);
         toast.error(msg);
       } finally {
@@ -135,19 +90,6 @@ export function CheckoutClient({ orderCode }: { orderCode: string }) {
     return () => window.clearInterval(timer);
   }, [order?.status, orderCode]);
 
-  async function handleCopy(label: string, text: string) {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopiedKey(label);
-      toast.success(`Đã sao chép ${label}`);
-      window.setTimeout(() => {
-        setCopiedKey((prev) => (prev === label ? null : prev));
-      }, 1500);
-    } catch {
-      toast.error('Không thể sao chép, vui lòng copy thủ công');
-    }
-  }
-
   async function handleCancel() {
     if (!order || order.status !== 'PENDING' || cancelling) return;
     setCancelling(true);
@@ -157,9 +99,7 @@ export function CheckoutClient({ orderCode }: { orderCode: string }) {
       toast.success(res.message);
     } catch (err) {
       if (err instanceof SessionExpiredError) return;
-      toast.error(
-        err instanceof Error ? err.message : 'Không thể hủy đơn hàng',
-      );
+      toast.error(getErrorMessage(err, 'Không thể hủy đơn hàng'));
     } finally {
       setCancelling(false);
     }
@@ -202,41 +142,9 @@ export function CheckoutClient({ orderCode }: { orderCode: string }) {
 
   const statusMeta = ORDER_STATUS_DISPLAY[order.status];
   const isPending = order.status === 'PENDING';
-  const isPaid = order.status === 'PAID';
 
-  if (isPaid) {
-    return (
-      <div className="mx-auto max-w-lg px-4 py-16 text-center">
-        <Card>
-          <CardContent className="flex flex-col items-center gap-4 p-8">
-            <div className="flex size-16 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
-              <CheckCircle2 className="size-9" />
-            </div>
-            <div className="space-y-1">
-              <h1 className="text-2xl font-bold text-foreground">
-                Thanh toán thành công!
-              </h1>
-              <p className="text-sm text-muted-foreground">
-                Đơn hàng <strong className="font-mono">{order.orderCode}</strong>{' '}
-                đã được xác nhận và xuất vé QR điện tử.
-              </p>
-            </div>
-            <div className="flex flex-wrap justify-center gap-2 pt-2">
-              <Link href="/profile/tickets" className={buttonVariants()}>
-                <Ticket className="size-4" />
-                Xem vé điện tử
-              </Link>
-              <Link
-                href="/profile/orders"
-                className={buttonVariants({ variant: 'outline' })}
-              >
-                Đơn hàng của tôi
-              </Link>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    );
+  if (order.status === 'PAID') {
+    return <OrderPaidSuccessCard orderCode={order.orderCode} />;
   }
 
   return (
@@ -267,61 +175,11 @@ export function CheckoutClient({ orderCode }: { orderCode: string }) {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
-        {/* Cột trái: Mã QR VietQR & Thông tin chuyển khoản */}
         {isPending && paymentInfo ? (
-          <Card>
-            <CardHeader className="border-b">
-              <CardTitle>Quét mã để thanh toán</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4 pt-4">
-              <div className="mx-auto w-fit rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={paymentInfo.qrUrl}
-                  alt={`Mã VietQR cho đơn ${order.orderCode}`}
-                  className="mx-auto h-64 w-auto object-contain"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <CopyRow
-                  label="Ngân hàng"
-                  value={paymentInfo.bankId}
-                  displayValue={
-                    paymentInfo.bankId === 'TPB'
-                      ? 'TPBank (TPB)'
-                      : paymentInfo.bankId
-                  }
-                  copiedKey={copiedKey}
-                  onCopy={(k, v) => void handleCopy(k, v)}
-                />
-                <CopyRow
-                  label="Số tài khoản"
-                  value={paymentInfo.accountNo}
-                  copiedKey={copiedKey}
-                  onCopy={(k, v) => void handleCopy(k, v)}
-                />
-                <CopyRow
-                  label="Số tiền"
-                  value={String(Math.round(paymentInfo.totalAmount))}
-                  displayValue={formatCurrencyVnd(paymentInfo.totalAmount)}
-                  copiedKey={copiedKey}
-                  onCopy={(k, v) => void handleCopy(k, v)}
-                />
-                <CopyRow
-                  label="Nội dung chuyển khoản"
-                  value={paymentInfo.transferContent}
-                  copiedKey={copiedKey}
-                  onCopy={(k, v) => void handleCopy(k, v)}
-                />
-              </div>
-
-              <div className="flex items-center justify-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs font-medium text-amber-800">
-                <Loader2 className="size-4 animate-spin" />
-                <span>Hệ thống đang tự động chờ nhận thanh toán...</span>
-              </div>
-            </CardContent>
-          </Card>
+          <VietQrPaymentCard
+            orderCode={order.orderCode}
+            paymentInfo={paymentInfo}
+          />
         ) : (
           <Card>
             <CardContent className="p-8 text-center text-sm text-muted-foreground">
@@ -330,7 +188,6 @@ export function CheckoutClient({ orderCode }: { orderCode: string }) {
           </Card>
         )}
 
-        {/* Cột phải: Tóm tắt đơn hàng */}
         <Card>
           <CardHeader className="border-b">
             <CardTitle>Tóm tắt đơn hàng</CardTitle>

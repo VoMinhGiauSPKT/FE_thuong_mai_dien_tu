@@ -3,8 +3,6 @@
 import {
   ArrowLeft,
   CalendarClock,
-  ChevronLeft,
-  ChevronRight,
   MapPin,
   Phone,
   PhoneCall,
@@ -13,22 +11,16 @@ import {
   Ticket,
 } from 'lucide-react';
 import Link from 'next/link';
-import { QRCodeSVG } from 'qrcode.react';
 import * as React from 'react';
 import { toast } from 'sonner';
+import { TicketQrDialog } from '@/components/profile/tickets/ticket-qr-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { SessionExpiredError } from '@/lib/api';
-import { QR_DIALOG_SIZE, TICKET_STATUS_DISPLAY } from '@/lib/constants';
+import { getErrorMessage, SessionExpiredError } from '@/lib/api';
+import { TICKET_STATUS_DISPLAY } from '@/lib/constants';
 import { formatDateTime, toTelHref } from '@/lib/format';
 import { ticketsService } from '@/services/tickets.service';
 import type { MyTicketItem, TicketStatus } from '@/types/ticket';
@@ -61,8 +53,7 @@ export function EventTicketsDetailClient({ eventId }: { eventId: number }) {
         }
       } catch (err) {
         if (ignore || err instanceof SessionExpiredError) return;
-        const msg =
-          err instanceof Error ? err.message : 'Không thể tải danh sách vé';
+        const msg = getErrorMessage(err, 'Không thể tải danh sách vé');
         setError(msg);
         toast.error(msg);
       } finally {
@@ -98,26 +89,7 @@ export function EventTicketsDetailClient({ eventId }: { eventId: number }) {
     });
   }, [tickets, statusFilter, tierFilter]);
 
-  const activeQrTicket =
-    qrIndex !== null ? (filteredTickets[qrIndex] ?? null) : null;
   const eventInfo = tickets[0]?.event;
-
-  React.useEffect(() => {
-    if (qrIndex === null || filteredTickets.length <= 1) return;
-
-    function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === 'ArrowLeft') {
-        setQrIndex((i) => (i !== null && i > 0 ? i - 1 : i));
-      } else if (e.key === 'ArrowRight') {
-        setQrIndex((i) =>
-          i !== null && i < filteredTickets.length - 1 ? i + 1 : i,
-        );
-      }
-    }
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [qrIndex, filteredTickets.length]);
 
   if (loading) {
     return (
@@ -355,83 +327,11 @@ export function EventTicketsDetailClient({ eventId }: { eventId: number }) {
         )}
       </div>
 
-      <Dialog
-        open={activeQrTicket !== null}
-        onOpenChange={(open) => {
-          if (!open) setQrIndex(null);
-        }}
-      >
-        <DialogContent className="bg-white text-slate-900 sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle className="text-center text-slate-900">
-              {qrIndex !== null
-                ? `Vé ${qrIndex + 1} / ${filteredTickets.length}`
-                : 'Mã QR Check-in'}
-            </DialogTitle>
-          </DialogHeader>
-
-          {activeQrTicket && qrIndex !== null ? (
-            <div className="flex flex-col items-center gap-4 bg-white p-3 text-center">
-              <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-                <QRCodeSVG
-                  value={activeQrTicket.ticketCode}
-                  size={QR_DIALOG_SIZE}
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <Badge className="uppercase">
-                  {activeQrTicket.ticketTier?.name ?? 'Vé sự kiện'}
-                </Badge>
-                <p className="font-mono text-sm font-bold tracking-wider text-slate-900">
-                  {activeQrTicket.ticketCode}
-                </p>
-                <Badge
-                  variant="outline"
-                  className={
-                    TICKET_STATUS_DISPLAY[activeQrTicket.status].className
-                  }
-                >
-                  {TICKET_STATUS_DISPLAY[activeQrTicket.status].label}
-                </Badge>
-              </div>
-
-              {filteredTickets.length > 1 ? (
-                <div className="flex w-full items-center justify-between gap-2 pt-1">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={qrIndex <= 0}
-                    onClick={() => setQrIndex((i) => (i !== null ? i - 1 : 0))}
-                    className="border-slate-300 text-slate-900 hover:bg-slate-100"
-                  >
-                    <ChevronLeft className="size-4" />
-                    Vé trước
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={qrIndex >= filteredTickets.length - 1}
-                    onClick={() =>
-                      setQrIndex((i) =>
-                        i !== null
-                          ? Math.min(filteredTickets.length - 1, i + 1)
-                          : 0,
-                      )
-                    }
-                    className="border-slate-300 text-slate-900 hover:bg-slate-100"
-                  >
-                    Vé sau
-                    <ChevronRight className="size-4" />
-                  </Button>
-                </div>
-              ) : null}
-            </div>
-          ) : null}
-        </DialogContent>
-      </Dialog>
+      <TicketQrDialog
+        tickets={filteredTickets}
+        activeIndex={qrIndex}
+        onIndexChange={setQrIndex}
+      />
     </>
   );
 }

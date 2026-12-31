@@ -23,7 +23,11 @@ import {
   getMultiFilterValues,
   getSingleFilterValue,
 } from '@/lib/data-table-filter-helpers';
-import { formatCurrencyVnd, formatDateTime } from '@/lib/format';
+import {
+  formatDateTime,
+  formatVoucherDiscountSummary,
+  formatVoucherScopeLabel,
+} from '@/lib/format';
 import { vouchersService } from '@/services/vouchers.service';
 import type {
   GetVouchersParams,
@@ -96,13 +100,7 @@ export function AdminVouchersTable({
         header: ({ column }) => <DataTableColumnHeader column={column} />,
         cell: ({ row }) => {
           const v = row.original;
-          const scope = v.event
-            ? v.event.title
-            : v.category
-              ? `Danh mục: ${v.category.name}`
-              : isPlatformTab
-                ? 'Toàn sàn'
-                : 'Tất cả sự kiện';
+          const scope = formatVoucherScopeLabel(v);
           return (
             <div className="max-w-48 text-sm">
               {!isPlatformTab && v.organizer ? (
@@ -121,21 +119,19 @@ export function AdminVouchersTable({
         id: 'discount',
         accessorFn: (row) => row.discountValue,
         header: ({ column }) => <DataTableColumnHeader column={column} />,
-        cell: ({ row }) => (
-          <div className="text-sm">
-            <p className="font-medium">
-              {row.original.discountType === 'PERCENT'
-                ? `${row.original.discountValue}%`
-                : formatCurrencyVnd(row.original.discountValue)}
-            </p>
-            {row.original.discountType === 'PERCENT' &&
-            row.original.maxDiscountAmount ? (
-              <p className="text-xs text-muted-foreground">
-                Tối đa {formatCurrencyVnd(row.original.maxDiscountAmount)}
-              </p>
-            ) : null}
-          </div>
-        ),
+        cell: ({ row }) => {
+          const discount = formatVoucherDiscountSummary(row.original);
+          return (
+            <div className="text-sm">
+              <p className="font-medium">{discount.primary}</p>
+              {discount.secondary ? (
+                <p className="text-xs text-muted-foreground">
+                  {discount.secondary}
+                </p>
+              ) : null}
+            </div>
+          );
+        },
         meta: { label: 'Mức giảm' },
         enableSorting: false,
       },

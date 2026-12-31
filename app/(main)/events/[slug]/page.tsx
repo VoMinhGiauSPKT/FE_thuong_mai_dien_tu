@@ -1,13 +1,16 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { connection } from 'next/server';
 import { Suspense } from 'react';
 import { EventSchema } from '@/components/events/event-schema';
 import { PublicEventDetail } from '@/components/events/public-event-detail';
 import { RoleGuard } from '@/components/guards/role-guard';
 import { Skeleton } from '@/components/ui/skeleton';
-import { getSiteBaseUrl, SEO_DEFAULTS, serverFetchJson } from '@/lib/seo';
-import type { EventItem } from '@/types/event';
-import type { EventTicketsResponse } from '@/types/ticket';
+import { getSiteBaseUrl, SEO_DEFAULTS } from '@/lib/seo';
+import {
+  getCachedPublicEventBySlug,
+  getFreshPublicEventTickets,
+} from '@/lib/server-data';
 
 export async function generateMetadata({
   params,
@@ -15,9 +18,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const event = await serverFetchJson<EventItem>(
-    `/events/${encodeURIComponent(slug)}`,
-  );
+  const event = await getCachedPublicEventBySlug(slug);
 
   if (!event) {
     return notFound();
@@ -76,11 +77,11 @@ async function PublicEventDetailLoader({
 }: {
   params: Promise<{ slug: string }>;
 }) {
+  await connection();
   const { slug } = await params;
-  const encodedSlug = encodeURIComponent(slug);
   const [event, ticketsRes] = await Promise.all([
-    serverFetchJson<EventItem>(`/events/${encodedSlug}`),
-    serverFetchJson<EventTicketsResponse>(`/events/${encodedSlug}/tickets`),
+    getCachedPublicEventBySlug(slug),
+    getFreshPublicEventTickets(slug),
   ]);
 
   const tiers = ticketsRes?.ticketTiers ?? [];
@@ -108,7 +109,12 @@ async function PublicEventDetailLoader({
           isAvailable={hasAvailableTickets}
         />
       ) : null}
-      <PublicEventDetail slug={slug} />
+      <PublicEventDetail
+        key={slug}
+        slug={slug}
+        initialEvent={event}
+        initialTickets={ticketsRes}
+      />
     </>
   );
 }

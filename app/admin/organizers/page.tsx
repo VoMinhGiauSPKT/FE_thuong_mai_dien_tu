@@ -1,5 +1,5 @@
 import { Suspense } from 'react';
-import { AdminOrganizersTable } from '@/components/admin/organizers/admin-organizers-table';
+import { AdminOrganizersWorkspace } from '@/components/admin/organizers/admin-organizers-workspace';
 import { DataTableSkeleton } from '@/components/data-table/data-table-skeleton';
 import { RoleGuard } from '@/components/guards/role-guard';
 
@@ -11,7 +11,7 @@ export default function AdminOrganizersPage() {
           <DataTableSkeleton columnCount={5} rowCount={6} filterCount={2} />
         }
       >
-        <AdminOrganizersTable />
+        <AdminOrganizersWorkspace />
       </Suspense>
     </RoleGuard>
   );

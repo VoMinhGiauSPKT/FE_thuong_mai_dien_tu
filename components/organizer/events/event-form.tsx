@@ -103,18 +103,6 @@ export function EventForm({ initialEvent }: EventFormProps) {
   } = useImageUpload();
 
   React.useEffect(() => {
-    return () => {
-      if (localBannerPreview) URL.revokeObjectURL(localBannerPreview);
-    };
-  }, [localBannerPreview]);
-
-  React.useEffect(() => {
-    return () => {
-      if (localSeatMapPreview) URL.revokeObjectURL(localSeatMapPreview);
-    };
-  }, [localSeatMapPreview]);
-
-  React.useEffect(() => {
     let ignore = false;
 
     async function loadCategories() {

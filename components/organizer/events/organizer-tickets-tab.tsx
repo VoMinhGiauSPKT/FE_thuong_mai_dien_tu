@@ -71,14 +71,6 @@ export function OrganizerTicketsTab({
   });
 
   React.useEffect(() => {
-    return () => {
-      if (localSeatMapPreview) {
-        URL.revokeObjectURL(localSeatMapPreview);
-      }
-    };
-  }, [localSeatMapPreview]);
-
-  React.useEffect(() => {
     let ignore = false;
 
     async function loadTickets() {

@@ -60,3 +60,50 @@ export function toTelHref(phone?: string | null): string | null {
     : normalized.replace(/\+/g, '');
   return canonical.length >= 6 ? `tel:${canonical}` : null;
 }
+
+export function formatEventLongDate(value?: string | Date | null): string {
+  if (!value) return 'Chưa cập nhật';
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return 'Chưa cập nhật';
+  return `${date.getDate()} tháng ${date.getMonth() + 1}, ${date.getFullYear()}`;
+}
+
+export function formatEventShortDate(value?: string | Date | null): string {
+  if (!value) return 'Đang cập nhật';
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return 'Đang cập nhật';
+  const dd = String(date.getDate()).padStart(2, '0');
+  const mm = String(date.getMonth() + 1).padStart(2, '0');
+  return `${dd}/${mm}/${date.getFullYear()}`;
+}
+
+export function formatVoucherDiscountSummary(voucher: {
+  discountType: 'PERCENT' | 'FIXED_AMOUNT';
+  discountValue: number;
+  maxDiscountAmount: number | null;
+}): { primary: string; secondary: string | null } {
+  if (voucher.discountType === 'PERCENT') {
+    return {
+      primary: `-${voucher.discountValue}%`,
+      secondary: voucher.maxDiscountAmount
+        ? `Tối đa ${formatCurrencyVnd(voucher.maxDiscountAmount)}`
+        : null,
+    };
+  }
+  return {
+    primary: `-${formatCurrencyVnd(voucher.discountValue)}`,
+    secondary: null,
+  };
+}
+
+export function formatVoucherScopeLabel(voucher: {
+  event?: { title: string } | null;
+  category?: { name: string } | null;
+  issuerType: 'PLATFORM' | 'ORGANIZER';
+}): string {
+  if (voucher.event?.title) return voucher.event.title;
+  if (voucher.category?.name) return `Danh mục: ${voucher.category.name}`;
+  return voucher.issuerType === 'PLATFORM'
+    ? 'Toàn sàn'
+    : 'Tất cả sự kiện của tôi';
+}

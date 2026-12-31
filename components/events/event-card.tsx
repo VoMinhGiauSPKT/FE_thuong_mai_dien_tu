@@ -1,22 +1,15 @@
 'use client';
 
-import { format } from 'date-fns';
 import Link from 'next/link';
 import { FallbackImage } from '@/components/shared/fallback-image';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { getEventSaleStatus } from '@/lib/event-sale';
+import { formatEventLongDate } from '@/lib/format';
 import type { EventItem } from '@/types/event';
 
 interface EventCardProps {
   event: EventItem;
-}
-
-function formatEventDate(value?: string | null): string {
-  if (!value) return 'Chưa cập nhật';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return 'Chưa cập nhật';
-  return format(date, "d 'tháng' M, yyyy");
 }
 
 export function EventCard({ event }: EventCardProps) {
@@ -39,7 +32,7 @@ export function EventCard({ event }: EventCardProps) {
           </h3>
 
           <p className="text-sm text-foreground/85">
-            {formatEventDate(event.startTime)}
+            {formatEventLongDate(event.startTime)}
           </p>
 
           <p className="truncate text-sm text-muted-foreground">{event.city}</p>

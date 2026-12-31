@@ -120,12 +120,8 @@ export function SeatMapCard({
               <FallbackImage
                 src={imageUrl}
                 alt={title}
-                className="h-full w-full object-contain"
+                className="h-full w-full object-contain transition-transform duration-200 group-hover:scale-[1.01]"
               />
-              <span className="absolute right-2 bottom-2 inline-flex items-center gap-1 rounded-md bg-background/85 px-2 py-1 text-[11px] font-medium text-foreground shadow-xs backdrop-blur-xs transition-colors group-hover:bg-background">
-                <Expand className="size-3" />
-                Phóng to
-              </span>
               {uploading ? (
                 <span className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-background/75 backdrop-blur-xs">
                   <Loader2 className="size-6 animate-spin text-primary" />

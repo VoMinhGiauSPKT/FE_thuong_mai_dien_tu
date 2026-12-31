@@ -1,5 +1,5 @@
-import { ProfileInfoCard } from '@/components/profile/profile-info-card';
 import { RoleGuard } from '@/components/guards/role-guard';
+import { ProfileInfoCard } from '@/components/profile/profile-info-card';
 
 export default function ProfileInfoPage() {
   return (

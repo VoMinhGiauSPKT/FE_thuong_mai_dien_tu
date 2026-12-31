@@ -1,10 +1,16 @@
 import type { Metadata } from 'next';
+import { connection } from 'next/server';
 import { Suspense } from 'react';
 import { PublicEventsBrowser } from '@/components/events/public-events-browser';
 import { RoleGuard } from '@/components/guards/role-guard';
 import { FadeInUp } from '@/components/shared/fade-in-up';
 import { Skeleton } from '@/components/ui/skeleton';
+import { DEFAULT_PUBLIC_EVENTS_PAGE_SIZE } from '@/lib/constants';
 import { getSiteBaseUrl, SEO_DEFAULTS } from '@/lib/seo';
+import {
+  getCachedPublicCategories,
+  getCachedPublicEvents,
+} from '@/lib/server-data';
 
 const baseUrl = getSiteBaseUrl();
 const eventsCanonicalUrl = `${baseUrl}/events`;
@@ -37,6 +43,27 @@ export const metadata: Metadata = {
   },
 };
 
+async function PublicEventsLoader() {
+  await connection();
+  const [categories, eventsRes] = await Promise.all([
+    getCachedPublicCategories(),
+    getCachedPublicEvents({
+      page: 1,
+      perPage: DEFAULT_PUBLIC_EVENTS_PAGE_SIZE,
+      phase: 'ALL',
+    }),
+  ]);
+
+  return (
+    <PublicEventsBrowser
+      syncWithUrl
+      initialCategories={categories}
+      initialEvents={eventsRes.data}
+      initialMeta={eventsRes.meta}
+    />
+  );
+}
+
 export default function PublicEventsPage() {
   return (
     <RoleGuard allowedRoles={['CUSTOMER', 'ORGANIZER']} allowGuest>
@@ -60,7 +87,7 @@ export default function PublicEventsPage() {
             </div>
           }
         >
-          <PublicEventsBrowser syncWithUrl />
+          <PublicEventsLoader />
         </Suspense>
       </div>
     </RoleGuard>

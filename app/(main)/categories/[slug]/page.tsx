@@ -1,20 +1,22 @@
+import { ArrowLeft, FolderKanban, PauseCircle } from 'lucide-react';
 import type { Metadata } from 'next';
 import { cacheLife } from 'next/cache';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import { Suspense } from 'react';
-import { CategoryEventsClient } from '@/components/events/category-events-client';
+import { PublicEventsBrowser } from '@/components/events/public-events-browser';
 import { RoleGuard } from '@/components/guards/role-guard';
+import { MarkdownRenderer } from '@/components/shared/markdown-renderer';
+import { Badge } from '@/components/ui/badge';
+import { buttonVariants } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { DEFAULT_PUBLIC_EVENTS_PAGE_SIZE } from '@/lib/constants';
+import { formatVietnameseDate, getSiteBaseUrl, SEO_DEFAULTS } from '@/lib/seo';
 import {
-  formatVietnameseDate,
-  getSiteBaseUrl,
-  SEO_DEFAULTS,
-  serverFetchJson,
-} from '@/lib/seo';
-import type { PaginatedResponse } from '@/types/api';
-import type { Category } from '@/types/category';
-import type { EventItem } from '@/types/event';
+  getCachedCategoryBySlug,
+  getCachedPublicEvents,
+} from '@/lib/server-data';
 
 async function getCurrentMonthLabel(): Promise<string> {
   'use cache';
@@ -28,19 +30,19 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const category = await serverFetchJson<Category>(
-    `/categories/${encodeURIComponent(slug)}`,
-  );
+  const category = await getCachedCategoryBySlug(slug);
 
   if (!category) {
     return notFound();
   }
 
   const categoryName = category.name.toLowerCase();
-  const eventsRes = await serverFetchJson<PaginatedResponse<EventItem>>(
-    `/events?category=${encodeURIComponent(slug)}&page=1&perPage=10`,
-  );
-  const topEvents = (eventsRes?.data ?? [])
+  const eventsRes = await getCachedPublicEvents({
+    category: slug,
+    page: 1,
+    perPage: 10,
+  });
+  const topEvents = eventsRes.data
     .slice(0, 10)
     .map((event) => event.title.toLowerCase());
 
@@ -85,33 +87,99 @@ export async function generateMetadata({
   };
 }
 
-async function ConnectionMarker() {
-  await connection();
-  return null;
-}
-
-async function CategoryDetailLoader({
+async function CategoryHeaderSection({
   params,
 }: {
   params: Promise<{ slug: string }>;
 }) {
+  await connection();
   const { slug } = await params;
-  return <CategoryEventsClient slug={slug} />;
+  const category = await getCachedCategoryBySlug(slug);
+
+  if (!category) {
+    notFound();
+  }
+
+  return (
+    <div className="rounded-2xl border border-border bg-gradient-to-r from-primary/10 via-primary/5 to-background p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="space-y-1.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-primary">
+              <FolderKanban className="size-4" />
+              Danh mục sự kiện
+            </span>
+            {!category.isActive ? (
+              <Badge
+                variant="outline"
+                className="border-amber-200 bg-amber-50 text-amber-700"
+              >
+                <PauseCircle className="size-3" />
+                Danh mục này hiện tạm ngừng nhận sự kiện mới
+              </Badge>
+            ) : null}
+          </div>
+          <h1 className="text-2xl font-bold tracking-tight">{category.name}</h1>
+          {category.description ? (
+            <MarkdownRenderer
+              content={category.description}
+              className="max-w-3xl text-muted-foreground"
+            />
+          ) : null}
+        </div>
+
+        <Link
+          href="/events"
+          className={buttonVariants({ variant: 'outline', size: 'sm' })}
+        >
+          <ArrowLeft className="size-4" />
+          Tất cả sự kiện
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+async function CategoryEventsSection({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  await connection();
+  const { slug } = await params;
+  const eventsRes = await getCachedPublicEvents({
+    category: slug,
+    page: 1,
+    perPage: DEFAULT_PUBLIC_EVENTS_PAGE_SIZE,
+    phase: 'ALL',
+  });
+
+  return (
+    <PublicEventsBrowser
+      lockedCategorySlug={slug}
+      syncWithUrl
+      initialEvents={eventsRes.data}
+      initialMeta={eventsRes.meta}
+    />
+  );
 }
 
 export default function CategoryDetailPage(props: {
   params: Promise<{ slug: string }>;
 }) {
   return (
-    <>
-      <Suspense fallback={null}>
-        <ConnectionMarker />
-      </Suspense>
-      <RoleGuard allowedRoles={['CUSTOMER', 'ORGANIZER']} allowGuest>
+    <RoleGuard allowedRoles={['CUSTOMER', 'ORGANIZER']} allowGuest>
+      <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6">
+        {/* 1. Header danh mục — RSC thuần (0 client JS), stream lên trước */}
+        <Suspense fallback={<Skeleton className="h-28 w-full rounded-2xl" />}>
+          <CategoryHeaderSection params={props.params} />
+        </Suspense>
+
+        {/* 2. Danh sách sự kiện theo danh mục — stream độc lập */}
         <Suspense
           fallback={
-            <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6">
-              <Skeleton className="h-24 w-full rounded-xl" />
+            <div className="space-y-6">
+              <Skeleton className="h-14 w-full rounded-xl" />
               <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                 <Skeleton className="h-64 rounded-xl" />
                 <Skeleton className="h-64 rounded-xl" />
@@ -120,9 +188,9 @@ export default function CategoryDetailPage(props: {
             </div>
           }
         >
-          <CategoryDetailLoader params={props.params} />
+          <CategoryEventsSection params={props.params} />
         </Suspense>
-      </RoleGuard>
-    </>
+      </div>
+    </RoleGuard>
   );
 }

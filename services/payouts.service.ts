@@ -29,10 +29,4 @@ export const payoutsService = {
       body: JSON.stringify(payload),
     });
   },
-
-  getOrganizerEventPayouts(eventId: number) {
-    return apiFetch<EventPayoutHistoryResponse>(
-      `/organizer/events/${eventId}/payouts`,
-    );
-  },
 };
