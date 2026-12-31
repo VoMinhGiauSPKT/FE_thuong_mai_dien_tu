@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowLeft, Ticket } from 'lucide-react';
+import { ArrowLeft, Calendar, MapPin, Ticket } from 'lucide-react';
 import Link from 'next/link';
 import * as React from 'react';
 import { toast } from 'sonner';
@@ -20,6 +20,7 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { getEventSaleStatus } from '@/lib/event-sale';
+import { formatDateTime } from '@/lib/format';
 import { eventsService } from '@/services/events.service';
 import { ticketsService } from '@/services/tickets.service';
 import type { EventItem } from '@/types/event';
@@ -124,16 +125,11 @@ export function PublicEventDetail({
   if (loading) {
     return (
       <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-8 sm:px-6">
-        <Skeleton className="h-14 w-full rounded-xl" />
+        <Skeleton className="h-8 w-40 rounded-lg" />
+        <Skeleton className="h-72 w-full rounded-2xl lg:h-96" />
         <div className="grid gap-6 lg:grid-cols-3">
-          <div className="space-y-4 lg:col-span-2">
-            <Skeleton className="aspect-video w-full rounded-xl" />
-            <Skeleton className="h-56 w-full rounded-xl" />
-          </div>
-          <div className="space-y-4">
-            <Skeleton className="h-44 w-full rounded-xl" />
-            <Skeleton className="h-64 w-full rounded-xl" />
-          </div>
+          <Skeleton className="h-64 w-full rounded-xl lg:col-span-2" />
+          <Skeleton className="h-64 w-full rounded-xl" />
         </div>
       </div>
     );
@@ -167,77 +163,101 @@ export function PublicEventDetail({
 
   const saleStatus = getEventSaleStatus(event);
   const isSalesClosed = saleStatus === 'ENDED';
+  const locationLine = [event.venueName, event.city]
+    .map((part) => part?.trim())
+    .filter(Boolean)
+    .join(', ');
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-8 sm:px-6">
-      <FadeInUp className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+      <FadeInUp>
+        <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
           <Link
             href="/events"
-            className={buttonVariants({
-              variant: 'ghost',
-              size: 'sm',
-              className: '-ml-2.5 text-muted-foreground hover:text-foreground',
-            })}
+            className="inline-flex items-center gap-1.5 font-medium text-muted-foreground transition-colors hover:text-primary"
           >
             <ArrowLeft className="size-4" />
             Danh sách sự kiện
           </Link>
-
-          {activeTab !== 'tickets' && !isSalesClosed ? (
-            <Button
-              type="button"
-              size="sm"
-              onClick={() => setActiveTab('tickets')}
-            >
-              Đặt vé ngay
-            </Button>
-          ) : null}
-        </div>
-
-        <div className="space-y-2">
-          <div className="flex flex-wrap items-center gap-2">
-            {event.category ? (
-              <Link href={`/categories/${event.category.slug}`}>
-                <Badge variant="secondary">{event.category.name}</Badge>
-              </Link>
-            ) : null}
-            {saleStatus === 'ONGOING' ? (
-              <Badge
-                variant="outline"
-                className="border-amber-200 bg-amber-50 text-amber-700"
+          {event.category ? (
+            <>
+              <span className="text-border">/</span>
+              <Link
+                href={`/categories/${event.category.slug}`}
+                className="transition-colors hover:text-primary"
               >
-                Đang diễn ra
-              </Badge>
-            ) : saleStatus === 'ENDED' ? (
-              <Badge variant="outline">Đã kết thúc</Badge>
-            ) : null}
-          </div>
-
-          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-            {event.title}
-          </h1>
-
-          {event.organizer?.organizationName ? (
-            <p className="text-sm text-muted-foreground">
-              Tổ chức bởi{' '}
-              <strong className="font-medium text-foreground">
-                {event.organizer.organizationName}
-              </strong>
-            </p>
+                {event.category.name}
+              </Link>
+            </>
           ) : null}
         </div>
       </FadeInUp>
 
-      {/* Banner sự kiện */}
-      <FadeInUp delayMs={60}>
-        <Card className="overflow-hidden p-0">
-          <div className="h-64 w-full overflow-hidden bg-muted/30 sm:h-80 lg:h-96">
+      {/* Hero sự kiện: Ảnh 16:9 ở trên + Thông tin tổng quan bên dưới */}
+      <FadeInUp delayMs={40}>
+        <Card className="overflow-hidden rounded-2xl border-border/80 p-0 shadow-xs">
+          <div className="aspect-video w-full overflow-hidden bg-muted/30">
             <FallbackImage
               src={event.bannerUrl}
               alt={event.title}
               className="h-full w-full object-cover"
             />
+          </div>
+
+          <div className="space-y-4 p-5 sm:p-6">
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center gap-2">
+                {event.category ? (
+                  <Link href={`/categories/${event.category.slug}`}>
+                    <Badge
+                      variant="secondary"
+                      className="bg-primary/10 text-primary hover:bg-primary/15"
+                    >
+                      {event.category.name}
+                    </Badge>
+                  </Link>
+                ) : null}
+                {saleStatus === 'ONGOING' ? (
+                  <Badge
+                    variant="outline"
+                    className="border-amber-200 bg-amber-50 text-amber-700"
+                  >
+                    Đang diễn ra
+                  </Badge>
+                ) : saleStatus === 'ENDED' ? (
+                  <Badge variant="outline">Đã kết thúc</Badge>
+                ) : null}
+              </div>
+
+              <h1 className="text-2xl font-bold leading-snug tracking-tight text-foreground sm:text-3xl">
+                {event.title}
+              </h1>
+
+              {event.organizer?.organizationName ? (
+                <p className="text-sm text-muted-foreground">
+                  Tổ chức bởi{' '}
+                  <span className="font-medium text-foreground">
+                    {event.organizer.organizationName}
+                  </span>
+                </p>
+              ) : null}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-border/70 pt-4 text-sm text-muted-foreground">
+              <div className="flex items-center gap-2">
+                <Calendar className="size-4 shrink-0 text-primary" />
+                <span className="font-medium text-foreground">
+                  {formatDateTime(event.startTime)}
+                </span>
+              </div>
+
+              {locationLine ? (
+                <div className="flex items-center gap-2">
+                  <MapPin className="size-4 shrink-0 text-primary" />
+                  <span>{locationLine}</span>
+                </div>
+              ) : null}
+            </div>
           </div>
         </Card>
       </FadeInUp>

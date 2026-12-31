@@ -14,6 +14,7 @@ import {
 import { EventScheduleLocationCard } from '@/components/organizer/events/form/event-schedule-location-card';
 import { OrganizerTicketsTab } from '@/components/organizer/events/organizer-tickets-tab';
 import { EventStatusBadge } from '@/components/shared/event-status-badge';
+import { ImageCropDialog } from '@/components/shared/image-crop-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -24,6 +25,7 @@ import {
   MAX_EVENT_DESCRIPTION_WORDS,
 } from '@/lib/constants';
 import { toLocalDateTimeInputValue } from '@/lib/format';
+import { EVENT_MEDIA_ASPECT_RATIO } from '@/lib/image-crop';
 import { countWords } from '@/lib/string';
 import { categoriesService } from '@/services/categories.service';
 import { eventsService } from '@/services/events.service';
@@ -92,15 +94,31 @@ export function EventForm({ initialEvent }: EventFormProps) {
     localPreview: localBannerPreview,
     setLocalPreview: setLocalBannerPreview,
     uploading: uploadingBanner,
+    cropping: croppingBanner,
+    cropOpen: bannerCropOpen,
+    cropSrc: bannerCropSrc,
     uploadFile: uploadBannerFile,
-  } = useImageUpload();
+    openCropForUrl: openBannerCropForUrl,
+    confirmCrop: confirmBannerCrop,
+    cancelCrop: cancelBannerCrop,
+  } = useImageUpload({
+    cropAspect: EVENT_MEDIA_ASPECT_RATIO,
+  });
 
   const {
     localPreview: localSeatMapPreview,
     setLocalPreview: setLocalSeatMapPreview,
     uploading: uploadingSeatMap,
+    cropping: croppingSeatMap,
+    cropOpen: seatMapCropOpen,
+    cropSrc: seatMapCropSrc,
     uploadFile: uploadSeatMapFile,
-  } = useImageUpload();
+    openCropForUrl: openSeatMapCropForUrl,
+    confirmCrop: confirmSeatMapCrop,
+    cancelCrop: cancelSeatMapCrop,
+  } = useImageUpload({
+    cropAspect: EVENT_MEDIA_ASPECT_RATIO,
+  });
 
   React.useEffect(() => {
     let ignore = false;
@@ -356,7 +374,12 @@ export function EventForm({ initialEvent }: EventFormProps) {
     }
   }
 
-  const isBusy = submitting || uploadingBanner || uploadingSeatMap;
+  const isBusy =
+    submitting ||
+    uploadingBanner ||
+    uploadingSeatMap ||
+    croppingBanner ||
+    croppingSeatMap;
   const previewSrc = localBannerPreview || bannerUrl.trim();
   const seatMapPreviewSrc = localSeatMapPreview || seatMapUrl.trim();
   const backHref =
@@ -448,6 +471,17 @@ export function EventForm({ initialEvent }: EventFormProps) {
                     successMessage: 'Đã tải ảnh banner lên thành công',
                   });
                 }}
+                onRecrop={() => {
+                  if (!previewSrc) return;
+                  openBannerCropForUrl(
+                    previewSrc,
+                    {
+                      onUploaded: setBannerUrl,
+                      successMessage: 'Đã cắt và cập nhật ảnh banner',
+                    },
+                    'event-banner',
+                  );
+                }}
                 onRemove={() => {
                   setLocalBannerPreview(null);
                   setBannerUrl('');
@@ -517,6 +551,17 @@ export function EventForm({ initialEvent }: EventFormProps) {
                   successMessage: 'Đã tải ảnh sơ đồ vùng lên thành công',
                 });
               }}
+              onSeatMapRecrop={() => {
+                if (!seatMapPreviewSrc) return;
+                openSeatMapCropForUrl(
+                  seatMapPreviewSrc,
+                  {
+                    onUploaded: setSeatMapUrl,
+                    successMessage: 'Đã cắt và cập nhật ảnh sơ đồ vùng',
+                  },
+                  'event-seat-map',
+                );
+              }}
               onSeatMapRemove={() => {
                 setLocalSeatMapPreview(null);
                 setSeatMapUrl('');
@@ -532,6 +577,26 @@ export function EventForm({ initialEvent }: EventFormProps) {
           ) : null}
         </TabsContent>
       </Tabs>
+
+      <ImageCropDialog
+        open={bannerCropOpen}
+        imageSrc={bannerCropSrc}
+        aspect={EVENT_MEDIA_ASPECT_RATIO}
+        title="Cắt ảnh Banner sự kiện (16:9)"
+        processing={croppingBanner || uploadingBanner}
+        onCancel={cancelBannerCrop}
+        onConfirm={(area) => void confirmBannerCrop(area)}
+      />
+
+      <ImageCropDialog
+        open={seatMapCropOpen}
+        imageSrc={seatMapCropSrc}
+        aspect={EVENT_MEDIA_ASPECT_RATIO}
+        title="Cắt ảnh sơ đồ vùng (16:9)"
+        processing={croppingSeatMap || uploadingSeatMap}
+        onCancel={cancelSeatMapCrop}
+        onConfirm={(area) => void confirmSeatMapCrop(area)}
+      />
     </div>
   );
 }

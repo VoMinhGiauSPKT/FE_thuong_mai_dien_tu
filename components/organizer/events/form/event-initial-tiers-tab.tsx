@@ -33,6 +33,7 @@ export function EventInitialTiersTab({
   onUpdateTier,
   onRemoveTier,
   onSeatMapSelect,
+  onSeatMapRecrop,
   onSeatMapRemove,
   onSubmit,
 }: {
@@ -49,6 +50,7 @@ export function EventInitialTiersTab({
   ) => void;
   onRemoveTier: (key: number) => void;
   onSeatMapSelect: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  onSeatMapRecrop?: () => void;
   onSeatMapRemove: () => void;
   onSubmit: () => void;
 }) {
@@ -194,6 +196,7 @@ export function EventInitialTiersTab({
           disabled={disabled}
           inputId="event-seat-map-file"
           onFileSelect={onSeatMapSelect}
+          onRecrop={onSeatMapRecrop}
           onRemove={onSeatMapRemove}
         />
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { Expand, ImageOff, ImagePlus, Loader2, Trash2 } from 'lucide-react';
+import { Crop, Expand, ImageOff, ImagePlus, Loader2, Trash2 } from 'lucide-react';
 import * as React from 'react';
 import { FallbackImage } from '@/components/shared/fallback-image';
 import { SeatMapLightbox } from '@/components/shared/seat-map-lightbox';
@@ -27,6 +27,7 @@ interface SeatMapCardProps {
   inputId?: string;
   lightboxTitle?: string;
   onFileSelect?: (event: React.ChangeEvent<HTMLInputElement>) => void;
+  onRecrop?: () => void;
   onRemove?: () => void;
 }
 
@@ -39,11 +40,12 @@ export function SeatMapCard({
   disabled = false,
   emptyText = 'Sự kiện chưa có ảnh sơ đồ vùng',
   uploadPromptText = 'Tải lên ảnh sơ đồ vùng',
-  uploadHintText = 'JPG, PNG, WEBP, GIF (tối đa 5MB)',
+  uploadHintText = 'Tỷ lệ 16:9 • JPG, PNG, WEBP, GIF (tối đa 5MB)',
   footerNote,
   inputId,
   lightboxTitle = 'Ảnh sơ đồ vùng sự kiện',
   onFileSelect,
+  onRecrop,
   onRemove,
 }: SeatMapCardProps) {
   const [lightboxOpen, setLightboxOpen] = React.useState(false);
@@ -57,7 +59,19 @@ export function SeatMapCard({
           <CardTitle>{title}</CardTitle>
           {editable && hasImage ? (
             <CardAction>
-              <div className="flex items-center gap-1">
+              <div className="flex flex-wrap items-center gap-1">
+                {onRecrop ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="xs"
+                    disabled={disabled || uploading}
+                    onClick={onRecrop}
+                  >
+                    <Crop className="size-3.5" />
+                    Cắt ảnh
+                  </Button>
+                ) : null}
                 <Button
                   type="button"
                   variant="outline"

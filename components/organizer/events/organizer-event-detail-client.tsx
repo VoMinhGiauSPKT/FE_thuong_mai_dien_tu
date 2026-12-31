@@ -4,6 +4,7 @@ import { ArrowLeft, ExternalLink, Pencil } from 'lucide-react';
 import Link from 'next/link';
 import * as React from 'react';
 import { toast } from 'sonner';
+import { EventUtmShareButton } from '@/components/organizer/events/event-utm-share-button';
 import { OrganizerTicketsTab } from '@/components/organizer/events/organizer-tickets-tab';
 import { EventDetailOverview } from '@/components/shared/event-detail-overview';
 import { EventOrdersTab } from '@/components/shared/event-orders-tab';
@@ -121,13 +122,16 @@ export function OrganizerEventDetailClient({ eventId }: { eventId: number }) {
       actions={
         <>
           {event.status === 'PUBLISHED' ? (
-            <Link
-              href={`/events/${event.slug}`}
-              className={buttonVariants({ variant: 'outline', size: 'sm' })}
-            >
-              <ExternalLink className="size-4" />
-              Xem trang công khai
-            </Link>
+            <>
+              <EventUtmShareButton slug={event.slug} />
+              <Link
+                href={`/events/${event.slug}`}
+                className={buttonVariants({ variant: 'outline', size: 'sm' })}
+              >
+                <ExternalLink className="size-4" />
+                Xem trang công khai
+              </Link>
+            </>
           ) : null}
 
           {event.status === 'PENDING_APPROVAL' ||

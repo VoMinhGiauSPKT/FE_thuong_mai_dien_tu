@@ -22,6 +22,22 @@ export type SecurityEventType =
 
 export type SecurityLogSeverity = 'INFO' | 'WARNING' | 'CRITICAL';
 
+export type TrafficSource =
+  | 'FACEBOOK'
+  | 'TIKTOK'
+  | 'INSTAGRAM'
+  | 'YOUTUBE'
+  | 'ZALO'
+  | 'GOOGLE'
+  | 'DIRECT'
+  | 'OTHER';
+
+export interface TrafficSourceMetric {
+  source: TrafficSource;
+  visits: number;
+  sharePercent: number;
+}
+
 export interface SecurityLogItem {
   id: number;
   eventType: SecurityEventType;
@@ -139,6 +155,7 @@ export interface AdminDashboardOverview {
     platformFee: number;
     netPayout: number;
   }>;
+  trafficSources: TrafficSourceMetric[];
   safety: {
     cancelRate: number;
     paymentFailureRate: number;
@@ -227,4 +244,5 @@ export interface OrganizerDashboardOverview {
     revenue: number;
     netPayout: number;
   }>;
+  trafficSources: TrafficSourceMetric[];
 }

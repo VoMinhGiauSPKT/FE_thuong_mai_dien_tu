@@ -9,6 +9,7 @@ import { OrganizerDashboardKpiCards } from '@/components/organizer/dashboard/org
 import { OrganizerFunnelEventsSection } from '@/components/organizer/dashboard/organizer-funnel-events-section';
 import { OrganizerRevenueCheckinCharts } from '@/components/organizer/dashboard/organizer-revenue-checkin-charts';
 import { DashboardDatePicker } from '@/components/shared/dashboard-date-picker';
+import { TrafficSourcesChartCard } from '@/components/shared/traffic-sources-chart-card';
 import { buttonVariants } from '@/components/ui/button';
 import {
   Select,
@@ -232,6 +233,13 @@ export function OrganizerDashboardClient() {
             revenueChart={overview.revenueChart}
             bucketUnit={overview.dateRange.bucketUnit}
             kpis={overview.kpis}
+          />
+
+          <TrafficSourcesChartCard
+            data={overview.trafficSources ?? []}
+            title="Nguồn truy cập sự kiện từ Mạng xã hội & UTM"
+            description="Số lượt người dùng bấm vào trang sự kiện của bạn từ Facebook, TikTok, Zalo, Instagram, YouTube..."
+            emptyText="Chưa có lượt truy cập có nguồn cho sự kiện trong khoảng thời gian này. Hãy dùng nút Link UTM trong trang chi tiết sự kiện để chia sẻ."
           />
 
           <OrganizerFunnelEventsSection

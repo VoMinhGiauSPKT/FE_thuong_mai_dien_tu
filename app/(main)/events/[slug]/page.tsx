@@ -126,17 +126,12 @@ export default function PublicEventDetailPage(props: {
     <RoleGuard allowedRoles={['CUSTOMER', 'ORGANIZER']} allowGuest>
       <Suspense
         fallback={
-          <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-8 sm:px-6">
-            <Skeleton className="h-14 w-full rounded-xl" />
+          <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+            <Skeleton className="h-8 w-40 rounded-lg" />
+            <Skeleton className="h-72 w-full rounded-2xl lg:h-96" />
             <div className="grid gap-6 lg:grid-cols-3">
-              <div className="space-y-4 lg:col-span-2">
-                <Skeleton className="aspect-video w-full rounded-xl" />
-                <Skeleton className="h-56 w-full rounded-xl" />
-              </div>
-              <div className="space-y-4">
-                <Skeleton className="h-44 w-full rounded-xl" />
-                <Skeleton className="h-64 w-full rounded-xl" />
-              </div>
+              <Skeleton className="h-64 w-full rounded-xl lg:col-span-2" />
+              <Skeleton className="h-64 w-full rounded-xl" />
             </div>
           </div>
         }

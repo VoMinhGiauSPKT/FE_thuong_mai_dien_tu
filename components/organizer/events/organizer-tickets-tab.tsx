@@ -8,6 +8,7 @@ import {
   TierInlineForm,
   type TierFormState,
 } from '@/components/organizer/events/tier-inline-form';
+import { ImageCropDialog } from '@/components/shared/image-crop-dialog';
 import { SeatMapCard } from '@/components/shared/seat-map-card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -22,6 +23,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useImageUpload } from '@/hooks/use-image-upload';
 import { SessionExpiredError } from '@/lib/api';
 import { formatCurrencyVnd } from '@/lib/format';
+import { EVENT_MEDIA_ASPECT_RATIO } from '@/lib/image-crop';
 import { ticketsService } from '@/services/tickets.service';
 import type { EventStatus } from '@/types/event';
 import type { TicketTier } from '@/types/ticket';
@@ -65,9 +67,16 @@ export function OrganizerTicketsTab({
     localPreview: localSeatMapPreview,
     setLocalPreview: setLocalSeatMapPreview,
     uploading: uploadingSeatMap,
+    cropping: croppingSeatMap,
+    cropOpen: seatMapCropOpen,
+    cropSrc: seatMapCropSrc,
     uploadFile: uploadSeatMapFile,
+    openCropForUrl: openSeatMapCropForUrl,
+    confirmCrop: confirmSeatMapCrop,
+    cancelCrop: cancelSeatMapCrop,
   } = useImageUpload({
     fallbackErrorMessage: 'Không thể tải lên ảnh sơ đồ vùng',
+    cropAspect: EVENT_MEDIA_ASPECT_RATIO,
   });
 
   React.useEffect(() => {
@@ -238,18 +247,33 @@ export function OrganizerTicketsTab({
     const file = event.target.files?.[0];
     event.target.value = '';
     await uploadSeatMapFile(file, {
-      onUploaded: async (url) => {
-        const res = await ticketsService.updateSeatMap(eventId, {
-          seatMapUrl: url,
-        });
-        setSeatMapUrl(res.seatMapUrl);
-        if (res.eventStatus) {
-          onEventStatusChange?.(res.eventStatus);
-        }
-        toast.success(res.message);
-      },
+      onUploaded: handlePersistSeatMapUrl,
       errorMessage: 'Không thể tải lên ảnh sơ đồ vùng',
     });
+  }
+
+  async function handlePersistSeatMapUrl(url: string) {
+    const res = await ticketsService.updateSeatMap(eventId, {
+      seatMapUrl: url,
+    });
+    setSeatMapUrl(res.seatMapUrl);
+    if (res.eventStatus) {
+      onEventStatusChange?.(res.eventStatus);
+    }
+    toast.success(res.message);
+  }
+
+  function handleRecropSeatMap() {
+    const currentSrc = localSeatMapPreview || seatMapUrl;
+    if (!currentSrc) return;
+    openSeatMapCropForUrl(
+      currentSrc,
+      {
+        onUploaded: handlePersistSeatMapUrl,
+        errorMessage: 'Không thể cập nhật ảnh sơ đồ vùng',
+      },
+      `event-${eventId}-seat-map`,
+    );
   }
 
   async function handleRemoveSeatMap() {
@@ -284,7 +308,7 @@ export function OrganizerTicketsTab({
   }
 
   const displayedSeatMap = localSeatMapPreview || seatMapUrl;
-  const seatMapBusy = uploadingSeatMap || removingSeatMap;
+  const seatMapBusy = uploadingSeatMap || removingSeatMap || croppingSeatMap;
 
   return (
     <>
@@ -421,6 +445,7 @@ export function OrganizerTicketsTab({
             emptyText="Sự kiện chưa có ảnh sơ đồ vùng"
             footerNote="Ảnh sơ đồ giúp khách hàng dễ hình dung vị trí từng vùng vé trước khi đặt mua."
             onFileSelect={(e) => void handleSeatMapFileChange(e)}
+            onRecrop={handleRecropSeatMap}
             onRemove={() => void handleRemoveSeatMap()}
           />
         </div>
@@ -431,6 +456,16 @@ export function OrganizerTicketsTab({
         deleting={deletingTier}
         onClose={() => setDeleteTarget(null)}
         onConfirm={() => void handleConfirmDelete()}
+      />
+
+      <ImageCropDialog
+        open={seatMapCropOpen}
+        imageSrc={seatMapCropSrc}
+        aspect={EVENT_MEDIA_ASPECT_RATIO}
+        title="Cắt ảnh sơ đồ vùng (16:9)"
+        processing={croppingSeatMap || uploadingSeatMap}
+        onCancel={cancelSeatMapCrop}
+        onConfirm={(area) => void confirmSeatMapCrop(area)}
       />
     </>
   );

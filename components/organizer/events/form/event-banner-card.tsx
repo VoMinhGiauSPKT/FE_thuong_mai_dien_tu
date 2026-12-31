@@ -1,6 +1,6 @@
 'use client';
 
-import { ImagePlus, Loader2, Trash2 } from 'lucide-react';
+import { Crop, ImagePlus, Loader2, Trash2 } from 'lucide-react';
 import * as React from 'react';
 import { FallbackImage } from '@/components/shared/fallback-image';
 import { Button } from '@/components/ui/button';
@@ -17,12 +17,14 @@ export function EventBannerCard({
   uploading,
   disabled,
   onFileSelect,
+  onRecrop,
   onRemove,
 }: {
   previewSrc: string;
   uploading: boolean;
   disabled: boolean;
   onFileSelect: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  onRecrop?: () => void;
   onRemove: () => void;
 }) {
   const fileInputRef = React.useRef<HTMLInputElement | null>(null);
@@ -33,7 +35,19 @@ export function EventBannerCard({
         <CardTitle>Ảnh Banner sự kiện</CardTitle>
         {previewSrc ? (
           <CardAction>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {onRecrop ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={disabled}
+                  onClick={onRecrop}
+                >
+                  <Crop className="size-4" />
+                  Cắt ảnh
+                </Button>
+              ) : null}
               <Button
                 type="button"
                 variant="outline"
@@ -102,7 +116,8 @@ export function EventBannerCard({
                 Chọn ảnh banner từ thiết bị
               </p>
               <p className="text-xs text-muted-foreground">
-                Khuyến nghị tỉ lệ 16:9 • JPG, PNG, WEBP, GIF (tối đa 5MB)
+                Tỷ lệ chuẩn 16:9 (tự mở khung cắt nếu khác tỷ lệ) • JPG, PNG,
+                WEBP, GIF (tối đa 5MB)
               </p>
             </div>
           </button>

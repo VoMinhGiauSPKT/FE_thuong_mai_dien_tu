@@ -8,6 +8,7 @@ import { AdminDashboardToolbar } from '@/components/admin/dashboard/admin-dashbo
 import { AdminFunnelCard } from '@/components/admin/dashboard/admin-funnel-card';
 import { AdminGeoMap } from '@/components/admin/dashboard/admin-geo-map';
 import { AdminRevenueCategoryCharts } from '@/components/admin/dashboard/admin-revenue-category-charts';
+import { TrafficSourcesChartCard } from '@/components/shared/traffic-sources-chart-card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { SessionExpiredError } from '@/lib/api';
 import {
@@ -173,6 +174,12 @@ export function AdminDashboardClient() {
                   selectedCategorySlug === target.slug ? null : target.slug,
               });
             }}
+          />
+
+          <TrafficSourcesChartCard
+            data={overview.trafficSources ?? []}
+            title="Nguồn truy cập từ Mạng xã hội & UTM"
+            description="Tỷ lệ lượt truy cập toàn sàn theo link UTM (Facebook, TikTok, Zalo, Instagram, YouTube, Google...)."
           />
 
           <AdminFunnelCard

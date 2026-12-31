@@ -1,8 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import { Be_Vietnam_Pro } from "next/font/google";
+import { Suspense } from "react";
 import "./globals.css";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
 import { AuthInitializer } from "@/components/auth/auth-initializer";
+import { TrafficTracker } from "@/components/shared/traffic-tracker";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { getSiteBaseUrl, SEO_DEFAULTS } from "@/lib/seo";
@@ -78,6 +80,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <TooltipProvider>
           <NuqsAdapter>
             <AuthInitializer />
+            <Suspense fallback={null}>
+              <TrafficTracker />
+            </Suspense>
             {children}
             <Toaster theme="light" richColors position="bottom-right" />
           </NuqsAdapter>
