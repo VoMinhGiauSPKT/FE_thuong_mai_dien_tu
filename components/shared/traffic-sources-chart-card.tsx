@@ -31,7 +31,7 @@ export const TRAFFIC_SOURCE_META: Record<
   OTHER: { label: 'Nguồn khác', color: '#8B5CF6' },
 };
 
-const TRAFFIC_CHART_CONFIG = Object.fromEntries(
+export const TRAFFIC_CHART_CONFIG = Object.fromEntries(
   Object.entries(TRAFFIC_SOURCE_META).map(([key, meta]) => [
     key,
     { label: meta.label, color: meta.color },

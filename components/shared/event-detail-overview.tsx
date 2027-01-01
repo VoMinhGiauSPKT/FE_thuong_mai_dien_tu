@@ -31,6 +31,7 @@ interface EventDetailOverviewProps {
   actions?: ReactNode;
   ticketsContent?: ReactNode;
   ordersContent?: ReactNode;
+  trackingContent?: ReactNode;
 }
 
 export function EventDetailOverview({
@@ -41,6 +42,7 @@ export function EventDetailOverview({
   actions,
   ticketsContent,
   ordersContent,
+  trackingContent,
 }: EventDetailOverviewProps) {
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6">
@@ -87,14 +89,24 @@ export function EventDetailOverview({
         </div>
       </div>
 
-      <Tabs defaultValue="overview" className="w-full space-y-6">
+      <Tabs
+        defaultValue={trackingContent ? 'tracking' : 'overview'}
+        className="w-full space-y-6"
+      >
         <TabsList>
+          {trackingContent ? (
+            <TabsTrigger value="tracking">Event Tracking</TabsTrigger>
+          ) : null}
           <TabsTrigger value="overview">Tổng quan</TabsTrigger>
           <TabsTrigger value="tickets">Vùng vé &amp; Sơ đồ</TabsTrigger>
           {ordersContent ? (
             <TabsTrigger value="orders">Đơn hàng</TabsTrigger>
           ) : null}
         </TabsList>
+
+        {trackingContent ? (
+          <TabsContent value="tracking">{trackingContent}</TabsContent>
+        ) : null}
 
         <TabsContent value="overview">
           <div className="grid gap-6 lg:grid-cols-3 lg:items-start">

@@ -19,6 +19,7 @@ import {
 } from '@/components/ui/carousel';
 import { Skeleton } from '@/components/ui/skeleton';
 import { getCategoryVisual } from '@/lib/category-theme';
+import { analyticsService } from '@/services/analytics.service';
 import type { EventItem } from '@/types/event';
 
 interface HomeHeroBannersProps {
@@ -45,6 +46,14 @@ function HeroSlideCard({ event }: { event: EventItem }) {
   return (
     <Link
       href={`/events/${event.slug}`}
+      onClick={() =>
+        analyticsService.trackEvent({
+          eventName: 'CLICK_CTA',
+          eventId: event.id,
+          eventSlug: event.slug,
+          elementKey: 'hero_banner',
+        })
+      }
       className="group relative block aspect-video w-full overflow-hidden rounded-xl border border-[#0088FF]/20 bg-[#0B2447] md:aspect-[21/9] lg:max-h-[460px]"
     >
       <FallbackImage

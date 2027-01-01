@@ -21,6 +21,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { getEventSaleStatus } from '@/lib/event-sale';
 import { formatDateTime } from '@/lib/format';
+import { analyticsService } from '@/services/analytics.service';
 import { eventsService } from '@/services/events.service';
 import { ticketsService } from '@/services/tickets.service';
 import type { EventItem } from '@/types/event';
@@ -296,6 +297,7 @@ export function PublicEventDetail({
               {/* Cột phải: Thời gian, Địa điểm, Hotline & Bản đồ */}
               <div className="space-y-4">
                 <EventScheduleLocationCards
+                  eventId={event.id}
                   event={event}
                   supportHotline={event.supportHotline}
                   mapCardTitle="Bản đồ địa điểm"
@@ -307,7 +309,15 @@ export function PublicEventDetail({
                   <Button
                     type="button"
                     size="lg"
-                    onClick={() => setActiveTab('tickets')}
+                    onClick={() => {
+                      analyticsService.trackEvent({
+                        eventName: 'CLICK_CTA',
+                        eventId: event.id,
+                        eventSlug: event.slug,
+                        elementKey: 'select_ticket_cta',
+                      });
+                      setActiveTab('tickets');
+                    }}
                     className="h-12 w-full gap-2 text-base font-semibold shadow-sm"
                   >
                     <Ticket className="size-5" />

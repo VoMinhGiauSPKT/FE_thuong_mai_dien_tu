@@ -16,6 +16,7 @@ import { Input } from '@/components/ui/input';
 import { SessionExpiredError } from '@/lib/api';
 import { formatCurrencyVnd, formatDateTime } from '@/lib/format';
 import { getAccessToken } from '@/lib/token';
+import { analyticsService } from '@/services/analytics.service';
 import { vouchersService } from '@/services/vouchers.service';
 import type {
   AvailableVouchersResponse,
@@ -204,6 +205,11 @@ export function EventVoucherPicker({
       onAppliedChange(res);
       setCodeInput(res.voucher.code);
       setPickerOpen(false);
+      analyticsService.trackEvent({
+        eventName: 'APPLY_VOUCHER',
+        eventId,
+        elementKey: res.voucher.code,
+      });
       toast.success(
         `Đã áp ưu đãi ${res.voucher.code} (-${formatCurrencyVnd(res.discountAmount)})`,
       );

@@ -107,3 +107,20 @@ export function formatVoucherScopeLabel(voucher: {
     ? 'Toàn sàn'
     : 'Tất cả sự kiện của tôi';
 }
+
+export function toPercentNumber(
+  part: number,
+  total: number,
+  decimals = 1,
+): number {
+  if (total <= 0) return 0;
+  return Number(((part / total) * 100).toFixed(decimals));
+}
+
+export function formatPercent(
+  part: number,
+  total: number,
+  decimals = 1,
+): string {
+  return `${toPercentNumber(part, total, decimals).toFixed(decimals)}%`;
+}

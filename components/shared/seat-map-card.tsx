@@ -3,6 +3,11 @@
 import { Crop, Expand, ImageOff, ImagePlus, Loader2, Trash2 } from 'lucide-react';
 import * as React from 'react';
 import { FallbackImage } from '@/components/shared/fallback-image';
+import {
+  hasInteractiveZones,
+  InteractiveSeatMap,
+  isValidSeatMapShape,
+} from '@/components/shared/interactive-seat-map';
 import { SeatMapLightbox } from '@/components/shared/seat-map-lightbox';
 import { Button } from '@/components/ui/button';
 import {
@@ -12,6 +17,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
+import type { TicketTier } from '@/types/ticket';
 
 interface SeatMapCardProps {
   title?: string;
@@ -26,6 +32,13 @@ interface SeatMapCardProps {
   footerNote?: string;
   inputId?: string;
   lightboxTitle?: string;
+  ticketTiers?: TicketTier[];
+  selectedQuantities?: Record<number, number>;
+  highlightedTierId?: number | null;
+  salesClosed?: boolean;
+  headerExtraAction?: React.ReactNode;
+  onSelectTier?: (tier: TicketTier) => void;
+  onHoverTier?: (tierId: number | null) => void;
   onFileSelect?: (event: React.ChangeEvent<HTMLInputElement>) => void;
   onRecrop?: () => void;
   onRemove?: () => void;
@@ -44,6 +57,13 @@ export function SeatMapCard({
   footerNote,
   inputId,
   lightboxTitle = 'Ảnh sơ đồ vùng sự kiện',
+  ticketTiers = [],
+  selectedQuantities = {},
+  highlightedTierId = null,
+  salesClosed = false,
+  headerExtraAction,
+  onSelectTier,
+  onHoverTier,
   onFileSelect,
   onRecrop,
   onRemove,
@@ -51,63 +71,29 @@ export function SeatMapCard({
   const [lightboxOpen, setLightboxOpen] = React.useState(false);
   const fileInputRef = React.useRef<HTMLInputElement | null>(null);
   const hasImage = Boolean(imageUrl);
+  const showInteractive = hasImage && hasInteractiveZones(ticketTiers);
 
   return (
     <>
       <Card>
         <CardHeader className="border-b">
-          <CardTitle>{title}</CardTitle>
-          {editable && hasImage ? (
-            <CardAction>
-              <div className="flex flex-wrap items-center gap-1">
-                {onRecrop ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="xs"
-                    disabled={disabled || uploading}
-                    onClick={onRecrop}
-                  >
-                    <Crop className="size-3.5" />
-                    Cắt ảnh
-                  </Button>
-                ) : null}
+          <CardTitle className="whitespace-nowrap">{title}</CardTitle>
+          {editable && hasImage && headerExtraAction ? (
+            <CardAction className="shrink-0">{headerExtraAction}</CardAction>
+          ) : !editable && hasImage ? (
+            <CardAction className="shrink-0">
+              <div className="flex items-center gap-1">
+                {headerExtraAction}
                 <Button
                   type="button"
                   variant="outline"
                   size="xs"
-                  disabled={disabled || uploading}
-                  onClick={() => fileInputRef.current?.click()}
+                  onClick={() => setLightboxOpen(true)}
                 >
-                  <ImagePlus className="size-3.5" />
-                  Đổi ảnh
+                  <Expand className="size-3.5" />
+                  Phóng to
                 </Button>
-                {onRemove ? (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="xs"
-                    disabled={disabled || uploading}
-                    onClick={onRemove}
-                    className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-                  >
-                    <Trash2 className="size-3.5" />
-                    Xóa
-                  </Button>
-                ) : null}
               </div>
-            </CardAction>
-          ) : !editable && hasImage ? (
-            <CardAction>
-              <Button
-                type="button"
-                variant="outline"
-                size="xs"
-                onClick={() => setLightboxOpen(true)}
-              >
-                <Expand className="size-3.5" />
-                Phóng to
-              </Button>
             </CardAction>
           ) : null}
         </CardHeader>
@@ -126,23 +112,45 @@ export function SeatMapCard({
           ) : null}
 
           {imageUrl ? (
-            <button
-              type="button"
-              onClick={() => setLightboxOpen(true)}
-              className="group relative block aspect-video w-full overflow-hidden rounded-lg border border-border bg-muted/30 text-left"
-            >
-              <FallbackImage
-                src={imageUrl}
-                alt={title}
-                className="h-full w-full object-contain transition-transform duration-200 group-hover:scale-[1.01]"
-              />
-              {uploading ? (
-                <span className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-background/75 backdrop-blur-xs">
-                  <Loader2 className="size-6 animate-spin text-primary" />
-                  <span className="text-xs font-medium">{uploadingText}</span>
-                </span>
-              ) : null}
-            </button>
+            showInteractive ? (
+              <div className="relative rounded-lg border border-border bg-muted/30">
+                <InteractiveSeatMap
+                  imageUrl={imageUrl}
+                  alt={title}
+                  ticketTiers={ticketTiers}
+                  selectedQuantities={selectedQuantities}
+                  highlightedTierId={highlightedTierId}
+                  interactive={Boolean(onSelectTier)}
+                  salesClosed={salesClosed}
+                  onSelectTier={onSelectTier}
+                  onHoverTier={onHoverTier}
+                />
+                {uploading ? (
+                  <span className="absolute inset-0 flex flex-col items-center justify-center gap-2 rounded-lg bg-background/75 backdrop-blur-xs">
+                    <Loader2 className="size-6 animate-spin text-primary" />
+                    <span className="text-xs font-medium">{uploadingText}</span>
+                  </span>
+                ) : null}
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setLightboxOpen(true)}
+                className="group relative block aspect-video w-full overflow-hidden rounded-lg border border-border bg-muted/30 text-left"
+              >
+                <FallbackImage
+                  src={imageUrl}
+                  alt={title}
+                  className="h-full w-full object-contain transition-transform duration-200 group-hover:scale-[1.01]"
+                />
+                {uploading ? (
+                  <span className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-background/75 backdrop-blur-xs">
+                    <Loader2 className="size-6 animate-spin text-primary" />
+                    <span className="text-xs font-medium">{uploadingText}</span>
+                  </span>
+                ) : null}
+              </button>
+            )
           ) : editable ? (
             <button
               type="button"
@@ -169,6 +177,72 @@ export function SeatMapCard({
             </div>
           )}
 
+          {editable && hasImage ? (
+            <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-muted/25 p-1.5">
+              <div className="flex items-center gap-1.5">
+                {onRecrop ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="xs"
+                    disabled={disabled || uploading}
+                    onClick={onRecrop}
+                  >
+                    <Crop className="size-3.5" />
+                    Cắt ảnh
+                  </Button>
+                ) : null}
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="xs"
+                  disabled={disabled || uploading}
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  <ImagePlus className="size-3.5" />
+                  Đổi ảnh
+                </Button>
+              </div>
+              {onRemove ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  disabled={disabled || uploading}
+                  onClick={onRemove}
+                  className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                >
+                  <Trash2 className="size-3.5 text-destructive" />
+                  Xóa
+                </Button>
+              ) : null}
+            </div>
+          ) : null}
+
+          {showInteractive ? (
+            <div className="flex flex-wrap items-center gap-2">
+              {ticketTiers
+                .filter((tier) => isValidSeatMapShape(tier.mapShape))
+                .map((tier) => (
+                  <span
+                    key={tier.id}
+                    className="inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-0.5 text-[11px] font-medium text-foreground"
+                  >
+                    <span
+                      className="size-2.5 rounded-xs"
+                      style={{
+                        backgroundColor:
+                          tier.availableQuantity <= 0
+                            ? '#64748B'
+                            : tier.mapShape?.color,
+                      }}
+                    />
+                    {tier.name}
+                  </span>
+                ))}
+            </div>
+          ) : null}
+
           {footerNote ? (
             <p className="text-xs text-muted-foreground">{footerNote}</p>
           ) : null}
@@ -180,6 +254,12 @@ export function SeatMapCard({
         onOpenChange={setLightboxOpen}
         imageUrl={imageUrl}
         title={lightboxTitle}
+        ticketTiers={ticketTiers}
+        selectedQuantities={selectedQuantities}
+        highlightedTierId={highlightedTierId}
+        salesClosed={salesClosed}
+        onSelectTier={onSelectTier}
+        onHoverTier={onHoverTier}
       />
     </>
   );

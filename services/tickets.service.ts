@@ -10,6 +10,7 @@ import type {
   MyTicketItem,
   TicketTier,
   UpdateSeatMapPayload,
+  UpdateSeatMapZonesPayload,
   UpdateTicketTierPayload,
 } from '@/types/ticket';
 
@@ -26,6 +27,17 @@ export const ticketsService = {
         body: JSON.stringify(payload),
       },
     );
+  },
+
+  updateSeatMapZones(eventId: number, payload: UpdateSeatMapZonesPayload) {
+    return apiFetch<{
+      message: string;
+      eventStatus?: EventStatus;
+      ticketTiers: TicketTier[];
+    }>(`/organizer/events/${eventId}/seat-map-zones`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
   },
 
   getOrganizerTickets(eventId: number) {

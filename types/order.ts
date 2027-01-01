@@ -73,6 +73,11 @@ export interface CreateOrderPayload {
   }>;
   voucherCode?: string;
   voucherId?: number;
+  utmSource?: string;
+  utmMedium?: string;
+  utmCampaign?: string;
+  referrer?: string;
+  sessionKey?: string;
 }
 
 export interface GetOrdersParams extends PaginationParams {

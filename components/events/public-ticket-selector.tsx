@@ -1,10 +1,13 @@
 'use client';
 
+import { cn } from 'cn';
 import { Loader2, Minus, Plus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import * as React from 'react';
 import { toast } from 'sonner';
 import { EventVoucherPicker } from '@/components/events/event-voucher-picker';
+import { SeatMapTierPickerDialog } from '@/components/events/seat-map-tier-picker-dialog';
+import { hasInteractiveZones } from '@/components/shared/interactive-seat-map';
 import { SeatMapCard } from '@/components/shared/seat-map-card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -17,9 +20,11 @@ import {
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
 import { SessionExpiredError } from '@/lib/api';
+import { getOrderAttributionFields } from '@/lib/analytics-attribution';
 import type { EventSaleStatus } from '@/lib/event-sale';
 import { formatCurrencyVnd } from '@/lib/format';
 import { getAccessToken } from '@/lib/token';
+import { analyticsService } from '@/services/analytics.service';
 import { ordersService } from '@/services/orders.service';
 import type { TicketTier } from '@/types/ticket';
 import type { VoucherPreviewResponse } from '@/types/voucher';
@@ -45,6 +50,9 @@ export function PublicTicketSelector({
   const [appliedVoucher, setAppliedVoucher] =
     React.useState<VoucherPreviewResponse | null>(null);
   const [creatingOrder, setCreatingOrder] = React.useState(false);
+  const [hoveredTierId, setHoveredTierId] = React.useState<number | null>(null);
+  const [pickerTier, setPickerTier] = React.useState<TicketTier | null>(null);
+  const [pickerQty, setPickerQty] = React.useState<number>(1);
 
   function setQuantity(tier: TicketTier, rawNext: number) {
     if (isSalesClosed) return;
@@ -52,7 +60,19 @@ export function PublicTicketSelector({
       ? Math.max(0, Math.min(tier.availableQuantity, Math.floor(rawNext)))
       : 0;
     setQuantities((prev) => {
-      if ((prev[tier.id] ?? 0) === normalized) return prev;
+      const current = prev[tier.id] ?? 0;
+      if (current === normalized) return prev;
+      if (current === 0 && normalized > 0) {
+        analyticsService.trackEvent(
+          {
+            eventName: 'ADD_TO_CART',
+            eventId,
+            ticketTierId: tier.id,
+            elementKey: 'ticket_tier_select',
+          },
+          `event|ADD_TO_CART|${eventId}|${tier.id}`,
+        );
+      }
       return { ...prev, [tier.id]: normalized };
     });
   }
@@ -91,8 +111,15 @@ export function PublicTicketSelector({
       return;
     }
 
+    analyticsService.trackEvent({
+      eventName: 'BEGIN_CHECKOUT',
+      eventId,
+      elementKey: 'checkout_submit',
+    });
+
     setCreatingOrder(true);
     try {
+      const attribution = getOrderAttributionFields();
       const res = await ordersService.createOrder({
         eventId,
         items: selectedItems.map((item) => ({
@@ -104,6 +131,7 @@ export function PublicTicketSelector({
             ? { voucherCode: effectiveVoucher.voucher.code }
             : { voucherId: effectiveVoucher.voucher.id }
           : {}),
+        ...attribution,
       });
       toast.success(res.message);
       router.push(`/checkout/${res.order.orderCode}`);
@@ -117,10 +145,57 @@ export function PublicTicketSelector({
     }
   }
 
+  function handleSelectTierFromMap(tier: TicketTier) {
+    if (isSalesClosed || tier.availableQuantity <= 0) return;
+    const current = quantities[tier.id] ?? 0;
+    setPickerTier(tier);
+    setPickerQty(current > 0 ? current : 1);
+  }
+
+  function handleConfirmMapPicker() {
+    if (!pickerTier) return;
+    const current = quantities[pickerTier.id] ?? 0;
+    const target = Math.max(
+      0,
+      Math.min(pickerTier.availableQuantity, Math.floor(pickerQty)),
+    );
+    setQuantity(pickerTier, target);
+    const tierRef = pickerTier;
+    setPickerTier(null);
+    if (target === 0 && current > 0) {
+      toast.info(`Đã bỏ chọn hạng ${tierRef.name}`);
+    } else if (target > 0) {
+      toast.success(`Đã chọn ${target} vé ${tierRef.name}`, {
+        id: `map-pick-${tierRef.id}`,
+      });
+      const rowEl = document.getElementById(`tier-row-${tierRef.id}`);
+      rowEl?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }
+
   return (
     <div className="grid gap-6 lg:grid-cols-3 lg:items-start">
-      {/* Cột trái: Danh sách vùng vé */}
-      <div className="min-w-0 lg:col-span-2">
+      {/* Cột trái: Sơ đồ lớn + Danh sách vùng vé */}
+      <div className="min-w-0 space-y-6 lg:col-span-2">
+        {seatMapUrl ? (
+          <SeatMapCard
+            imageUrl={seatMapUrl}
+            title="Sơ đồ vùng vị trí"
+            lightboxTitle="Sơ đồ vùng vị trí sự kiện"
+            ticketTiers={ticketTiers}
+            selectedQuantities={quantities}
+            highlightedTierId={hoveredTierId}
+            salesClosed={isSalesClosed}
+            onSelectTier={handleSelectTierFromMap}
+            onHoverTier={setHoveredTierId}
+            footerNote={
+              hasInteractiveZones(ticketTiers)
+                ? 'Di chuột lên vùng trên sơ đồ để xem giá, bấm trực tiếp để chọn số lượng vé.'
+                : undefined
+            }
+          />
+        ) : null}
+
         <Card>
           <CardHeader className="border-b">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -164,7 +239,15 @@ export function PublicTicketSelector({
                   return (
                     <div
                       key={tier.id}
-                      className="flex flex-col justify-between gap-3 rounded-xl border border-border bg-background p-4 transition-colors sm:flex-row sm:items-center"
+                      id={`tier-row-${tier.id}`}
+                      onMouseEnter={() => setHoveredTierId(tier.id)}
+                      onMouseLeave={() => setHoveredTierId(null)}
+                      className={cn(
+                        'flex flex-col justify-between gap-3 rounded-xl border bg-background p-4 transition-colors sm:flex-row sm:items-center',
+                        hoveredTierId === tier.id || selectedQty > 0
+                          ? 'border-primary bg-primary/5'
+                          : 'border-border',
+                      )}
                     >
                       <div className="min-w-0 space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
@@ -241,16 +324,8 @@ export function PublicTicketSelector({
         </Card>
       </div>
 
-      {/* Cột phải: Ảnh sơ đồ vùng + Tóm tắt tạm tính */}
-      <div className="space-y-4">
-        {seatMapUrl ? (
-          <SeatMapCard
-            imageUrl={seatMapUrl}
-            title="Sơ đồ vùng vị trí"
-            lightboxTitle="Sơ đồ vùng vị trí sự kiện"
-          />
-        ) : null}
-
+      {/* Cột phải: Tóm tắt đơn hàng */}
+      <div className="space-y-4 lg:sticky lg:top-20">
         <Card>
           <CardHeader className="border-b">
             <div className="flex items-center justify-between gap-2">
@@ -342,6 +417,21 @@ export function PublicTicketSelector({
           </CardContent>
         </Card>
       </div>
+
+      <SeatMapTierPickerDialog
+        tier={pickerTier}
+        currentQty={pickerTier ? (quantities[pickerTier.id] ?? 0) : 0}
+        quantity={pickerQty}
+        onQuantityChange={setPickerQty}
+        onClose={() => setPickerTier(null)}
+        onClear={() => {
+          if (!pickerTier) return;
+          setQuantity(pickerTier, 0);
+          toast.info(`Đã bỏ chọn hạng ${pickerTier.name}`);
+          setPickerTier(null);
+        }}
+        onConfirm={handleConfirmMapPicker}
+      />
     </div>
   );
 }

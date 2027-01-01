@@ -140,6 +140,7 @@ export function AdminTicketsTab({ eventId }: { eventId: number }) {
         <SeatMapCard
           imageUrl={seatMapUrl}
           title="Ảnh sơ đồ vùng"
+          ticketTiers={ticketTiers}
           emptyText="Sự kiện chưa có ảnh sơ đồ vùng"
         />
       </div>

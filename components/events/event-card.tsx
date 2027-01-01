@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { getEventSaleStatus } from '@/lib/event-sale';
 import { formatEventLongDate } from '@/lib/format';
+import { analyticsService } from '@/services/analytics.service';
 import type { EventItem } from '@/types/event';
 
 interface EventCardProps {
@@ -16,7 +17,18 @@ export function EventCard({ event }: EventCardProps) {
   const saleStatus = getEventSaleStatus(event);
 
   return (
-    <Link href={`/events/${event.slug}`} className="group block h-full min-w-0">
+    <Link
+      href={`/events/${event.slug}`}
+      onClick={() =>
+        analyticsService.trackEvent({
+          eventName: 'CLICK_CTA',
+          eventId: event.id,
+          eventSlug: event.slug,
+          elementKey: 'event_card',
+        })
+      }
+      className="group block h-full min-w-0"
+    >
       <Card className="flex h-full flex-col gap-3 rounded-2xl bg-transparent p-3 ring-0 transition-all duration-200 hover:bg-card hover:shadow-lg hover:shadow-primary/10 hover:ring-1 hover:ring-primary/15">
         <div className="aspect-video w-full overflow-hidden rounded-xl bg-muted">
           <FallbackImage

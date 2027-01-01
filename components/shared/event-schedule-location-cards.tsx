@@ -12,9 +12,11 @@ import {
 } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { formatDateTime, toTelHref } from '@/lib/format';
+import { analyticsService } from '@/services/analytics.service';
 import type { EventItem } from '@/types/event';
 
 interface EventScheduleLocationCardsProps {
+  eventId?: number;
   event: Pick<
     EventItem,
     | 'startTime'
@@ -32,6 +34,7 @@ interface EventScheduleLocationCardsProps {
 }
 
 export function EventScheduleLocationCards({
+  eventId,
   event,
   supportHotline,
   mapCardTitle = 'Vị trí trên bản đồ',
@@ -90,6 +93,15 @@ export function EventScheduleLocationCards({
                 </span>
                 <a
                   href={supportHotlineHref}
+                  onClick={() => {
+                    if (eventId) {
+                      analyticsService.trackEvent({
+                        eventName: 'CLICK_CTA',
+                        eventId,
+                        elementKey: 'hotline_btn',
+                      });
+                    }
+                  }}
                   className="font-semibold text-primary hover:underline"
                 >
                   {supportHotline}
@@ -109,6 +121,15 @@ export function EventScheduleLocationCards({
                 href={`https://www.google.com/maps?q=${event.latitude},${event.longitude}`}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() => {
+                  if (eventId) {
+                    analyticsService.trackEvent({
+                      eventName: 'CLICK_CTA',
+                      eventId,
+                      elementKey: 'map_btn',
+                    });
+                  }
+                }}
                 className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
               >
                 {mapLinkLabel}

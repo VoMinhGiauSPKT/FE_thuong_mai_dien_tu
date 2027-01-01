@@ -1,9 +1,10 @@
 'use client';
 
-import { Pencil, Plus, Ticket, Trash2 } from 'lucide-react';
+import { MapPinPen, Pencil, Plus, Ticket, Trash2 } from 'lucide-react';
 import * as React from 'react';
 import { toast } from 'sonner';
 import { DeleteTierDialog } from '@/components/organizer/events/delete-tier-dialog';
+import { SeatMapZoneEditorDialog } from '@/components/organizer/events/seat-map-zone-editor-dialog';
 import {
   TierInlineForm,
   type TierFormState,
@@ -62,6 +63,7 @@ export function OrganizerTicketsTab({
   );
   const [deletingTier, setDeletingTier] = React.useState(false);
   const [removingSeatMap, setRemovingSeatMap] = React.useState(false);
+  const [zoneEditorOpen, setZoneEditorOpen] = React.useState(false);
 
   const {
     localPreview: localSeatMapPreview,
@@ -284,6 +286,11 @@ export function OrganizerTicketsTab({
       });
       setSeatMapUrl(res.seatMapUrl);
       setLocalSeatMapPreview(null);
+      if (res.seatMapUrl === null) {
+        setTicketTiers((prev) =>
+          prev.map((tier) => ({ ...tier, mapShape: null })),
+        );
+      }
       if (res.eventStatus) {
         onEventStatusChange?.(res.eventStatus);
       }
@@ -438,18 +445,48 @@ export function OrganizerTicketsTab({
           <SeatMapCard
             imageUrl={displayedSeatMap}
             title="Ảnh sơ đồ vùng"
+            ticketTiers={ticketTiers}
             editable={!isLocked}
             uploading={seatMapBusy}
             uploadingText="Đang cập nhật sơ đồ..."
             disabled={seatMapBusy}
             emptyText="Sự kiện chưa có ảnh sơ đồ vùng"
             footerNote="Ảnh sơ đồ giúp khách hàng dễ hình dung vị trí từng vùng vé trước khi đặt mua."
+            headerExtraAction={
+              !isLocked && seatMapUrl && ticketTiers.length > 0 ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={seatMapBusy}
+                  onClick={() => setZoneEditorOpen(true)}
+                >
+                  <MapPinPen className="size-4" />
+                  Khoanh vùng
+                </Button>
+              ) : null
+            }
             onFileSelect={(e) => void handleSeatMapFileChange(e)}
             onRecrop={handleRecropSeatMap}
             onRemove={() => void handleRemoveSeatMap()}
           />
         </div>
       </div>
+
+      {seatMapUrl ? (
+        <SeatMapZoneEditorDialog
+          open={zoneEditorOpen}
+          eventId={eventId}
+          imageUrl={seatMapUrl}
+          ticketTiers={ticketTiers}
+          onOpenChange={setZoneEditorOpen}
+          onSaved={(updatedTiers, nextStatus) => {
+            setTicketTiers(updatedTiers);
+            if (nextStatus) {
+              onEventStatusChange?.(nextStatus);
+            }
+          }}
+        />
+      ) : null}
 
       <DeleteTierDialog
         target={deleteTarget}

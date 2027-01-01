@@ -15,6 +15,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import * as React from 'react';
 import { toast } from 'sonner';
+import { AdminEventTrackingTab } from '@/components/admin/events/admin-event-tracking-tab';
 import { AdminTicketsTab } from '@/components/admin/events/admin-tickets-tab';
 import { EventRejectDialog } from '@/components/admin/events/event-reject-dialog';
 import { EventDetailOverview } from '@/components/shared/event-detail-overview';
@@ -136,6 +137,11 @@ export function AdminEventDetailClient({ eventId }: { eventId: number }) {
         event={event}
         backHref="/admin/events"
         ticketsContent={<AdminTicketsTab eventId={event.id} />}
+        trackingContent={
+          event.status === 'PUBLISHED' || event.status === 'COMPLETED' ? (
+            <AdminEventTrackingTab eventId={event.id} />
+          ) : undefined
+        }
         organizerCard={
           <Card>
             <CardHeader className="border-b">
