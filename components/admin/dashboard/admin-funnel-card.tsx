@@ -25,17 +25,12 @@ import {
   ChartContainer,
   ChartTooltip,
   ChartTooltipContent,
-  type ChartConfig,
 } from '@/components/ui/chart';
+import {
+  FUNNEL_CHART_CONFIG,
+  RADIAL_SUCCESS_CONFIG,
+} from '@/lib/chart-configs';
 import type { AdminDashboardOverview } from '@/types/dashboard';
-
-const FUNNEL_CHART_CONFIG = {
-  value: { label: 'Số lượng', color: 'var(--chart-1)' },
-} satisfies ChartConfig;
-
-const RADIAL_SUCCESS_CONFIG = {
-  rate: { label: 'Thanh toán thành công', color: 'var(--chart-3)' },
-} satisfies ChartConfig;
 
 export function AdminFunnelCard({
   funnel,

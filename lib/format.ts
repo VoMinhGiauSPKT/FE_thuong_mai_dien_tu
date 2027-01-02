@@ -68,13 +68,12 @@ export function formatEventLongDate(value?: string | Date | null): string {
   return `${date.getDate()} tháng ${date.getMonth() + 1}, ${date.getFullYear()}`;
 }
 
-export function formatEventShortDate(value?: string | Date | null): string {
-  if (!value) return 'Đang cập nhật';
-  const date = value instanceof Date ? value : new Date(value);
-  if (Number.isNaN(date.getTime())) return 'Đang cập nhật';
-  const dd = String(date.getDate()).padStart(2, '0');
-  const mm = String(date.getMonth() + 1).padStart(2, '0');
-  return `${dd}/${mm}/${date.getFullYear()}`;
+export function formatCountdown(totalSeconds: number): string {
+  const safe = Math.max(0, Math.floor(totalSeconds));
+  const h = Math.floor(safe / 3600);
+  const m = Math.floor((safe % 3600) / 60);
+  const s = safe % 60;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
 export function formatVoucherDiscountSummary(voucher: {

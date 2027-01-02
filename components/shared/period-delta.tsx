@@ -1,5 +1,3 @@
-'use client';
-
 import { ArrowDownRight, ArrowUpRight, Minus } from 'lucide-react';
 import { formatCurrencyVnd } from '@/lib/format';
 

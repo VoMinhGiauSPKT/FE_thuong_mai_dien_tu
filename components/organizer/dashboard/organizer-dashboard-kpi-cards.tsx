@@ -1,5 +1,3 @@
-'use client';
-
 import { PeriodDelta } from '@/components/shared/period-delta';
 import {
   Card,
@@ -18,58 +16,84 @@ export function OrganizerDashboardKpiCards({
   comparison: OrganizerDashboardOverview['comparison'];
 }) {
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      <Card>
-        <CardHeader>
-          <CardDescription>Doanh thu thuần</CardDescription>
-          <CardTitle className="text-2xl font-bold tabular-nums">
-            {formatCurrencyVnd(kpis.netRevenue)}
-          </CardTitle>
-          <PeriodDelta
-            current={kpis.netRevenue}
-            previous={comparison.prevNetRevenue}
-            percent={comparison.netRevenueChangePercent}
-          />
-        </CardHeader>
-      </Card>
+    <div className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Card>
+          <CardHeader>
+            <CardDescription>Doanh thu thuần</CardDescription>
+            <CardTitle className="text-2xl font-bold tabular-nums">
+              {formatCurrencyVnd(kpis.netRevenue)}
+            </CardTitle>
+            <PeriodDelta
+              current={kpis.netRevenue}
+              previous={comparison.prevNetRevenue}
+              percent={comparison.netRevenueChangePercent}
+            />
+          </CardHeader>
+        </Card>
 
-      <Card>
-        <CardHeader>
-          <CardDescription>Thực nhận dự kiến (95%)</CardDescription>
-          <CardTitle className="text-2xl font-bold text-emerald-700 tabular-nums">
-            {formatCurrencyVnd(kpis.netPayout)}
-          </CardTitle>
-          <PeriodDelta
-            current={kpis.netPayout}
-            previous={comparison.prevNetPayout}
-            percent={comparison.netPayoutChangePercent}
-          />
-        </CardHeader>
-      </Card>
+        <Card>
+          <CardHeader>
+            <CardDescription>Thực nhận từ vé (95%)</CardDescription>
+            <CardTitle className="text-2xl font-bold text-primary tabular-nums">
+              {formatCurrencyVnd(kpis.netPayout)}
+            </CardTitle>
+            <PeriodDelta
+              current={kpis.netPayout}
+              previous={comparison.prevNetPayout}
+              percent={comparison.netPayoutChangePercent}
+            />
+          </CardHeader>
+        </Card>
 
-      <Card>
-        <CardHeader>
-          <CardDescription>Giá trị đơn TB (AOV)</CardDescription>
-          <CardTitle className="text-2xl font-bold tabular-nums">
-            {formatCurrencyVnd(kpis.aov)}
-          </CardTitle>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Tổng vé bán: {kpis.totalTicketsSold} vé
-          </p>
-        </CardHeader>
-      </Card>
+        <Card>
+          <CardHeader>
+            <CardDescription>Chi phí Banner</CardDescription>
+            <CardTitle className="text-2xl font-bold text-cta tabular-nums">
+              {formatCurrencyVnd(kpis.bannerExpense)}
+            </CardTitle>
+            <PeriodDelta
+              current={kpis.bannerExpense}
+              previous={comparison.prevBannerExpense}
+              percent={comparison.bannerExpenseChangePercent}
+            />
+          </CardHeader>
+        </Card>
+      </div>
 
-      <Card>
-        <CardHeader>
-          <CardDescription>Tỷ lệ Check-in thực tế</CardDescription>
-          <CardTitle className="text-2xl font-bold tabular-nums">
-            {kpis.checkInRate}%
-          </CardTitle>
-          <p className="mt-1 text-xs text-muted-foreground">
-            {kpis.totalCheckedIn} / {kpis.totalTicketsSold} vé đã soát vào cổng
-          </p>
-        </CardHeader>
-      </Card>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardDescription>
+              Lợi nhuận ròng (sau chi phí Banner)
+            </CardDescription>
+            <CardTitle
+              className={`text-2xl font-bold tabular-nums ${
+                kpis.netProfit < 0 ? 'text-destructive' : 'text-emerald-700'
+              }`}
+            >
+              {formatCurrencyVnd(kpis.netProfit)}
+            </CardTitle>
+            <PeriodDelta
+              current={kpis.netProfit}
+              previous={comparison.prevNetProfit}
+              percent={comparison.netProfitChangePercent}
+            />
+          </CardHeader>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardDescription>Giá trị đơn TB (AOV)</CardDescription>
+            <CardTitle className="text-2xl font-bold tabular-nums">
+              {formatCurrencyVnd(kpis.aov)}
+            </CardTitle>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Tổng vé bán: {kpis.totalTicketsSold} vé
+            </p>
+          </CardHeader>
+        </Card>
+      </div>
     </div>
   );
 }

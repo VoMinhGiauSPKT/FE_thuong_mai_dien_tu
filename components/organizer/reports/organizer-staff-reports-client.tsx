@@ -27,7 +27,10 @@ import { Card, CardContent } from '@/components/ui/card';
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useServerTableFetch } from '@/hooks/use-server-table-fetch';
-import { STAFF_REPORT_STATUS_DISPLAY } from '@/lib/constants';
+import {
+  DEFAULT_PAGE_SIZE_OPTIONS,
+  STAFF_REPORT_STATUS_DISPLAY,
+} from '@/lib/constants';
 import type { DataTableFeatures } from '@/lib/data-table-features';
 import { getSingleFilterValue } from '@/lib/data-table-filter-helpers';
 import { formatDateTime } from '@/lib/format';
@@ -38,8 +41,6 @@ import type {
   StaffReportStatus,
   StaffReportSummary,
 } from '@/types/staff-report';
-
-const PAGE_SIZE_OPTIONS = [5, 10, 20, 50] as const;
 
 const KPI_ITEMS: readonly {
   key: keyof StaffReportSummary;
@@ -206,7 +207,7 @@ export function OrganizerStaffReportsClient() {
     config: {
       id: 'organizer-reports',
       defaultSorting: [{ id: 'createdAt', desc: true }],
-      pageSizeOptions: PAGE_SIZE_OPTIONS,
+      pageSizeOptions: DEFAULT_PAGE_SIZE_OPTIONS,
     },
     initialState: {
       columnPinning: { start: [], end: ['actions'] },

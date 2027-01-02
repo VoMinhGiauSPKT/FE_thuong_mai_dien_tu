@@ -1,6 +1,5 @@
 'use client';
 
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import * as React from 'react';
 import { toast } from 'sonner';
 import { AdminDashboardKpiCards } from '@/components/admin/dashboard/admin-dashboard-kpi-cards';
@@ -10,6 +9,7 @@ import { AdminGeoMap } from '@/components/admin/dashboard/admin-geo-map';
 import { AdminRevenueCategoryCharts } from '@/components/admin/dashboard/admin-revenue-category-charts';
 import { TrafficSourcesChartCard } from '@/components/shared/traffic-sources-chart-card';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useDashboardDateParams } from '@/hooks/use-dashboard-date-params';
 import { SessionExpiredError } from '@/lib/api';
 import {
   getPresetDateRange,
@@ -18,40 +18,14 @@ import {
 } from '@/lib/dashboard-date';
 import { exportAdminDashboardExcel } from '@/lib/dashboard-excel';
 import { dashboardService } from '@/services/dashboard.service';
-import type { AdminDashboardOverview, DatePreset } from '@/types/dashboard';
+import type { AdminDashboardOverview } from '@/types/dashboard';
 
 export function AdminDashboardClient() {
-  const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
+  const { searchParams, preset, from, to, updateUrlParams } =
+    useDashboardDateParams();
 
-  const urlPreset = searchParams.get('preset');
-  const urlFrom = searchParams.get('from');
-  const urlTo = searchParams.get('to');
   const selectedCategorySlug = searchParams.get('category') || null;
   const selectedCity = searchParams.get('city') || null;
-
-  const hasValidCustomRange = Boolean(
-    parseDateKey(urlFrom) && parseDateKey(urlTo),
-  );
-  const preset: DatePreset = isValidPreset(urlPreset)
-    ? urlPreset
-    : hasValidCustomRange
-      ? 'custom'
-      : '30d';
-
-  const defaultRange = React.useMemo(
-    () => getPresetDateRange(preset === 'custom' ? '30d' : preset),
-    [preset],
-  );
-  const from =
-    preset === 'custom' && hasValidCustomRange && urlFrom
-      ? urlFrom
-      : defaultRange.from;
-  const to =
-    preset === 'custom' && hasValidCustomRange && urlTo
-      ? urlTo
-      : defaultRange.to;
 
   const [overview, setOverview] = React.useState<AdminDashboardOverview | null>(
     null,
@@ -65,22 +39,6 @@ export function AdminDashboardClient() {
       (c) => c.slug === selectedCategorySlug,
     )?.id;
   }, [selectedCategorySlug, overview]);
-
-  const updateUrlParams = React.useCallback(
-    (updates: Record<string, string | null>) => {
-      const next = new URLSearchParams(searchParams.toString());
-      for (const [key, value] of Object.entries(updates)) {
-        if (!value) {
-          next.delete(key);
-        } else {
-          next.set(key, value);
-        }
-      }
-      const qs = next.toString();
-      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
-    },
-    [pathname, router, searchParams],
-  );
 
   React.useEffect(() => {
     let ignore = false;

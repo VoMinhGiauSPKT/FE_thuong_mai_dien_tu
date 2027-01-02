@@ -1,4 +1,5 @@
 import type { UserRole } from '@/types/auth';
+import type { BannerBookingStatus, BannerFilterGroup } from '@/types/banner';
 import type { ComplaintStatus } from '@/types/complaint';
 import type { StaffReportStatus } from '@/types/staff-report';
 import type {
@@ -28,6 +29,7 @@ export const MAX_HOTLINE_LENGTH = 20;
 export const HOTLINE_REGEX = /^(?=(?:\D*\d){6})[0-9+\-\s().]{6,20}$/;
 export const SEARCH_DEBOUNCE_MS = 300;
 export const DEFAULT_PAGE_SIZE = 10;
+export const DEFAULT_PAGE_SIZE_OPTIONS = [5, 10, 20, 50] as const;
 export const ADMIN_LOGS_PAGE_SIZE = 15;
 export const DEFAULT_PUBLIC_EVENTS_PAGE_SIZE = 9;
 
@@ -377,6 +379,48 @@ export const COMPLAINT_STATUS_DISPLAY: Record<
     className: 'border-emerald-200 bg-emerald-50 text-emerald-700',
   },
 };
+
+export const BANNER_DURATION_DAYS = 7;
+
+export const BANNER_BOOKING_STATUS_DISPLAY: Record<
+  BannerBookingStatus,
+  { label: string; className: string }
+> = {
+  PENDING_APPROVAL: {
+    label: 'Chờ duyệt',
+    className: 'border-amber-200 bg-amber-50 text-amber-700',
+  },
+  PENDING_PAYMENT: {
+    label: 'Chờ thanh toán',
+    className: 'border-sky-200 bg-sky-50 text-sky-700',
+  },
+  ACTIVE: {
+    label: 'Đang hiển thị',
+    className: 'border-emerald-200 bg-emerald-50 text-emerald-700',
+  },
+  REJECTED: {
+    label: 'Từ chối',
+    className: 'border-rose-200 bg-rose-50 text-rose-700',
+  },
+  CANCELLED: {
+    label: 'Đã hủy',
+    className: 'border-slate-200 bg-slate-50 text-slate-700',
+  },
+  EXPIRED: {
+    label: 'Đã kết thúc',
+    className: 'border-slate-200 bg-slate-50 text-slate-700',
+  },
+};
+
+export const BANNER_FILTER_TABS: readonly {
+  value: BannerFilterGroup;
+  label: string;
+}[] = [
+  { value: 'PENDING_APPROVAL', label: 'Chờ duyệt' },
+  { value: 'PENDING_PAYMENT', label: 'Chờ thanh toán' },
+  { value: 'ACTIVE', label: 'Đang hiển thị' },
+  { value: 'HISTORY', label: 'Lịch sử' },
+];
 
 export const MIN_STAFF_REPORT_NOTE_LENGTH = 2;
 export const MAX_STAFF_REPORT_NOTE_LENGTH = 2000;

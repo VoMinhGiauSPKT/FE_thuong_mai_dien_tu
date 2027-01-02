@@ -1,5 +1,3 @@
-'use client';
-
 import { Badge } from '@/components/ui/badge';
 import { EVENT_PHASE_OPTIONS, PAYOUT_DELAY_DAYS } from '@/lib/constants';
 import { formatDate } from '@/lib/format';

@@ -2,7 +2,6 @@
 
 import { ArrowUpRight, Download, Filter, Loader2, X } from 'lucide-react';
 import Link from 'next/link';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import * as React from 'react';
 import { toast } from 'sonner';
 import { OrganizerDashboardKpiCards } from '@/components/organizer/dashboard/organizer-dashboard-kpi-cards';
@@ -19,6 +18,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useDashboardDateParams } from '@/hooks/use-dashboard-date-params';
 import { SessionExpiredError } from '@/lib/api';
 import {
   getPresetDateRange,
@@ -27,43 +27,15 @@ import {
 } from '@/lib/dashboard-date';
 import { exportOrganizerDashboardExcel } from '@/lib/dashboard-excel';
 import { dashboardService } from '@/services/dashboard.service';
-import type {
-  DatePreset,
-  OrganizerDashboardOverview,
-} from '@/types/dashboard';
+import type { OrganizerDashboardOverview } from '@/types/dashboard';
 
 export function OrganizerDashboardClient() {
-  const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
+  const { searchParams, preset, from, to, updateUrlParams } =
+    useDashboardDateParams();
 
-  const urlPreset = searchParams.get('preset');
-  const urlFrom = searchParams.get('from');
-  const urlTo = searchParams.get('to');
   const urlEventId = searchParams.get('eventId');
-  const selectedEventId = urlEventId && /^\d+$/.test(urlEventId) ? urlEventId : 'ALL';
-
-  const hasValidCustomRange = Boolean(
-    parseDateKey(urlFrom) && parseDateKey(urlTo),
-  );
-  const preset: DatePreset = isValidPreset(urlPreset)
-    ? urlPreset
-    : hasValidCustomRange
-      ? 'custom'
-      : '30d';
-
-  const defaultRange = React.useMemo(
-    () => getPresetDateRange(preset === 'custom' ? '30d' : preset),
-    [preset],
-  );
-  const from =
-    preset === 'custom' && hasValidCustomRange && urlFrom
-      ? urlFrom
-      : defaultRange.from;
-  const to =
-    preset === 'custom' && hasValidCustomRange && urlTo
-      ? urlTo
-      : defaultRange.to;
+  const selectedEventId =
+    urlEventId && /^\d+$/.test(urlEventId) ? urlEventId : 'ALL';
 
   const [overview, setOverview] =
     React.useState<OrganizerDashboardOverview | null>(null);

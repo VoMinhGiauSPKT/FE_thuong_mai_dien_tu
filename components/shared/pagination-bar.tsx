@@ -15,8 +15,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-
-const DEFAULT_PAGE_SIZE_OPTIONS = [5, 10, 20, 50] as const;
+import { DEFAULT_PAGE_SIZE_OPTIONS } from '@/lib/constants';
 
 interface PaginationBarProps {
   page: number;

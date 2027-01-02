@@ -1,5 +1,3 @@
-'use client';
-
 import { CheckCircle2, Clock3, Flag, XCircle } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { EVENT_STATUS_DISPLAY } from '@/lib/constants';

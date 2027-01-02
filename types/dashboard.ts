@@ -96,6 +96,8 @@ export interface AdminDashboardOverview {
     grossRevenue: number;
     netRevenue: number;
     platformFee: number;
+    bannerRevenue: number;
+    totalProfit: number;
     organizerNetTotal: number;
     aov: number;
     pendingEventsCount: number;
@@ -107,6 +109,10 @@ export interface AdminDashboardOverview {
     netRevenueChangePercent: number | null;
     prevPlatformFee: number;
     platformFeeChangePercent: number | null;
+    prevBannerRevenue: number;
+    bannerRevenueChangePercent: number | null;
+    prevTotalProfit: number;
+    totalProfitChangePercent: number | null;
   };
   funnel: {
     totalViews: number;
@@ -124,6 +130,7 @@ export interface AdminDashboardOverview {
     grossRevenue: number;
     netRevenue: number;
     platformFee: number;
+    bannerRevenue: number;
     ordersCount: number;
   }>;
   orderHealthChart: Array<{
@@ -199,6 +206,8 @@ export interface OrganizerDashboardOverview {
     netRevenue: number;
     platformFee: number;
     netPayout: number;
+    bannerExpense: number;
+    netProfit: number;
     aov: number;
     totalTicketsSold: number;
     totalCheckedIn: number;
@@ -209,6 +218,10 @@ export interface OrganizerDashboardOverview {
     netRevenueChangePercent: number | null;
     prevNetPayout: number;
     netPayoutChangePercent: number | null;
+    prevBannerExpense: number;
+    bannerExpenseChangePercent: number | null;
+    prevNetProfit: number;
+    netProfitChangePercent: number | null;
   };
   funnel: {
     totalViews: number;
@@ -220,6 +233,7 @@ export interface OrganizerDashboardOverview {
   revenueChart: Array<{
     date: string;
     revenue: number;
+    bannerExpense: number;
     ticketsSold: number;
   }>;
   tierBreakdown: Array<{
