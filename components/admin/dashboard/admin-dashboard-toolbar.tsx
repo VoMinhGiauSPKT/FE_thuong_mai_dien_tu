@@ -1,6 +1,6 @@
 'use client';
 
-import { RotateCcw, X } from 'lucide-react';
+import { Download, Loader2, RotateCcw, X } from 'lucide-react';
 import { DashboardDatePicker } from '@/components/shared/dashboard-date-picker';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -24,6 +24,9 @@ interface AdminDashboardToolbarProps {
   onSelectCategorySlug: (slug: string | null) => void;
   selectedCity: string | null;
   onClearCity: () => void;
+  onExportExcel: () => void;
+  exporting: boolean;
+  canExport: boolean;
 }
 
 export function AdminDashboardToolbar({
@@ -37,6 +40,9 @@ export function AdminDashboardToolbar({
   onSelectCategorySlug,
   selectedCity,
   onClearCity,
+  onExportExcel,
+  exporting,
+  canExport,
 }: AdminDashboardToolbarProps) {
   const selectedCategoryName =
     categories.find((c) => c.slug === selectedCategorySlug)?.name ??
@@ -86,6 +92,22 @@ export function AdminDashboardToolbar({
               ))}
             </SelectContent>
           </Select>
+
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={!canExport || exporting}
+            onClick={onExportExcel}
+            className="h-9 bg-card"
+          >
+            {exporting ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <Download className="size-4" />
+            )}
+            {exporting ? 'Đang xuất...' : 'Xuất Excel'}
+          </Button>
         </div>
       </div>
 

@@ -16,6 +16,7 @@ import {
   isValidPreset,
   parseDateKey,
 } from '@/lib/dashboard-date';
+import { exportAdminDashboardExcel } from '@/lib/dashboard-excel';
 import { dashboardService } from '@/services/dashboard.service';
 import type { AdminDashboardOverview, DatePreset } from '@/types/dashboard';
 
@@ -56,6 +57,7 @@ export function AdminDashboardClient() {
     null,
   );
   const [loadingOverview, setLoadingOverview] = React.useState(true);
+  const [exporting, setExporting] = React.useState(false);
 
   const selectedCategoryId = React.useMemo(() => {
     if (!selectedCategorySlug || !overview) return undefined;
@@ -112,6 +114,27 @@ export function AdminDashboardClient() {
   }, [from, to, selectedCategoryId, selectedCity]);
 
   const categories = overview?.filterOptions.categories ?? [];
+  const selectedCategoryName =
+    categories.find((c) => c.slug === selectedCategorySlug)?.name ??
+    'Tất cả danh mục';
+
+  const handleExportExcel = React.useCallback(async () => {
+    if (!overview || exporting) return;
+    setExporting(true);
+    try {
+      await exportAdminDashboardExcel(overview, {
+        categoryLabel: selectedCategoryName,
+        cityLabel: selectedCity,
+      });
+      toast.success('Đã xuất báo cáo Excel');
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : 'Không thể xuất file Excel',
+      );
+    } finally {
+      setExporting(false);
+    }
+  }, [overview, exporting, selectedCategoryName, selectedCity]);
 
   return (
     <div className="space-y-5">
@@ -139,6 +162,9 @@ export function AdminDashboardClient() {
         onSelectCategorySlug={(slug) => updateUrlParams({ category: slug })}
         selectedCity={selectedCity}
         onClearCity={() => updateUrlParams({ city: null })}
+        onExportExcel={() => void handleExportExcel()}
+        exporting={exporting}
+        canExport={Boolean(overview) && !loadingOverview}
       />
 
       {!overview && loadingOverview ? (

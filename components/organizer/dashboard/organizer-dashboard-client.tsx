@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowUpRight, Filter, X } from 'lucide-react';
+import { ArrowUpRight, Download, Filter, Loader2, X } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import * as React from 'react';
@@ -10,7 +10,7 @@ import { OrganizerFunnelEventsSection } from '@/components/organizer/dashboard/o
 import { OrganizerRevenueCheckinCharts } from '@/components/organizer/dashboard/organizer-revenue-checkin-charts';
 import { DashboardDatePicker } from '@/components/shared/dashboard-date-picker';
 import { TrafficSourcesChartCard } from '@/components/shared/traffic-sources-chart-card';
-import { buttonVariants } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import {
   Select,
   SelectContent,
@@ -25,6 +25,7 @@ import {
   isValidPreset,
   parseDateKey,
 } from '@/lib/dashboard-date';
+import { exportOrganizerDashboardExcel } from '@/lib/dashboard-excel';
 import { dashboardService } from '@/services/dashboard.service';
 import type {
   DatePreset,
@@ -67,6 +68,7 @@ export function OrganizerDashboardClient() {
   const [overview, setOverview] =
     React.useState<OrganizerDashboardOverview | null>(null);
   const [loading, setLoading] = React.useState(true);
+  const [exporting, setExporting] = React.useState(false);
 
   const updateUrlParams = React.useCallback(
     (updates: Record<string, string | null>) => {
@@ -122,6 +124,23 @@ export function OrganizerDashboardClient() {
       : (eventsList.find((ev) => String(ev.id) === selectedEventId)?.title ??
         'Tất cả sự kiện');
 
+  const handleExportExcel = React.useCallback(async () => {
+    if (!overview || exporting) return;
+    setExporting(true);
+    try {
+      await exportOrganizerDashboardExcel(overview, {
+        selectedEventLabel,
+      });
+      toast.success('Đã xuất báo cáo Excel');
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : 'Không thể xuất file Excel',
+      );
+    } finally {
+      setExporting(false);
+    }
+  }, [overview, exporting, selectedEventLabel]);
+
   return (
     <div className="space-y-5">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -175,6 +194,22 @@ export function OrganizerDashboardClient() {
               ))}
             </SelectContent>
           </Select>
+
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={!overview || loading || exporting}
+            onClick={() => void handleExportExcel()}
+            className="h-9 bg-card"
+          >
+            {exporting ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <Download className="size-4" />
+            )}
+            {exporting ? 'Đang xuất...' : 'Xuất Excel'}
+          </Button>
         </div>
       </div>
 
