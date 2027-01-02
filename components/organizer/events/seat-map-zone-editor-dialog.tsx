@@ -40,16 +40,18 @@ import type { EventStatus } from '@/types/event';
 import type {
   SeatMapPoint,
   SeatMapPrimitiveShape,
+  SeatMapShape,
   TicketTier,
 } from '@/types/ticket';
 
 interface SeatMapZoneEditorDialogProps {
   open: boolean;
-  eventId: number;
+  eventId?: number;
   imageUrl: string;
   ticketTiers: TicketTier[];
   onOpenChange: (open: boolean) => void;
-  onSaved: (ticketTiers: TicketTier[], eventStatus?: EventStatus) => void;
+  onSaved?: (ticketTiers: TicketTier[], eventStatus?: EventStatus) => void;
+  onApplyDraft?: (shapesByTierId: Record<number, SeatMapShape | null>) => void;
 }
 
 function SeatMapZoneEditorBody({
@@ -58,12 +60,14 @@ function SeatMapZoneEditorBody({
   ticketTiers,
   onClose,
   onSaved,
+  onApplyDraft,
 }: {
-  eventId: number;
+  eventId?: number;
   imageUrl: string;
   ticketTiers: TicketTier[];
   onClose: () => void;
-  onSaved: (ticketTiers: TicketTier[], eventStatus?: EventStatus) => void;
+  onSaved?: (ticketTiers: TicketTier[], eventStatus?: EventStatus) => void;
+  onApplyDraft?: (shapesByTierId: Record<number, SeatMapShape | null>) => void;
 }) {
   const initialZones = React.useMemo(() => {
     const map: Record<number, TierZoneDraft> = {};
@@ -246,6 +250,19 @@ function SeatMapZoneEditorBody({
   }
 
   async function handleSave() {
+    if (onApplyDraft && !eventId) {
+      const shapesByTierId: Record<number, SeatMapShape | null> = {};
+      for (const tier of ticketTiers) {
+        shapesByTierId[tier.id] = toPayloadShape(zones[tier.id]);
+      }
+      onApplyDraft(shapesByTierId);
+      toast.success('Đã lưu vùng sơ đồ cho sự kiện');
+      onClose();
+      return;
+    }
+
+    if (!eventId) return;
+
     setSaving(true);
     try {
       const payload = {
@@ -256,7 +273,7 @@ function SeatMapZoneEditorBody({
       };
       const res = await ticketsService.updateSeatMapZones(eventId, payload);
       toast.success(res.message);
-      onSaved(res.ticketTiers, res.eventStatus);
+      onSaved?.(res.ticketTiers, res.eventStatus);
       onClose();
     } catch (err) {
       if (err instanceof SessionExpiredError) return;
@@ -466,6 +483,7 @@ export function SeatMapZoneEditorDialog({
   ticketTiers,
   onOpenChange,
   onSaved,
+  onApplyDraft,
 }: SeatMapZoneEditorDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -480,12 +498,13 @@ export function SeatMapZoneEditorDialog({
         </DialogHeader>
         {open ? (
           <SeatMapZoneEditorBody
-            key={`${eventId}-${imageUrl}-${ticketTiers.length}`}
+            key={`${eventId ?? 'draft'}-${imageUrl}-${ticketTiers.length}`}
             eventId={eventId}
             imageUrl={imageUrl}
             ticketTiers={ticketTiers}
             onClose={() => onOpenChange(false)}
             onSaved={onSaved}
+            onApplyDraft={onApplyDraft}
           />
         ) : null}
       </DialogContent>

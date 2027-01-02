@@ -32,7 +32,7 @@ import { eventsService } from '@/services/events.service';
 import { geocodingService } from '@/services/geocoding.service';
 import type { Category } from '@/types/category';
 import type { EventItem } from '@/types/event';
-import type { CreateTicketTierPayload } from '@/types/ticket';
+import type { CreateTicketTierPayload, SeatMapShape } from '@/types/ticket';
 
 interface EventFormProps {
   initialEvent?: EventItem;
@@ -185,6 +185,25 @@ export function EventForm({ initialEvent }: EventFormProps) {
     setTierDrafts((prev) => prev.filter((item) => item.key !== key));
   }
 
+  function applyDraftZones(
+    shapesByTierKey: Record<number, SeatMapShape | null>,
+  ) {
+    setTierDrafts((prev) =>
+      prev.map((item) => ({
+        ...item,
+        mapShape: shapesByTierKey[item.key] ?? null,
+      })),
+    );
+  }
+
+  function clearDraftZones() {
+    setTierDrafts((prev) =>
+      prev.map((item) =>
+        item.mapShape ? { ...item, mapShape: null } : item,
+      ),
+    );
+  }
+
   async function handleGeocodeAddress() {
     const queryParts = [venueName, address, city]
       .map((part) => part.trim())
@@ -329,6 +348,7 @@ export function EventForm({ initialEvent }: EventFormProps) {
           name: trimmedName,
           price: parsedPrice,
           totalQuantity: parsedQty,
+          mapShape: seatMapUrl.trim() ? (item.mapShape ?? null) : null,
         });
       }
       parsedTicketTiers = builtTiers;
@@ -543,11 +563,15 @@ export function EventForm({ initialEvent }: EventFormProps) {
               onAddTier={addTierDraft}
               onUpdateTier={updateTierDraft}
               onRemoveTier={removeTierDraft}
+              onApplyDraftZones={applyDraftZones}
               onSeatMapSelect={(e) => {
                 const file = e.target.files?.[0];
                 e.target.value = '';
                 void uploadSeatMapFile(file, {
-                  onUploaded: setSeatMapUrl,
+                  onUploaded: (url) => {
+                    setSeatMapUrl(url);
+                    clearDraftZones();
+                  },
                   successMessage: 'Đã tải ảnh sơ đồ vùng lên thành công',
                 });
               }}
@@ -556,7 +580,10 @@ export function EventForm({ initialEvent }: EventFormProps) {
                 openSeatMapCropForUrl(
                   seatMapPreviewSrc,
                   {
-                    onUploaded: setSeatMapUrl,
+                    onUploaded: (url) => {
+                      setSeatMapUrl(url);
+                      clearDraftZones();
+                    },
                     successMessage: 'Đã cắt và cập nhật ảnh sơ đồ vùng',
                   },
                   'event-seat-map',
@@ -565,6 +592,7 @@ export function EventForm({ initialEvent }: EventFormProps) {
               onSeatMapRemove={() => {
                 setLocalSeatMapPreview(null);
                 setSeatMapUrl('');
+                clearDraftZones();
               }}
               onSubmit={() => void submitEvent()}
             />

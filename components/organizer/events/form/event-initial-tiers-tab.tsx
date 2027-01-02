@@ -1,7 +1,8 @@
 'use client';
 
-import { Loader2, Plus, Send, Ticket, Trash2 } from 'lucide-react';
-import type * as React from 'react';
+import { Loader2, MapPinPen, Plus, Send, Ticket, Trash2 } from 'lucide-react';
+import * as React from 'react';
+import { SeatMapZoneEditorDialog } from '@/components/organizer/events/seat-map-zone-editor-dialog';
 import { SeatMapCard } from '@/components/shared/seat-map-card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -15,12 +16,14 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { formatCurrencyVnd } from '@/lib/format';
+import type { SeatMapShape, TicketTier } from '@/types/ticket';
 
 export interface TicketTierDraft {
   key: number;
   name: string;
   price: string;
   totalQuantity: string;
+  mapShape?: SeatMapShape | null;
 }
 
 export function EventInitialTiersTab({
@@ -32,6 +35,7 @@ export function EventInitialTiersTab({
   onAddTier,
   onUpdateTier,
   onRemoveTier,
+  onApplyDraftZones,
   onSeatMapSelect,
   onSeatMapRecrop,
   onSeatMapRemove,
@@ -49,11 +53,44 @@ export function EventInitialTiersTab({
     value: string,
   ) => void;
   onRemoveTier: (key: number) => void;
+  onApplyDraftZones: (
+    shapesByTierKey: Record<number, SeatMapShape | null>,
+  ) => void;
   onSeatMapSelect: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onSeatMapRecrop?: () => void;
   onSeatMapRemove: () => void;
   onSubmit: () => void;
 }) {
+  const [zoneEditorOpen, setZoneEditorOpen] = React.useState(false);
+
+  const previewTiers = React.useMemo<TicketTier[]>(
+    () =>
+      tierDrafts.map((tier, idx) => {
+        const parsedPrice = Number(tier.price);
+        const parsedQty = Number(tier.totalQuantity);
+        const qty =
+          Number.isInteger(parsedQty) && parsedQty > 0 ? parsedQty : 1;
+        return {
+          id: tier.key,
+          eventId: 0,
+          name: tier.name.trim() || `Vùng vé #${idx + 1}`,
+          price:
+            tier.price.trim() !== '' &&
+            Number.isFinite(parsedPrice) &&
+            parsedPrice >= 0
+              ? parsedPrice
+              : 0,
+          totalQuantity: qty,
+          soldQuantity: 0,
+          availableQuantity: qty,
+          mapShape: tier.mapShape ?? null,
+          createdAt: '',
+          updatedAt: '',
+        };
+      }),
+    [tierDrafts],
+  );
+
   return (
     <div className="grid gap-6 lg:grid-cols-3 lg:items-start">
       <div className="min-w-0 space-y-4 lg:col-span-2">
@@ -190,11 +227,25 @@ export function EventInitialTiersTab({
         <SeatMapCard
           imageUrl={seatMapPreviewSrc}
           title="Ảnh sơ đồ vùng (tùy chọn)"
+          ticketTiers={previewTiers}
           editable
           uploading={uploadingSeatMap}
           uploadingText="Đang tải ảnh lên Cloudinary..."
           disabled={disabled}
           inputId="event-seat-map-file"
+          headerExtraAction={
+            seatMapPreviewSrc && previewTiers.length > 0 ? (
+              <Button
+                type="button"
+                size="sm"
+                disabled={disabled || uploadingSeatMap}
+                onClick={() => setZoneEditorOpen(true)}
+              >
+                <MapPinPen className="size-4" />
+                Khoanh vùng
+              </Button>
+            ) : null
+          }
           onFileSelect={onSeatMapSelect}
           onRecrop={onSeatMapRecrop}
           onRemove={onSeatMapRemove}
@@ -214,6 +265,16 @@ export function EventInitialTiersTab({
           Tạo &amp; Gửi duyệt
         </Button>
       </div>
+
+      {seatMapPreviewSrc ? (
+        <SeatMapZoneEditorDialog
+          open={zoneEditorOpen}
+          imageUrl={seatMapPreviewSrc}
+          ticketTiers={previewTiers}
+          onOpenChange={setZoneEditorOpen}
+          onApplyDraft={onApplyDraftZones}
+        />
+      ) : null}
     </div>
   );
 }

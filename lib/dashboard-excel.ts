@@ -1,10 +1,16 @@
 import type { Fill, Font, Worksheet } from 'exceljs';
 import { formatChartBucketLabel } from '@/lib/dashboard-date';
+import { formatDateTime } from '@/lib/format';
+import type { EventTrackingReportResponse } from '@/types/analytics';
 import type {
   AdminDashboardOverview,
   OrganizerDashboardOverview,
   TrafficSource,
+  TrafficSourceMetric,
 } from '@/types/dashboard';
+import type { EventItem } from '@/types/event';
+import type { Order, OrganizerEventOrdersSummary } from '@/types/order';
+import type { TicketTier } from '@/types/ticket';
 
 const VND_NUM_FMT = '#,##0" ₫"';
 const INT_NUM_FMT = '#,##0';
@@ -80,6 +86,13 @@ const EVENT_STATUS_LABELS: Record<string, string> = {
   REJECTED: 'Từ chối',
   CANCELLED: 'Đã hủy',
   COMPLETED: 'Đã kết thúc',
+};
+
+const ORDER_STATUS_LABELS: Record<string, string> = {
+  PENDING: 'Chờ thanh toán',
+  PAID: 'Đã thanh toán',
+  CANCELLED: 'Đã hủy',
+  EXPIRED: 'Hết hạn',
 };
 
 type ColumnFormat = 'text' | 'vnd' | 'int' | 'pct';
@@ -892,6 +905,379 @@ export async function exportOrganizerDashboardExcel(
   autoFitColumns(eventsSheet, eventsCols);
 
   const fileName = `BaoCao_NhaToChuc_${overview.dateRange.from}_${overview.dateRange.to}.xlsx`;
+  const buffer = await workbook.xlsx.writeBuffer();
+  triggerBrowserDownload(buffer as ArrayBuffer, fileName);
+  return fileName;
+}
+
+export interface ExportEventDetailExcelParams {
+  event: EventItem;
+  ticketTiers: TicketTier[];
+  orders: Order[];
+  ordersSummary?: OrganizerEventOrdersSummary | null;
+  trackingReport?: EventTrackingReportResponse | null;
+  trafficSources?: TrafficSourceMetric[];
+  mode: 'admin' | 'organizer';
+}
+
+export async function exportEventDetailExcel({
+  event,
+  ticketTiers,
+  orders,
+  ordersSummary = null,
+  trackingReport = null,
+  trafficSources = [],
+  mode,
+}: ExportEventDetailExcelParams): Promise<string> {
+  const workbook = await createWorkbook();
+  const exportedAt = formatExportTimestamp(new Date());
+  const scopeLabel = mode === 'admin' ? 'Admin' : 'Nhà tổ chức';
+  const bannerMeta = [
+    `Sự kiện #${event.id}: ${event.title} | Trạng thái: ${EVENT_STATUS_LABELS[event.status] ?? event.status}`,
+    `Phạm vi xuất: ${scopeLabel} | Xuất lúc: ${exportedAt}`,
+  ];
+
+  const totalCapacity = ticketTiers.reduce((s, t) => s + t.totalQuantity, 0);
+  const totalTierSold = ticketTiers.reduce((s, t) => s + t.soldQuantity, 0);
+  const paidOrders = orders.filter((o) => o.status === 'PAID');
+  const paidRevenue =
+    ordersSummary?.totalRevenue ??
+    paidOrders.reduce((s, o) => s + Number(o.totalAmount ?? 0), 0);
+  const platformFee = ordersSummary?.platformFee ?? Math.round(paidRevenue * 0.05);
+  const organizerNet =
+    ordersSummary?.organizerNetAmount ?? Math.max(0, paidRevenue - platformFee);
+  const paidOrdersCount = ordersSummary?.paidOrdersCount ?? paidOrders.length;
+  const ticketsSold = ordersSummary?.totalTicketsSold ?? totalTierSold;
+
+  // 1. Sheet ThongTinSuKien
+  const infoSheet = workbook.addWorksheet('ThongTinSuKien');
+  const infoCols: TableColumnSpec[] = [
+    { header: 'Hạng mục', format: 'text', minWidth: 30 },
+    { header: 'Giá trị', format: 'text', minWidth: 36 },
+    { header: 'Ghi chú', format: 'text', minWidth: 28 },
+  ];
+  addReportBanner(
+    infoSheet,
+    `BÁO CÁO CHI TIẾT SỰ KIỆN #${event.id} - DGT EVENTS`,
+    bannerMeta,
+    infoCols.length,
+  );
+  addStyledTable(
+    infoSheet,
+    infoCols,
+    [
+      ['Mã sự kiện', `#${event.id}`, `Slug: ${event.slug}`],
+      ['Tên sự kiện', event.title, event.category?.name ?? '—'],
+      ['Trạng thái', EVENT_STATUS_LABELS[event.status] ?? event.status, ''],
+      [
+        'Nhà tổ chức',
+        event.organizer?.organizationName ?? event.organizer?.fullName ?? '—',
+        event.organizer?.email ?? '',
+      ],
+      [
+        'Thời gian diễn ra',
+        `${formatDateTime(event.startTime)} → ${formatDateTime(event.endTime)}`,
+        '',
+      ],
+      [
+        'Địa điểm',
+        [event.venueName, event.address, event.city].filter(Boolean).join(', '),
+        event.hotline ? `Hotline: ${event.hotline}` : '',
+      ],
+      ...(trackingReport
+        ? [
+            [
+              'Lượt xem tích lũy',
+              trackingReport.event.viewCount,
+              'Tổng lượt xem trang sự kiện',
+            ],
+          ]
+        : []),
+    ],
+    { sectionTitle: '1. Thông tin chung' },
+  );
+  if (trackingReport) {
+    applyCellFormat(infoSheet.getRow(infoSheet.rowCount).getCell(2), 'int');
+  }
+
+  infoSheet.addRow([]);
+
+  const { firstDataRowNumber: financeStart } = addStyledTable(
+    infoSheet,
+    infoCols,
+    [
+      ['Tổng doanh thu (đơn PAID)', paidRevenue, `${paidOrdersCount} đơn thành công`],
+      ['Phí nền tảng (5%)', platformFee, 'Khấu trừ trên đơn đã thanh toán'],
+      ['Thực nhận Nhà tổ chức (95%)', organizerNet, 'Dự kiến / đối soát sự kiện'],
+      ['Tổng số vé đã bán', ticketsSold, `Tổng sức chứa: ${totalCapacity.toLocaleString('vi-VN')} chỗ`],
+      [
+        'Tỷ lệ lấp đầy',
+        totalCapacity > 0
+          ? `${((ticketsSold / totalCapacity) * 100).toFixed(1)}%`
+          : '0.0%',
+        `${Math.max(0, totalCapacity - ticketsSold).toLocaleString('vi-VN')} vé còn lại`,
+      ],
+      ['Tổng số đơn hàng ghi nhận', orders.length, 'Bao gồm tất cả trạng thái'],
+    ],
+    { sectionTitle: '2. Tổng hợp doanh thu & bán vé' },
+  );
+  for (let i = 0; i < 3; i++) {
+    applyCellFormat(infoSheet.getRow(financeStart + i).getCell(2), 'vnd');
+  }
+  applyCellFormat(infoSheet.getRow(financeStart + 3).getCell(2), 'int');
+  applyCellFormat(infoSheet.getRow(financeStart + 5).getCell(2), 'int');
+
+  if (trackingReport) {
+    infoSheet.addRow([]);
+    const { firstDataRowNumber: trackStart } = addStyledTable(
+      infoSheet,
+      infoCols,
+      [
+        ['Lượt xem sự kiện (Funnel)', trackingReport.funnel.totalViews, trackingReport.funnel.viewSource === 'tracking' ? 'Từ tracking sự kiện' : 'Tích lũy'],
+        ['Lượt bấm CTA', trackingReport.funnel.clickCtaCount, 'Click banner / nút đặt vé'],
+        ['Lượt thêm vé vào giỏ', trackingReport.funnel.addToCartCount, 'Hành vi chọn hạng vé'],
+        ['Lượt bắt đầu thanh toán', trackingReport.funnel.beginCheckoutCount, 'Chuyển sang màn checkout'],
+        ['Đơn tạo / Thanh toán thành công', `${trackingReport.funnel.totalOrdersCreated} / ${trackingReport.funnel.paidOrdersCount}`, 'Tất cả đơn / Đơn PAID'],
+        ['Tổng lượt check-in', trackingReport.funnel.totalCheckedIn, 'Vé đã quét soát cửa'],
+      ],
+      { sectionTitle: '3. Phễu chuyển đổi & Tracking' },
+    );
+    for (const offset of [0, 1, 2, 3, 5]) {
+      applyCellFormat(infoSheet.getRow(trackStart + offset).getCell(2), 'int');
+    }
+  }
+  autoFitColumns(infoSheet, infoCols);
+
+  // 2. Sheet VungVe
+  const tiersSheet = workbook.addWorksheet('VungVe');
+  const tiersCols: TableColumnSpec[] = [
+    { header: 'ID', format: 'int', minWidth: 8 },
+    { header: 'Tên vùng vé', format: 'text', minWidth: 26 },
+    { header: 'Đơn giá', format: 'vnd', minWidth: 16 },
+    { header: 'Đã bán', format: 'int', minWidth: 12 },
+    { header: 'Còn lại', format: 'int', minWidth: 12 },
+    { header: 'Tổng chỗ', format: 'int', minWidth: 12 },
+    { header: 'Lấp đầy (%)', format: 'pct', minWidth: 14 },
+    { header: 'Doanh thu ước tính', format: 'vnd', minWidth: 20 },
+  ];
+  addReportBanner(
+    tiersSheet,
+    'CHI TIẾT CÁC VÙNG VÉ',
+    bannerMeta,
+    tiersCols.length,
+  );
+  const tierTotals = ticketTiers.reduce(
+    (acc, tier) => ({
+      sold: acc.sold + tier.soldQuantity,
+      avail: acc.avail + tier.availableQuantity,
+      total: acc.total + tier.totalQuantity,
+      estRev: acc.estRev + tier.soldQuantity * Number(tier.price ?? 0),
+    }),
+    { sold: 0, avail: 0, total: 0, estRev: 0 },
+  );
+  addStyledTable(
+    tiersSheet,
+    tiersCols,
+    ticketTiers.map((tier) => {
+      const price = Number(tier.price ?? 0);
+      const occ =
+        tier.totalQuantity > 0
+          ? Number(((tier.soldQuantity / tier.totalQuantity) * 100).toFixed(1))
+          : 0;
+      return [
+        tier.id,
+        tier.name,
+        price,
+        tier.soldQuantity,
+        tier.availableQuantity,
+        tier.totalQuantity,
+        occ,
+        tier.soldQuantity * price,
+      ];
+    }),
+    {
+      freezeHeader: true,
+      totalRow: [
+        '',
+        'Tổng cộng',
+        '',
+        tierTotals.sold,
+        tierTotals.avail,
+        tierTotals.total,
+        tierTotals.total > 0
+          ? Number(((tierTotals.sold / tierTotals.total) * 100).toFixed(1))
+          : 0,
+        tierTotals.estRev,
+      ],
+    },
+  );
+  autoFitColumns(tiersSheet, tiersCols);
+
+  // 3. Sheet DanhSachDonHang
+  const ordersSheet = workbook.addWorksheet('DanhSachDonHang');
+  const ordersCols: TableColumnSpec[] = [
+    { header: 'Mã đơn', format: 'text', minWidth: 22 },
+    { header: 'Khách hàng', format: 'text', minWidth: 22 },
+    { header: 'Email', format: 'text', minWidth: 24 },
+    { header: 'Số điện thoại', format: 'text', minWidth: 14 },
+    { header: 'Chi tiết vé', format: 'text', minWidth: 28 },
+    { header: 'Mã voucher', format: 'text', minWidth: 16 },
+    { header: 'Tạm tính', format: 'vnd', minWidth: 16 },
+    { header: 'Giảm BTC', format: 'vnd', minWidth: 14 },
+    { header: 'Giảm Sàn', format: 'vnd', minWidth: 14 },
+    { header: 'Tổng thanh toán', format: 'vnd', minWidth: 18 },
+    { header: 'Trạng thái', format: 'text', minWidth: 16 },
+    { header: 'Ngày tạo', format: 'text', minWidth: 18 },
+    { header: 'Ngày thanh toán', format: 'text', minWidth: 18 },
+  ];
+  addReportBanner(
+    ordersSheet,
+    'DANH SÁCH ĐƠN HÀNG CỦA SỰ KIỆN',
+    bannerMeta,
+    ordersCols.length,
+  );
+  const paidOrderTotals = paidOrders.reduce(
+    (acc, o) => ({
+      subtotal: acc.subtotal + Number(o.subtotalAmount ?? o.totalAmount ?? 0),
+      orgDisc: acc.orgDisc + Number(o.organizerDiscountAmount ?? 0),
+      platDisc: acc.platDisc + Number(o.platformDiscountAmount ?? 0),
+      total: acc.total + Number(o.totalAmount ?? 0),
+    }),
+    { subtotal: 0, orgDisc: 0, platDisc: 0, total: 0 },
+  );
+  addStyledTable(
+    ordersSheet,
+    ordersCols,
+    orders.map((order) => {
+      const itemsText = (order.items ?? [])
+        .map((i) => `${i.tierName} ×${i.quantity}`)
+        .join(', ');
+      return [
+        order.orderCode,
+        order.user?.fullName ?? `User #${order.userId}`,
+        order.user?.email ?? '',
+        order.user?.phone ?? '',
+        itemsText || '—',
+        order.voucherCode ?? '',
+        Number(order.subtotalAmount ?? order.totalAmount ?? 0),
+        Number(order.organizerDiscountAmount ?? 0),
+        Number(order.platformDiscountAmount ?? 0),
+        Number(order.totalAmount ?? 0),
+        ORDER_STATUS_LABELS[order.status] ?? order.status,
+        formatDateTime(order.createdAt),
+        order.paidAt ? formatDateTime(order.paidAt) : '',
+      ];
+    }),
+    {
+      freezeHeader: true,
+      totalRow: [
+        `Tổng đơn PAID (${paidOrders.length}/${orders.length})`,
+        '',
+        '',
+        '',
+        '',
+        '',
+        paidOrderTotals.subtotal,
+        paidOrderTotals.orgDisc,
+        paidOrderTotals.platDisc,
+        paidOrderTotals.total,
+        '',
+        '',
+        '',
+      ],
+    },
+  );
+  autoFitColumns(ordersSheet, ordersCols);
+
+  // 4. Sheet NguonTruyCapUTM (nếu có dữ liệu)
+  if (trackingReport && trackingReport.trafficSources.length > 0) {
+    const utmSheet = workbook.addWorksheet('NguonTruyCapUTM');
+    const utmCols: TableColumnSpec[] = [
+      { header: 'Kênh / Mạng xã hội', format: 'text', minWidth: 22 },
+      { header: 'Lượt truy cập', format: 'int', minWidth: 16 },
+      { header: 'Tỷ trọng truy cập', format: 'pct', minWidth: 18 },
+      { header: 'Đơn thành công', format: 'int', minWidth: 16 },
+      { header: 'Doanh thu', format: 'vnd', minWidth: 18 },
+      { header: 'Tỷ trọng doanh thu', format: 'pct', minWidth: 18 },
+      { header: 'Tỷ lệ chuyển đổi', format: 'pct', minWidth: 18 },
+    ];
+    addReportBanner(
+      utmSheet,
+      'HIỆU QUẢ NGUỒN TRUY CẬP & UTM',
+      bannerMeta,
+      utmCols.length,
+    );
+    const utmTotals = trackingReport.trafficSources.reduce(
+      (acc, row) => ({
+        visits: acc.visits + row.visits,
+        orders: acc.orders + row.ordersCount,
+        revenue: acc.revenue + row.revenue,
+      }),
+      { visits: 0, orders: 0, revenue: 0 },
+    );
+    addStyledTable(
+      utmSheet,
+      utmCols,
+      trackingReport.trafficSources.map((row) => [
+        TRAFFIC_SOURCE_LABELS[row.source] ?? row.source,
+        row.visits,
+        Number(row.sharePercent.toFixed(1)),
+        row.ordersCount,
+        row.revenue,
+        Number(row.revenueSharePercent.toFixed(1)),
+        Number(row.conversionRate.toFixed(1)),
+      ]),
+      {
+        freezeHeader: true,
+        totalRow: [
+          'Tổng cộng',
+          utmTotals.visits,
+          utmTotals.visits > 0 ? 100 : 0,
+          utmTotals.orders,
+          utmTotals.revenue,
+          utmTotals.revenue > 0 ? 100 : 0,
+          utmTotals.visits > 0
+            ? Number(((utmTotals.orders / utmTotals.visits) * 100).toFixed(1))
+            : 0,
+        ],
+      },
+    );
+    autoFitColumns(utmSheet, utmCols);
+  } else if (trafficSources.length > 0) {
+    const utmSheet = workbook.addWorksheet('NguonTruyCapUTM');
+    const utmCols: TableColumnSpec[] = [
+      { header: 'Kênh / Mạng xã hội', format: 'text', minWidth: 24 },
+      { header: 'Lượt truy cập', format: 'int', minWidth: 16 },
+      { header: 'Tỷ trọng (%)', format: 'pct', minWidth: 16 },
+    ];
+    addReportBanner(
+      utmSheet,
+      'NGUỒN TRUY CẬP SỰ KIỆN TỪ MẠNG XÃ HỘI & UTM',
+      bannerMeta,
+      utmCols.length,
+    );
+    const totalVisits = trafficSources.reduce((s, r) => s + r.visits, 0);
+    addStyledTable(
+      utmSheet,
+      utmCols,
+      trafficSources.map((row) => [
+        TRAFFIC_SOURCE_LABELS[row.source] ?? row.source,
+        row.visits,
+        Number(row.sharePercent.toFixed(1)),
+      ]),
+      {
+        freezeHeader: true,
+        totalRow: ['Tổng cộng', totalVisits, totalVisits > 0 ? 100 : 0],
+      },
+    );
+    autoFitColumns(utmSheet, utmCols);
+  }
+
+  const safeSlug = event.slug
+    .replace(/[^a-zA-Z0-9_-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40);
+  const fileName = `BaoCao_SuKien_${event.id}${safeSlug ? `_${safeSlug}` : ''}.xlsx`;
   const buffer = await workbook.xlsx.writeBuffer();
   triggerBrowserDownload(buffer as ArrayBuffer, fileName);
   return fileName;

@@ -54,14 +54,14 @@ function HeroSlideCard({ event }: { event: EventItem }) {
           elementKey: 'hero_banner',
         })
       }
-      className="group relative block aspect-video w-full overflow-hidden rounded-xl border border-[#0088FF]/20 bg-[#0B2447] md:aspect-[21/9] lg:max-h-[460px]"
+      className="group relative block aspect-video w-full overflow-hidden rounded-xl border border-border/60 bg-muted md:aspect-[21/9] lg:max-h-[460px]"
     >
       <FallbackImage
         src={event.bannerUrl}
         alt={event.title}
         className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
       />
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B2447]/80 via-[#0B2447]/20 to-transparent" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/55 via-black/15 to-transparent" />
 
       {event.category && visual ? (
         <Badge
@@ -76,10 +76,10 @@ function HeroSlideCard({ event }: { event: EventItem }) {
       ) : null}
 
       <div className="absolute inset-x-0 bottom-0 space-y-1 p-4 text-white sm:space-y-1.5 sm:p-6 lg:p-8">
-        <h2 className="line-clamp-2 max-w-3xl text-lg leading-snug font-bold tracking-tight sm:text-2xl lg:text-3xl">
+        <h2 className="line-clamp-2 max-w-3xl text-lg leading-snug font-bold tracking-tight drop-shadow-xs sm:text-2xl lg:text-3xl">
           {event.title}
         </h2>
-        <p className="truncate text-xs text-[#CBD5E1] sm:text-sm">
+        <p className="truncate text-xs text-white/85 drop-shadow-xs sm:text-sm">
           {formatShortDate(event.startTime)} • {event.city}
         </p>
       </div>
@@ -140,8 +140,8 @@ function HeroBannerTrack({
 
         {hasMultiple ? (
           <>
-            <CarouselPrevious className="left-2 size-8 border-white/25 bg-[#0B2447]/55 text-white backdrop-blur-xs hover:bg-[#0B2447]/80 hover:text-white sm:left-3 sm:size-10" />
-            <CarouselNext className="right-2 size-8 border-white/25 bg-[#0B2447]/55 text-white backdrop-blur-xs hover:bg-[#0B2447]/80 hover:text-white sm:right-3 sm:size-10" />
+            <CarouselPrevious className="left-2 size-8 border-white/25 bg-black/45 text-white backdrop-blur-xs hover:bg-black/70 hover:text-white sm:left-3 sm:size-10" />
+            <CarouselNext className="right-2 size-8 border-white/25 bg-black/45 text-white backdrop-blur-xs hover:bg-black/70 hover:text-white sm:right-3 sm:size-10" />
           </>
         ) : null}
       </Carousel>

@@ -19,6 +19,7 @@ import { AdminEventTrackingTab } from '@/components/admin/events/admin-event-tra
 import { AdminTicketsTab } from '@/components/admin/events/admin-tickets-tab';
 import { EventRejectDialog } from '@/components/admin/events/event-reject-dialog';
 import { EventDetailOverview } from '@/components/shared/event-detail-overview';
+import { EventExcelExportButton } from '@/components/shared/event-excel-export-button';
 import { Button, buttonVariants } from '@/components/ui/button';
 import {
   Card,
@@ -243,6 +244,8 @@ export function AdminEventDetailClient({ eventId }: { eventId: number }) {
                 Phê duyệt
               </Button>
             </>
+          ) : event.status !== 'REJECTED' ? (
+            <EventExcelExportButton event={event} mode="admin" />
           ) : null
         }
       />

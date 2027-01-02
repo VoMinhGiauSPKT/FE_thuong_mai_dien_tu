@@ -70,6 +70,7 @@ export interface CreateTicketTierPayload {
   name: string;
   price: number;
   totalQuantity: number;
+  mapShape?: SeatMapShape | null;
 }
 
 export type UpdateTicketTierPayload = Partial<CreateTicketTierPayload>;
