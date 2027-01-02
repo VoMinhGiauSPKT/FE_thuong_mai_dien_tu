@@ -99,8 +99,8 @@ export function NavbarMobile({
           }
         />
         <SheetContent
-          side="right"
-          className="flex w-[85vw] max-w-xs flex-col gap-4 overflow-y-auto"
+          side="top"
+          className="flex w-full flex-col gap-3 rounded-b-2xl"
         >
           <SheetHeader className="border-b border-border pb-3">
             <SheetTitle className="flex items-center gap-2">
@@ -111,13 +111,16 @@ export function NavbarMobile({
             </SheetTitle>
           </SheetHeader>
 
-          <div className="flex flex-col gap-4 px-4 pb-6">
+          <div className="relative z-50 px-4">
             <NavbarLiveSearch
               query={searchQuery}
               onQueryChange={onSearchQueryChange}
               onNavigate={() => setOpen(false)}
               className="[&_input]:h-10 [&_input]:border-transparent [&_input]:bg-secondary [&_input]:placeholder:text-muted-foreground"
             />
+          </div>
+
+          <div className="flex max-h-[65svh] flex-col gap-3 overflow-y-auto px-4 pb-5">
 
             <nav className="flex flex-col gap-1">
               {navLinks.map((item) => (
@@ -220,7 +223,7 @@ export function NavbarMobile({
                   </Button>
                 </div>
               ) : (
-                <div className="flex flex-col gap-2">
+                <div className="grid grid-cols-2 gap-2">
                   <Link
                     href="/login"
                     onClick={() => setOpen(false)}
