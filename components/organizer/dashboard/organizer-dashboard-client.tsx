@@ -20,11 +20,7 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import { useDashboardDateParams } from '@/hooks/use-dashboard-date-params';
 import { SessionExpiredError } from '@/lib/api';
-import {
-  getPresetDateRange,
-  isValidPreset,
-  parseDateKey,
-} from '@/lib/dashboard-date';
+import { getPresetDateRange } from '@/lib/dashboard-date';
 import { exportOrganizerDashboardExcel } from '@/lib/dashboard-excel';
 import { dashboardService } from '@/services/dashboard.service';
 import type { OrganizerDashboardOverview } from '@/types/dashboard';
@@ -41,22 +37,6 @@ export function OrganizerDashboardClient() {
     React.useState<OrganizerDashboardOverview | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [exporting, setExporting] = React.useState(false);
-
-  const updateUrlParams = React.useCallback(
-    (updates: Record<string, string | null>) => {
-      const next = new URLSearchParams(searchParams.toString());
-      for (const [key, value] of Object.entries(updates)) {
-        if (!value || value === 'ALL') {
-          next.delete(key);
-        } else {
-          next.set(key, value);
-        }
-      }
-      const qs = next.toString();
-      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
-    },
-    [pathname, router, searchParams],
-  );
 
   React.useEffect(() => {
     let ignore = false;

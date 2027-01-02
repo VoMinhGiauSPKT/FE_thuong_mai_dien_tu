@@ -11,11 +11,7 @@ import { TrafficSourcesChartCard } from '@/components/shared/traffic-sources-cha
 import { Skeleton } from '@/components/ui/skeleton';
 import { useDashboardDateParams } from '@/hooks/use-dashboard-date-params';
 import { SessionExpiredError } from '@/lib/api';
-import {
-  getPresetDateRange,
-  isValidPreset,
-  parseDateKey,
-} from '@/lib/dashboard-date';
+import { getPresetDateRange } from '@/lib/dashboard-date';
 import { exportAdminDashboardExcel } from '@/lib/dashboard-excel';
 import { dashboardService } from '@/services/dashboard.service';
 import type { AdminDashboardOverview } from '@/types/dashboard';
