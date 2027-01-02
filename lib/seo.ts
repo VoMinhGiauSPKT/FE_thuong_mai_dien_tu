@@ -1,3 +1,5 @@
+import { API_BASE_URL } from '@/lib/api';
+
 export const SEO_DEFAULTS = {
   siteName: 'DGT Events',
   imageUrl: '/anh-seo.jpg',
@@ -18,10 +20,7 @@ export function getSiteBaseUrl(): string {
 }
 
 export function getApiBaseUrl(): string {
-  return (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000').replace(
-    /\/+$/,
-    '',
-  );
+  return API_BASE_URL;
 }
 
 export function formatVietnameseDate(date: Date): string {

@@ -17,7 +17,6 @@ import {
   ChartContainer,
   ChartTooltip,
   ChartTooltipContent,
-  type ChartConfig,
 } from '@/components/ui/chart';
 import {
   Table,
@@ -27,13 +26,10 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { FUNNEL_CHART_CONFIG } from '@/lib/chart-configs';
 import { formatCurrencyVnd } from '@/lib/format';
 import type { OrganizerDashboardOverview } from '@/types/dashboard';
 import type { EventStatus } from '@/types/event';
-
-const FUNNEL_CHART_CONFIG = {
-  value: { label: 'Số lượng', color: 'var(--chart-1)' },
-} satisfies ChartConfig;
 
 export function OrganizerFunnelEventsSection({
   funnel,

@@ -29,6 +29,7 @@ export const MAX_HOTLINE_LENGTH = 20;
 export const HOTLINE_REGEX = /^(?=(?:\D*\d){6})[0-9+\-\s().]{6,20}$/;
 export const SEARCH_DEBOUNCE_MS = 300;
 export const DEFAULT_PAGE_SIZE = 10;
+export const DEFAULT_PAGE_SIZE_OPTIONS = [5, 10, 20, 50] as const;
 export const ADMIN_LOGS_PAGE_SIZE = 15;
 export const DEFAULT_PUBLIC_EVENTS_PAGE_SIZE = 9;
 

@@ -22,7 +22,10 @@ import { StaffReportStatusBadge } from '@/components/shared/staff-reports/staff-
 import { Button, buttonVariants } from '@/components/ui/button';
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { useServerTableFetch } from '@/hooks/use-server-table-fetch';
-import { STAFF_REPORT_STATUS_DISPLAY } from '@/lib/constants';
+import {
+  DEFAULT_PAGE_SIZE_OPTIONS,
+  STAFF_REPORT_STATUS_DISPLAY,
+} from '@/lib/constants';
 import type { DataTableFeatures } from '@/lib/data-table-features';
 import { getSingleFilterValue } from '@/lib/data-table-filter-helpers';
 import { formatDateTime } from '@/lib/format';
@@ -33,8 +36,6 @@ import type {
   StaffReportItem,
   StaffReportStatus,
 } from '@/types/staff-report';
-
-const PAGE_SIZE_OPTIONS = [5, 10, 20, 50] as const;
 
 function StaffReportsTable({
   events,
@@ -169,7 +170,7 @@ function StaffReportsTable({
       config: {
         id: 'staff-reports',
         defaultSorting: [{ id: 'createdAt', desc: true }],
-        pageSizeOptions: PAGE_SIZE_OPTIONS,
+        pageSizeOptions: DEFAULT_PAGE_SIZE_OPTIONS,
       },
       initialState: {
         columnVisibility: { eventId: false },

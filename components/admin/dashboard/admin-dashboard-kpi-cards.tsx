@@ -1,5 +1,3 @@
-'use client';
-
 import { PeriodDelta } from '@/components/shared/period-delta';
 import {
   Card,

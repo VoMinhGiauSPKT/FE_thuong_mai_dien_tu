@@ -17,7 +17,11 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import { SessionExpiredError } from '@/lib/api';
 import { PAYMENT_POLL_INTERVAL_MS } from '@/lib/constants';
-import { formatCurrencyVnd, formatDateTime } from '@/lib/format';
+import {
+  formatCountdown,
+  formatCurrencyVnd,
+  formatDateTime,
+} from '@/lib/format';
 import { bannersService } from '@/services/banners.service';
 import type { BannerBookingItem } from '@/types/banner';
 
@@ -32,43 +36,48 @@ export function OrganizerBannerDetailClient({
   const [copiedKey, setCopiedKey] = React.useState<string | null>(null);
   const [remainingSeconds, setRemainingSeconds] = React.useState<number>(0);
 
+  const fetchBooking = React.useCallback(async () => {
+    const data = await bannersService.getOrganizerBookingDetail(bookingId);
+    return data;
+  }, [bookingId]);
+
+  const applyDetailError = React.useCallback((err: unknown) => {
+    if (err instanceof SessionExpiredError) return;
+    toast.error(
+      err instanceof Error ? err.message : 'Không thể tải thông tin banner',
+    );
+  }, []);
+
   const loadDetail = React.useCallback(async () => {
     try {
-      const data = await bannersService.getOrganizerBookingDetail(bookingId);
+      const data = await fetchBooking();
       setBooking(data);
       setRemainingSeconds(data.payment?.remainingSeconds ?? 0);
     } catch (err) {
-      if (err instanceof SessionExpiredError) return;
-      toast.error(
-        err instanceof Error ? err.message : 'Không thể tải thông tin banner',
-      );
+      applyDetailError(err);
     } finally {
       setLoading(false);
     }
-  }, [bookingId]);
+  }, [applyDetailError, fetchBooking]);
 
   React.useEffect(() => {
     let ignore = false;
-    async function run() {
-      try {
-        const data = await bannersService.getOrganizerBookingDetail(bookingId);
+    fetchBooking()
+      .then((data) => {
         if (ignore) return;
         setBooking(data);
         setRemainingSeconds(data.payment?.remainingSeconds ?? 0);
-      } catch (err) {
-        if (ignore || err instanceof SessionExpiredError) return;
-        toast.error(
-          err instanceof Error ? err.message : 'Không thể tải thông tin banner',
-        );
-      } finally {
+      })
+      .catch((err) => {
+        if (!ignore) applyDetailError(err);
+      })
+      .finally(() => {
         if (!ignore) setLoading(false);
-      }
-    }
-    void run();
+      });
     return () => {
       ignore = true;
     };
-  }, [bookingId]);
+  }, [applyDetailError, fetchBooking]);
 
   React.useEffect(() => {
     if (booking?.status !== 'PENDING_PAYMENT') return;
@@ -111,13 +120,6 @@ export function OrganizerBannerDetailClient({
     } finally {
       setCancelling(false);
     }
-  }
-
-  function formatCountdown(totalSec: number): string {
-    const h = Math.floor(totalSec / 3600);
-    const m = Math.floor((totalSec % 3600) / 60);
-    const s = totalSec % 60;
-    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
   }
 
   if (loading) {
