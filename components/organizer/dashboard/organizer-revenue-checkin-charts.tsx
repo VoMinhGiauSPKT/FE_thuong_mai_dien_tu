@@ -35,7 +35,8 @@ import { formatCompactVnd, formatCurrencyVnd } from '@/lib/format';
 import type { OrganizerDashboardOverview } from '@/types/dashboard';
 
 const REVENUE_CHART_CONFIG = {
-  revenue: { label: 'Doanh thu', color: 'var(--chart-1)' },
+  revenue: { label: 'Doanh thu vé', color: 'var(--chart-1)' },
+  bannerExpense: { label: 'Chi phí Banner', color: 'var(--chart-3)' },
   ticketsSold: { label: 'Số vé bán', color: 'var(--chart-2)' },
 } satisfies ChartConfig;
 
@@ -172,16 +173,16 @@ export function OrganizerRevenueCheckinCharts({
                     }}
                     formatter={(value, name) => {
                       const num = Number(value ?? 0);
-                      const isRevenue = name === 'revenue';
+                      const isTickets = name === 'ticketsSold';
+                      const label =
+                        REVENUE_CHART_CONFIG[
+                          name as keyof typeof REVENUE_CHART_CONFIG
+                        ]?.label ?? String(name);
                       return (
                         <div className="flex flex-1 items-center justify-between gap-4">
-                          <span className="text-muted-foreground">
-                            {isRevenue ? 'Doanh thu' : 'Số vé bán'}
-                          </span>
+                          <span className="text-muted-foreground">{label}</span>
                           <span className="font-mono font-semibold tabular-nums">
-                            {isRevenue
-                              ? formatCurrencyVnd(num)
-                              : `${num} vé`}
+                            {isTickets ? `${num} vé` : formatCurrencyVnd(num)}
                           </span>
                         </div>
                       );
@@ -190,16 +191,29 @@ export function OrganizerRevenueCheckinCharts({
                 }
               />
               <ChartLegend content={<ChartLegendContent />} />
-              <Bar
-                dataKey={metricMode === 'revenue' ? 'revenue' : 'ticketsSold'}
-                fill={
-                  metricMode === 'revenue'
-                    ? 'var(--color-revenue)'
-                    : 'var(--color-ticketsSold)'
-                }
-                radius={[5, 5, 0, 0]}
-                maxBarSize={44}
-              />
+              {metricMode === 'revenue' ? (
+                <>
+                  <Bar
+                    dataKey="revenue"
+                    fill="var(--color-revenue)"
+                    radius={[5, 5, 0, 0]}
+                    maxBarSize={36}
+                  />
+                  <Bar
+                    dataKey="bannerExpense"
+                    fill="var(--color-bannerExpense)"
+                    radius={[5, 5, 0, 0]}
+                    maxBarSize={36}
+                  />
+                </>
+              ) : (
+                <Bar
+                  dataKey="ticketsSold"
+                  fill="var(--color-ticketsSold)"
+                  radius={[5, 5, 0, 0]}
+                  maxBarSize={44}
+                />
+              )}
             </BarChart>
           </ChartContainer>
         </CardContent>

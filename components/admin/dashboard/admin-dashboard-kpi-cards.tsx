@@ -18,10 +18,10 @@ export function AdminDashboardKpiCards({
   comparison: AdminDashboardOverview['comparison'];
 }) {
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
+    <div className="grid gap-4 md:grid-cols-3">
       <Card>
         <CardHeader>
-          <CardDescription>Doanh thu thuần</CardDescription>
+          <CardDescription>Doanh thu thuần (bán vé)</CardDescription>
           <CardTitle className="text-2xl font-bold tabular-nums">
             {formatCurrencyVnd(kpis.netRevenue)}
           </CardTitle>
@@ -35,14 +35,32 @@ export function AdminDashboardKpiCards({
 
       <Card>
         <CardHeader>
-          <CardDescription>Lợi nhuận</CardDescription>
+          <CardDescription>Tổng lợi nhuận sàn</CardDescription>
           <CardTitle className="text-2xl font-bold text-emerald-700 tabular-nums">
-            {formatCurrencyVnd(kpis.platformFee)}
+            {formatCurrencyVnd(kpis.totalProfit)}
+          </CardTitle>
+          <p className="text-xs text-muted-foreground tabular-nums">
+            Phí vé (5%): {formatCurrencyVnd(kpis.platformFee)} • Banner:{' '}
+            {formatCurrencyVnd(kpis.bannerRevenue)}
+          </p>
+          <PeriodDelta
+            current={kpis.totalProfit}
+            previous={comparison.prevTotalProfit}
+            percent={comparison.totalProfitChangePercent}
+          />
+        </CardHeader>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardDescription>Doanh thu Banner</CardDescription>
+          <CardTitle className="text-2xl font-bold text-cta tabular-nums">
+            {formatCurrencyVnd(kpis.bannerRevenue)}
           </CardTitle>
           <PeriodDelta
-            current={kpis.platformFee}
-            previous={comparison.prevPlatformFee}
-            percent={comparison.platformFeeChangePercent}
+            current={kpis.bannerRevenue}
+            previous={comparison.prevBannerRevenue}
+            percent={comparison.bannerRevenueChangePercent}
           />
         </CardHeader>
       </Card>

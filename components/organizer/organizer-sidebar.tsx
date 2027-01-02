@@ -4,9 +4,11 @@ import {
   BarChart3,
   Calendar,
   ClipboardCheck,
+  Megaphone,
   TicketPercent,
   Users,
 } from 'lucide-react';
+import { usePathname } from 'next/navigation';
 import {
   WorkspaceHeader,
   WorkspaceSidebar,
@@ -24,6 +26,11 @@ export const ORGANIZER_NAV_ITEMS: readonly WorkspaceNavItem[] = [
     href: '/organizer/events',
     label: 'Sự kiện',
     icon: Calendar,
+  },
+  {
+    href: '/organizer/banners',
+    label: 'Banner',
+    icon: Megaphone,
   },
   {
     href: '/organizer/vouchers',
@@ -60,10 +67,19 @@ export function OrganizerSidebar() {
 }
 
 export function OrganizerHeader() {
+  const pathname = usePathname();
+  const detailLabel =
+    pathname === '/organizer/banners/create'
+      ? 'Đăng ký banner'
+      : pathname.startsWith('/organizer/banners/')
+        ? 'Chi tiết banner'
+        : null;
+
   return (
     <WorkspaceHeader
       groupLabel="Nhà tổ chức"
       navItems={ORGANIZER_NAV_ITEMS}
+      detailLabel={detailLabel}
     />
   );
 }

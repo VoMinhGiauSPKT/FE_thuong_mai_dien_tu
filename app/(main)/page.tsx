@@ -9,17 +9,40 @@ import { RoleGuard } from '@/components/guards/role-guard';
 import { FadeInUp } from '@/components/shared/fade-in-up';
 import { WebSiteSchema } from '@/components/shared/website-schema';
 import { Skeleton } from '@/components/ui/skeleton';
-import { getCachedPublicEvents } from '@/lib/server-data';
+import {
+  getCachedPublicEvents,
+  getFreshActiveBanners,
+} from '@/lib/server-data';
+import type { EventItem } from '@/types/event';
 
 async function HomeBannerSection() {
   await connection();
-  const upcomingRes = await getCachedPublicEvents({
-    page: 1,
-    perPage: 10,
-    sort: 'startTime.asc',
-  });
-  const withBanner = upcomingRes.data.filter((evt) => Boolean(evt.bannerUrl));
-  const heroEvents = withBanner.length > 0 ? withBanner : upcomingRes.data;
+  const [activeBanners, upcomingRes] = await Promise.all([
+    getFreshActiveBanners(),
+    getCachedPublicEvents({
+      page: 1,
+      perPage: 10,
+      sort: 'startTime.asc',
+    }),
+  ]);
+
+  const paidEvents: EventItem[] = [];
+  const usedIds = new Set<number>();
+  for (const booking of activeBanners) {
+    if (!booking.event || usedIds.has(booking.event.id)) continue;
+    usedIds.add(booking.event.id);
+    paidEvents.push(booking.event as EventItem);
+  }
+
+  const withBanner = upcomingRes.data.filter(
+    (evt) => Boolean(evt.bannerUrl) && !usedIds.has(evt.id),
+  );
+  const fillerPool =
+    withBanner.length > 0
+      ? withBanner
+      : upcomingRes.data.filter((evt) => !usedIds.has(evt.id));
+
+  const heroEvents = [...paidEvents, ...fillerPool].slice(0, 5);
 
   return (
     <FadeInUp>

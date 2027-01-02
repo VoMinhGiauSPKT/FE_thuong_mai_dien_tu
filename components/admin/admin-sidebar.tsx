@@ -5,6 +5,7 @@ import {
   Building2,
   Calendar,
   FolderKanban,
+  Megaphone,
   MessageSquareWarning,
   TicketPercent,
   Users,
@@ -35,6 +36,11 @@ export const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
     href: '/admin/events',
     label: 'Sự kiện',
     icon: Calendar,
+  },
+  {
+    href: '/admin/banners',
+    label: 'Banner',
+    icon: Megaphone,
   },
   {
     href: '/admin/payouts',
@@ -85,7 +91,9 @@ export function AdminHeader() {
     ? activeComplaintLabel || 'Chi tiết khiếu nại'
     : pathname.startsWith('/admin/payouts/')
       ? 'Chi tiết giải ngân'
-      : null;
+      : pathname.startsWith('/admin/banners/')
+        ? 'Chi tiết banner'
+        : null;
 
   return (
     <WorkspaceHeader

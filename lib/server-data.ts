@@ -3,6 +3,7 @@ import { cache } from 'react';
 import { DEFAULT_PUBLIC_EVENTS_PAGE_SIZE } from '@/lib/constants';
 import { getApiBaseUrl } from '@/lib/seo';
 import type { PaginatedResponse } from '@/types/api';
+import type { BannerBookingItem } from '@/types/banner';
 import type { Category } from '@/types/category';
 import type { EventItem, PublicEventPhase } from '@/types/event';
 import type { EventTicketsResponse } from '@/types/ticket';
@@ -92,6 +93,16 @@ export const getFreshPublicEventTickets = cache(
     return fetchBackendJson<EventTicketsResponse>(
       `/events/${encodeURIComponent(slug)}/tickets`,
       { cache: 'no-store' },
+    );
+  },
+);
+
+export const getFreshActiveBanners = cache(
+  async (): Promise<BannerBookingItem[]> => {
+    return (
+      (await fetchBackendJson<BannerBookingItem[]>('/banners/active', {
+        cache: 'no-store',
+      })) ?? []
     );
   },
 );

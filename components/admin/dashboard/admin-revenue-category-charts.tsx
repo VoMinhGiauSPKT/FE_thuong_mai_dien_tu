@@ -36,9 +36,10 @@ import { formatCompactVnd, formatCurrencyVnd } from '@/lib/format';
 import type { AdminDashboardOverview } from '@/types/dashboard';
 
 const REVENUE_CHART_CONFIG = {
-  netRevenue: { label: 'Doanh thu thuần', color: 'var(--chart-1)' },
-  platformFee: { label: 'Lợi nhuận (Phí sàn)', color: '#10b981' },
-  ordersCount: { label: 'Số đơn hàng', color: 'var(--chart-3)' },
+  netRevenue: { label: 'Doanh thu vé', color: 'var(--chart-1)' },
+  platformFee: { label: 'Phí sàn (5%)', color: '#10b981' },
+  bannerRevenue: { label: 'Doanh thu Banner', color: 'var(--chart-3)' },
+  ordersCount: { label: 'Số đơn hàng', color: 'var(--chart-5)' },
 } satisfies ChartConfig;
 
 type RevenueChartMode = 'revenue' | 'orders';
@@ -193,13 +194,19 @@ export function AdminRevenueCategoryCharts({
                     dataKey="netRevenue"
                     fill="var(--color-netRevenue)"
                     radius={[5, 5, 0, 0]}
-                    maxBarSize={36}
+                    maxBarSize={32}
                   />
                   <Bar
                     dataKey="platformFee"
                     fill="var(--color-platformFee)"
                     radius={[5, 5, 0, 0]}
-                    maxBarSize={36}
+                    maxBarSize={32}
+                  />
+                  <Bar
+                    dataKey="bannerRevenue"
+                    fill="var(--color-bannerRevenue)"
+                    radius={[5, 5, 0, 0]}
+                    maxBarSize={32}
                   />
                 </>
               ) : (
