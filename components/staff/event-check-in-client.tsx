@@ -3,6 +3,7 @@
 import {
   ArrowLeft,
   CheckCircle2,
+  ClipboardList,
   Loader2,
   RotateCcw,
   ScanLine,
@@ -200,17 +201,29 @@ export function EventCheckInClient({ eventId }: { eventId: number }) {
   return (
     <div className="mx-auto w-full max-w-3xl space-y-5 px-4 py-6 sm:px-6">
       <div className="space-y-1">
-        <Link
-          href="/staff/check-in"
-          className={buttonVariants({
-            variant: 'ghost',
-            size: 'sm',
-            className: '-ml-2.5 text-muted-foreground hover:text-foreground',
-          })}
-        >
-          <ArrowLeft className="size-4" />
-          Danh sách sự kiện soát vé
-        </Link>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Link
+            href="/staff/check-in"
+            className={buttonVariants({
+              variant: 'ghost',
+              size: 'sm',
+              className: '-ml-2.5 text-muted-foreground hover:text-foreground',
+            })}
+          >
+            <ArrowLeft className="size-4" />
+            Danh sách sự kiện soát vé
+          </Link>
+          <Link
+            href={`/staff/reports/create?eventId=${eventId}`}
+            className={buttonVariants({
+              variant: 'outline',
+              size: 'sm',
+            })}
+          >
+            <ClipboardList className="size-4" />
+            Gửi báo cáo / Ghi chú
+          </Link>
+        </div>
         <h1 className="text-xl font-bold tracking-tight text-foreground">
           {summary.event.title}
         </h1>

@@ -1,6 +1,6 @@
 'use client';
 
-import { QrCode } from 'lucide-react';
+import { ClipboardList, QrCode } from 'lucide-react';
 import {
   WorkspaceHeader,
   WorkspaceSidebar,
@@ -13,6 +13,11 @@ export const STAFF_NAV_ITEMS: readonly WorkspaceNavItem[] = [
     href: '/staff/check-in',
     label: 'Quét vé / Check-in',
     icon: QrCode,
+  },
+  {
+    href: '/staff/reports',
+    label: 'Báo cáo / Ghi chú',
+    icon: ClipboardList,
   },
 ];
 

@@ -1,5 +1,6 @@
 import type { UserRole } from '@/types/auth';
 import type { ComplaintStatus } from '@/types/complaint';
+import type { StaffReportStatus } from '@/types/staff-report';
 import type {
   SecurityEventType,
   SecurityLogSeverity,
@@ -373,6 +374,28 @@ export const COMPLAINT_STATUS_DISPLAY: Record<
   },
   RESOLVED: {
     label: 'Hoàn thành xử lý',
+    className: 'border-emerald-200 bg-emerald-50 text-emerald-700',
+  },
+};
+
+export const MIN_STAFF_REPORT_NOTE_LENGTH = 2;
+export const MAX_STAFF_REPORT_NOTE_LENGTH = 2000;
+export const MAX_STAFF_REPORT_REPLY_LENGTH = 2000;
+
+export const STAFF_REPORT_STATUS_DISPLAY: Record<
+  StaffReportStatus,
+  { label: string; className: string }
+> = {
+  OPEN: {
+    label: 'Chờ kiểm tra',
+    className: 'border-amber-200 bg-amber-50 text-amber-700',
+  },
+  IN_PROGRESS: {
+    label: 'Đang xử lý',
+    className: 'border-sky-200 bg-sky-50 text-sky-700',
+  },
+  RESOLVED: {
+    label: 'Đã xử lý',
     className: 'border-emerald-200 bg-emerald-50 text-emerald-700',
   },
 };
